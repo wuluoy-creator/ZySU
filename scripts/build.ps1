@@ -221,14 +221,7 @@ function Copy-RequiredFile {
 
 try {
     $script:RepoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-    # Keep this list in sync with build-lkm.yml and ksud.yml.
-    $supportedKmis = @(
-        'android14-6.1',
-        'android15-6.6',
-        'android16-6.12',
-        'android17-6.18'
-    )
-    $kmiTargets = @($supportedKmis)
+    $kmiTargets = $null
     $ddkRelease = '20260828'
     $script:AndroidAbi = 'arm64-v8a'
     $script:CleanBuild = $false
@@ -257,6 +250,11 @@ try {
     if ($ksudLibraryName -cnotmatch '^lib[A-Za-z0-9_]+\.so$') {
         throw "Invalid manager native payload filename in $payloadNameFile"
     }
+
+    $kmiFile = Join-Path $PSScriptRoot 'supported-kmis.txt'
+    $supportedKmis = @(Get-Content -LiteralPath $kmiFile -ErrorAction Stop)
+    if ($supportedKmis.Count -eq 0) { throw "No KMI targets in $kmiFile" }
+    if ($null -eq $kmiTargets) { $kmiTargets = $supportedKmis }
 
     foreach ($kmi in $kmiTargets) {
         if ($kmi -cnotin $supportedKmis) {

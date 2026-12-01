@@ -103,6 +103,7 @@ import com.zying.zysu.ui.util.download
 import com.zying.zysu.ui.util.DownloadHandle
 import com.zying.zysu.ui.util.DownloadProgress
 import com.zying.zysu.ui.viewmodel.ModuleRepositoryViewModel
+import com.zying.zysu.ui.viewmodel.countRepositoryModulesById
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.FlashScreenDestination
@@ -310,6 +311,7 @@ internal fun ModuleRepositoryPage(navigator: DestinationsNavigator) {
     val sources by viewModel.sources.collectAsState()
     val catalog by viewModel.catalog.collectAsState()
     val bindings by viewModel.bindings.collectAsState()
+    val moduleCounts = remember(catalog) { countRepositoryModulesById(catalog) }
     val modules = remember(catalog, viewModel.search, viewModel.selectedSourceId, viewModel.installedModules) {
         viewModel.visibleModules(catalog)
     }
@@ -380,7 +382,7 @@ internal fun ModuleRepositoryPage(navigator: DestinationsNavigator) {
                         RepositoryModuleCard(
                             module = module,
                             source = sources.firstOrNull { it.id == module.sourceId },
-                            duplicateCount = viewModel.duplicateCount(module.moduleId, catalog),
+                            duplicateCount = moduleCounts[module.moduleId] ?: 0,
                             installed = viewModel.installedModules[module.moduleId],
                             binding = bindings[module.moduleId],
                             compatibilityStatus = viewModel.compatibility(module).status,

@@ -38,11 +38,15 @@ def package_release(artifacts, output, apk_name, apk_code, *, ksud_name, ksud_co
         for module in directory.glob("*_kernelsu.ko*"):
             if module.is_file() and (module.name.endswith(".ko") or module.name.endswith(".ko.sig")):
                 shutil.copy2(module, output / module.name)
+    apk_digest = hashlib.sha256()
+    with apk.open("rb") as apk_file:
+        while chunk := apk_file.read(1024 * 1024):
+            apk_digest.update(chunk)
     metadata = {
         "schema_version": 1,
         "version_name": manager_name,
         "version_code": manager_code,
-        "apk": {"name": filename, "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(), "size": apk.stat().st_size},
+        "apk": {"name": filename, "sha256": apk_digest.hexdigest(), "size": apk.stat().st_size},
         "ksud": {"version_name": version_name(ksud_name, "ksud version"), "version_code": version_code(ksud_code, "ksud code")},
         "kernel": {"version_name": version_name(kernel_name, "kernel version"), "version_code": version_code(kernel_code, "kernel code")},
     }

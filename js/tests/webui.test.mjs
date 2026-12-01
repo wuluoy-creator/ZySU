@@ -75,16 +75,26 @@ test('file facade preserves stream handles, optional arguments and malformed lis
 function downloads(options = {}) {
   const calls = [];
   const errors = [];
+  let clickListener;
   class TestURL extends URL {
     static createObjectURL() { return 'blob:https://mui.kernelsu.org/blob-id'; }
     static revokeObjectURL() {}
   }
   class Anchor {
+    constructor(href, download) {
+      this.href = href;
+      this.download = download;
+    }
     click() { calls.push(['originalClick']); }
-    hasAttribute(name) { return name === 'download'; }
+    hasAttribute(name) { return name === 'download' && this.download !== undefined; }
+    closest(selector) { return selector === 'a[download]' && this.hasAttribute('download') ? this : null; }
   }
   class FileReader {
     readAsDataURL(blob) {
+      if (options.failRead) {
+        queueMicrotask(() => this.onerror());
+        return;
+      }
       blob.arrayBuffer().then(bytes => {
         this.result = `data:${blob.type};base64,${Buffer.from(bytes).toString('base64')}`;
         this.onload();
@@ -93,7 +103,7 @@ function downloads(options = {}) {
   }
   const context = vm.createContext({
     URL: TestURL, Blob, FileReader, HTMLAnchorElement: Anchor, Element: Anchor,
-    document: { addEventListener() {} },
+    document: { addEventListener(type, listener) { if (type === 'click') clickListener = listener; } },
     location: { href: 'https://mui.kernelsu.org/index.html', origin: 'https://mui.kernelsu.org' },
     console: { error: (...args) => errors.push(args) },
     setTimeout,
@@ -101,7 +111,7 @@ function downloads(options = {}) {
     ksu_download: {
       startChunkedDownload: (...args) => { calls.push(['start', ...args]); return 'id'; },
       writeDownloadChunk: (id, data) => { calls.push(['chunk', id, Buffer.from(data, 'base64').length]); return !options.failChunk; },
-      completeChunkedDownload: id => { calls.push(['complete', id]); return true; },
+      completeChunkedDownload: id => { calls.push(['complete', id]); return !options.failComplete; },
       cancelChunkedDownload: id => calls.push(['cancel', id]),
       save: (...args) => calls.push(['save', ...args]),
       download: (...args) => calls.push(['download', ...args]),
@@ -109,7 +119,8 @@ function downloads(options = {}) {
   });
   context.window = context;
   vm.runInContext(downloadScript, context);
-  return { context, calls, errors, blobUrl: blob => context.URL.createObjectURL(blob) };
+  return { context, calls, errors, Anchor, dispatchClick: event => clickListener(event),
+    blobUrl: blob => context.URL.createObjectURL(blob) };
 }
 
 test('blob downloads preserve bytes and MIME without relying on internal network hosts', async () => {
@@ -139,6 +150,75 @@ test('a failed blob chunk cancels the temporary transfer', async () => {
   assert.deepEqual(d.calls.at(-1), ['cancel', 'id']);
   assert.equal(d.calls.some(call => call[0] === 'complete'), false);
   assert.equal(d.errors.length, 1);
+});
+
+test('the 10 MiB boundary uses the original save API with its own MIME fallback', async () => {
+  const d = downloads();
+  const size = 10 * 1024 * 1024;
+  const url = d.blobUrl(new Blob([new Uint8Array(size)]));
+  await d.context.__ksu_download_url(url, 'limit.bin');
+  assert.equal(d.calls.length, 1);
+  const [method, data, name, mime] = d.calls[0];
+  assert.equal(method, 'save');
+  assert.equal(Buffer.from(data, 'base64').length, size);
+  assert.equal(name, 'limit.bin');
+  assert.equal(mime, null);
+});
+
+test('reader failures preserve messages and cancel only a started chunked download', async () => {
+  const d = downloads({ failRead: true });
+  await d.context.__ksu_download_url(d.blobUrl(new Blob(['hello'])), 'small.txt');
+  assert.deepEqual(d.calls, []);
+  assert.equal(d.errors[0][1].message, 'Failed to read blob');
+
+  const large = new Blob([new Uint8Array(10 * 1024 * 1024 + 1)]);
+  await d.context.__ksu_download_url(d.blobUrl(large), 'large.bin');
+  assert.deepEqual(d.calls, [['start', 'large.bin', 'application/octet-stream'], ['cancel', 'id']]);
+  assert.equal(d.errors[1][1].message, 'Failed to read chunk');
+});
+
+test('a failed blob slice is reported asynchronously after starting the transfer', async () => {
+  const d = downloads();
+  const failure = new Error('Cannot slice blob');
+  class UnreadableBlob extends Blob {
+    slice() { throw failure; }
+  }
+  const large = new UnreadableBlob([new Uint8Array(10 * 1024 * 1024 + 1)]);
+  const download = d.context.__ksu_download_url(d.blobUrl(large), 'large.bin');
+  assert.deepEqual(d.calls, [['start', 'large.bin', 'application/octet-stream']]);
+  await download;
+  assert.deepEqual(d.calls.at(-1), ['cancel', 'id']);
+  assert.equal(d.errors[0][1], failure);
+});
+
+test('a failed chunk completion cancels after the final byte is written', async () => {
+  const d = downloads({ failComplete: true });
+  const large = new Blob([new Uint8Array(10 * 1024 * 1024 + 1)]);
+  await d.context.__ksu_download_url(d.blobUrl(large), 'large.bin');
+  assert.deepEqual(d.calls.slice(-3), [['chunk', 'id', 1], ['complete', 'id'], ['cancel', 'id']]);
+  assert.equal(d.errors[0][1].message, 'Failed to complete download');
+});
+
+test('both anchor paths share download handling and leave regular clicks alone', async () => {
+  const d = downloads({ fetch: async (url, options) => {
+    assert.equal(url, 'https://mui.kernelsu.org/missing.txt');
+    assert.equal(options.credentials, 'include');
+    return { ok: false, status: 404 };
+  } });
+  const regular = new d.Anchor('https://example.com/page');
+  regular.click();
+  d.dispatchClick({ target: regular, preventDefault() { assert.fail('regular click intercepted'); } });
+  const anchor = new d.Anchor('/missing.txt', '');
+  assert.equal(anchor.click(), undefined);
+  let prevented = false;
+  d.dispatchClick({ target: anchor, preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(d.calls, [['originalClick']]);
+  assert.deepEqual(d.errors.map(([label, error]) => [label, error.message]), [
+    ['KernelSU download failed', 'Download failed: HTTP 404'],
+    ['KernelSU download failed', 'Download failed: HTTP 404'],
+  ]);
 });
 
 test('external URLs use Android downloads while module fetch failures never save error pages', async () => {

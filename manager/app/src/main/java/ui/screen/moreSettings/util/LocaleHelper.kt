@@ -1,7 +1,5 @@
 package ui.screen.moreSettings.util
 
-import android.annotation.SuppressLint
-import android.annotation.TargetApi
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -51,41 +49,11 @@ object LocaleHelper {
             context
         } else {
             val locale = parseLocaleTag(localeTag)
-            setLocale(context, locale)
+            val configuration = Configuration()
+            configuration.setLocale(locale)
+            configuration.setLayoutDirection(locale)
+            context.createConfigurationContext(configuration)
         }
-    }
-
-    /**
-     * Set locale for context (Android < 13)
-     */
-    @SuppressLint("ObsoleteSdkInt")
-    private fun setLocale(context: Context, locale: Locale): Context {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            updateResources(context, locale)
-        } else {
-            updateResourcesLegacy(context, locale)
-        }
-    }
-
-    @SuppressLint("UseRequiresApi", "ObsoleteSdkInt")
-    @TargetApi(Build.VERSION_CODES.N)
-    private fun updateResources(context: Context, locale: Locale): Context {
-        val configuration = Configuration()
-        configuration.setLocale(locale)
-        configuration.setLayoutDirection(locale)
-        return context.createConfigurationContext(configuration)
-    }
-
-    @Suppress("DEPRECATION")
-    @SuppressWarnings("deprecation")
-    private fun updateResourcesLegacy(context: Context, locale: Locale): Context {
-        Locale.setDefault(locale)
-        val resources = context.resources
-        val configuration = resources.configuration
-        configuration.locale = locale
-        configuration.setLayoutDirection(locale)
-        resources.updateConfiguration(configuration, resources.displayMetrics)
-        return context
     }
 
     /**
@@ -121,23 +89,18 @@ object LocaleHelper {
     /**
      * Get current app locale
      */
-    @SuppressLint("ObsoleteSdkInt")
     fun getCurrentAppLocale(context: Context): Locale? {
-        return if (useSystemLanguageSettings) {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Android 13+ - get from system app locale settings
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                try {
-                    val localeManager = context.getSystemService(Context.LOCALE_SERVICE) as? android.app.LocaleManager
-                    val locales = localeManager?.applicationLocales
-                    if (locales != null && !locales.isEmpty) {
-                        locales.get(0)
-                    } else {
-                        null // System default
-                    }
-                } catch (_: Exception) {
+            try {
+                val localeManager = context.getSystemService(Context.LOCALE_SERVICE) as? android.app.LocaleManager
+                val locales = localeManager?.applicationLocales
+                if (locales != null && !locales.isEmpty) {
+                    locales.get(0)
+                } else {
                     null // System default
                 }
-            } else {
+            } catch (_: Exception) {
                 null // System default
             }
         } else {

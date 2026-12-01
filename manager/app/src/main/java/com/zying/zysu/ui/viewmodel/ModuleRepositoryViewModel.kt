@@ -47,25 +47,8 @@ class ModuleRepositoryViewModel : ViewModel() {
         refreshInstalledModules()
     }
 
-    fun visibleModules(catalog: List<RepositoryModule>): List<RepositoryModule> {
-        val query = search.trim()
-        return catalog.asSequence()
-            .filter { selectedSourceId == null || it.sourceId == selectedSourceId }
-            .filter {
-                query.isEmpty() ||
-                    it.moduleId.contains(query, ignoreCase = true) ||
-                    it.name.contains(query, ignoreCase = true) ||
-                    it.author.contains(query, ignoreCase = true) ||
-                    it.description.contains(query, ignoreCase = true)
-            }
-            .sortedWith(
-                compareByDescending<RepositoryModule> { installedModules.containsKey(it.moduleId) }
-                    .thenByDescending { it.declaredArtifact()?.timestamp ?: 0L }
-                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                    .thenBy { it.sourceId }
-            )
-            .toList()
-    }
+    fun visibleModules(catalog: List<RepositoryModule>): List<RepositoryModule> =
+        visibleRepositoryModules(catalog, search, selectedSourceId, installedModules.keys)
 
     fun refreshAll() {
         if (isRefreshing) return
@@ -202,9 +185,6 @@ class ModuleRepositoryViewModel : ViewModel() {
             else -> CompatibilityResult(CompatibilityStatus.UNKNOWN)
         }
     }
-
-    fun duplicateCount(moduleId: String, catalog: List<RepositoryModule>): Int =
-        catalog.count { it.moduleId == moduleId }
 
     fun refreshInstalledModules() {
         viewModelScope.launch { refreshInstalledModulesInternal() }

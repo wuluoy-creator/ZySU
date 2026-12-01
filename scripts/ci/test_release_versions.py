@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import tempfile
@@ -104,7 +105,8 @@ class ReleaseVersionTests(unittest.TestCase):
             root = Path(tmp)
             manager = root / "artifacts/Manager-arm64-v8a"
             manager.mkdir(parents=True)
-            (manager / "app-release.apk").write_bytes(b"signed APK fixture")
+            apk_bytes = b"signed APK fixture" * 65_536
+            (manager / "app-release.apk").write_bytes(apk_bytes)
             (manager / "app-release.sig").write_bytes(b"signature")
             ksud = root / "artifacts/ksud-aarch64-linux-android"
             ksud.mkdir()
@@ -113,8 +115,8 @@ class ReleaseVersionTests(unittest.TestCase):
                                        ksud_name="1.8.1", ksud_code="20001", kernel_name="1.8.0", kernel_code="20001")
             name = "ZySU_v1.8.0_20001-release.apk"
             self.assertEqual(metadata["apk"]["name"], name)
-            self.assertEqual(metadata["apk"]["size"], 18)
-            self.assertEqual(len(metadata["apk"]["sha256"]), 64)
+            self.assertEqual(metadata["apk"]["size"], len(apk_bytes))
+            self.assertEqual(metadata["apk"]["sha256"], hashlib.sha256(apk_bytes).hexdigest())
             self.assertTrue((root / "release" / (name + ".sig")).is_file())
             self.assertTrue((root / "release/ksud-aarch64-linux-android").is_file())
             self.assertEqual(json.loads((root / "release/update.json").read_text()), metadata)

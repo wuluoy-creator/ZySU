@@ -136,9 +136,18 @@ data class RepositoryModule(
      * module's artifact when a repository index is broken.
      */
     fun declaredArtifact(): RepositoryModuleVersion? {
-        return versions.firstOrNull {
-            it.versionCode == declaredVersionCode && it.version == declaredVersion
-        } ?: versions.singleOrNull { it.versionCode == declaredVersionCode }
+        var fallback: RepositoryModuleVersion? = null
+        var ambiguous = false
+        for (artifact in versions) {
+            if (artifact.versionCode != declaredVersionCode) continue
+            if (artifact.version == declaredVersion) return artifact
+            if (fallback == null) {
+                fallback = artifact
+            } else {
+                ambiguous = true
+            }
+        }
+        return if (ambiguous) null else fallback
     }
 
     val hasConsistentLatestArtifact: Boolean

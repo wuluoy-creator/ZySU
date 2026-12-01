@@ -56,11 +56,15 @@ std::set<std::string> files;
 std::set<std::string> failed_flags;
 std::map<std::string, std::string> contents;
 std::map<std::string, mode_t> config_modes;
+std::vector<std::string> config_operations;
+std::string config_output;
+std::string config_error;
 DIR directory;
 int stat_calls = 0, rc_refreshes = 0;
 bool missing_directory = false, save_ok = true;
 bool wrapper_write_ok = true, wrapper_close_ok = true;
 int closes = 0, waits = 0, forks = 0, unlinks = 0;
+int unlink_error = 0;
 std::vector<int> wait_errors;
 int exit_status = 0;
 std::string module_env = "test_module";
@@ -77,8 +81,12 @@ void reset() {
     failed_flags.clear();
     contents.clear();
     config_modes.clear();
+    config_operations.clear();
+    config_output.clear();
+    config_error.clear();
     stat_calls = rc_refreshes = 0;
     closes = waits = forks = unlinks = 0;
+    unlink_error = 0;
     missing_directory = false;
     save_ok = wrapper_write_ok = wrapper_close_ok = true;
     wait_errors.clear();
@@ -120,7 +128,8 @@ bool ensure_file_exists(const std::string& path) {
     files.insert(path);
     return true;
 }
-bool ensure_dir_exists(const std::string&) {
+bool ensure_dir_exists(const std::string& path) {
+    config_operations.push_back("ensure " + path);
     return true;
 }
 int regenerate_preinit() {
@@ -132,10 +141,27 @@ void log(const char*, Args...) {}
 #define LOGE(...) log(__VA_ARGS__)
 #define LOGW(...) log(__VA_ARGS__)
 std::optional<std::string> read_file(const std::string& path) {
+    config_operations.push_back("read " + path);
     const auto it = contents.find(path);
     return it == contents.end() ? std::nullopt : std::optional<std::string>{it->second};
 }
+using std::printf;
+int printf(const char* format, const char* value) {
+    if (std::string_view(format) != "%s\n")
+        return std::printf(format, value);
+    config_output = value;
+    config_output += '\n';
+    return static_cast<int>(config_output.size());
+}
+int printf(const char* format, const char* key, const char* value) {
+    if (std::string_view(format) != "%s=%s\n")
+        return std::printf(format, key, value);
+    const auto row = std::string(key) + '=' + value + '\n';
+    config_output += row;
+    return static_cast<int>(row.size());
+}
 int stat(const char* path, struct stat* output) {
+    config_operations.push_back(std::string("stat ") + path);
     if (contents.count(path) == 0) {
         errno = ENOENT;
         return -1;
@@ -144,6 +170,7 @@ int stat(const char* path, struct stat* output) {
     return 0;
 }
 bool write_file_atomic(const std::string& path, const std::string& content, mode_t mode) {
+    config_operations.push_back("write " + path);
     if (!save_ok)
         return false;
     contents[path] = content;
@@ -168,14 +195,22 @@ const char* getenv(const char* key) {
     return module_env.c_str();
 }
 namespace terminal {
-int error(const char*, const char*) {
+int error(const char* message, const char*) {
+    config_error = message;
     return 1;
 }
-template <typename... Args>
-int errorf(const char*, Args...) {
+int errorf(const char* message) {
+    config_error = message;
     return 1;
 }
-int file_error(const char*, const std::string&, int) {
+int errorf(const char* format, const char* value) {
+    std::array<char, 128> message{};
+    std::snprintf(message.data(), message.size(), format, value);
+    config_error = message.data();
+    return 1;
+}
+int file_error(const char* message, const std::string& path, int error) {
+    config_error = std::string(message) + " " + path + " " + std::to_string(error);
     return 1;
 }
 }  // namespace terminal
@@ -206,6 +241,11 @@ int chmod(const char*, unsigned) {
 }
 int unlink(const char* path) {
     ++unlinks;
+    config_operations.push_back(std::string("unlink ") + path);
+    if (unlink_error != 0) {
+        errno = unlink_error;
+        return -1;
+    }
     contents.erase(path);
     return 0;
 }
@@ -353,6 +393,78 @@ void test_config_validation() {
     assert(contents[temporary].empty());
     assert(contents[persist].find("manage.test=true\n") != std::string::npos);
 }
+
+void test_config_lookup() {
+    reset();
+    const std::string persistent = std::string(MODULE_CONFIG_DIR) + "test_module/persist.config";
+    const std::string temporary = std::string(MODULE_CONFIG_DIR) + "test_module/tmp.config";
+    contents[persistent] = "key=first\ninvalid line\nkey=https://example.com?a=b\nblank=saved";
+    contents[temporary] = "blank=first\r\nblank=\r\n";
+
+    assert(module_config_handle({"get", "blank"}) == 0);
+    assert(config_output == "\n");
+    assert(config_operations == (std::vector{"read " + temporary}));
+
+    config_operations.clear();
+    assert(module_config_handle({"get", "key"}) == 0);
+    assert(config_output == "https://example.com?a=b\n");
+    assert(config_operations == (std::vector{"read " + temporary, "read " + persistent}));
+
+    config_output.clear();
+    assert(module_config_handle({"get", "missing"}) == 1);
+    assert(config_output.empty());
+    assert(config_error == "Key 'missing' not found\n");
+}
+
+void test_config_list_and_mutations() {
+    reset();
+    const std::string dir = std::string(MODULE_CONFIG_DIR) + "test_module/";
+    const std::string persistent = dir + PERSIST_CONFIG_NAME;
+    const std::string temporary = dir + TEMP_CONFIG_NAME;
+    contents[persistent] = "c=saved\na=saved\n";
+    config_modes[persistent] = 0600;
+    contents[temporary] = "b=temp\r\na=earlier\r\na=\r\n";
+    config_modes[temporary] = 0644;
+
+    assert(module_config_handle({"list"}) == 0);
+    assert(config_output == "a=\nb=temp\nc=saved\n");
+    assert(config_operations == (std::vector{"read " + persistent, "read " + temporary}));
+
+    config_operations.clear();
+    assert(module_config_handle({"set", "flag", "-t", "ignored", "--temp"}) == 0);
+    assert(contents[persistent] == "a=saved\nc=saved\nflag=-t\n");
+    assert(config_operations == (std::vector{"read " + persistent, "ensure " + dir,
+                                             "stat " + persistent, "write " + persistent}));
+
+    config_operations.clear();
+    assert(module_config_handle({"delete", "missing", "-t"}) == 0);
+    assert(contents[temporary] == "a=\nb=temp\n");
+    assert(config_operations == (std::vector{"read " + temporary, "ensure " + dir,
+                                             "stat " + temporary, "write " + temporary}));
+
+    config_operations.clear();
+    for (const std::string cmd : {"get", "set", "delete"}) {
+        assert(module_config_handle({cmd}) == 1);
+        assert(config_error == "Unknown config command: " + cmd + "\n");
+    }
+    module_env = "1bad";
+    assert(module_config_handle({"clear"}) == 1);
+    assert(config_error == "Invalid KSU_MODULE ID");
+    assert(config_operations.empty());
+
+    module_env = "test_module";
+    assert(module_config_handle({"clear", "ignored", "--temp"}) == 0);
+    assert(config_operations == (std::vector{"unlink " + persistent}));
+    assert(contents.count(temporary) == 1);
+    config_operations.clear();
+    unlink_error = ENOENT;
+    assert(module_config_handle({"clear", "--temp"}) == 0);
+    assert(config_operations == (std::vector{"unlink " + temporary}));
+    unlink_error = EACCES;
+    assert(module_config_handle({"clear", "-t"}) == 1);
+    assert(config_error == "cannot clear configuration " + temporary + " " +
+                               std::to_string(EACCES));
+}
 }  // namespace fixture
 
 int main() {
@@ -360,5 +472,7 @@ int main() {
     fixture::test_batch_changes();
     fixture::test_installer_cleanup_and_wait();
     fixture::test_config_validation();
+    fixture::test_config_lookup();
+    fixture::test_config_list_and_mutations();
     std::cout << "module management regressions passed\n";
 }

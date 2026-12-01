@@ -76,23 +76,18 @@ jobs:
         id: select
         env:
           SELECTED_KMI: ${{ inputs.kmi }}
+          PYTHONPATH: scripts/ci
         run: |
           python3 - <<'PY'
           import json
           import os
 
-          # Keep this list in sync with scripts/build.* and ksud.yml.
-          supported = [
-              "android14-6.1",
-              "android15-6.6",
-              "android16-6.12",
-              "android17-6.18",
-          ]
-          requested = os.environ["SELECTED_KMI"].strip()
-          selected = supported if requested == "all" else [item.strip() for item in requested.split(",")]
-          if not selected or any(item not in supported for item in selected):
-              raise SystemExit("::error::Invalid KMI selection. Use all or a comma-separated list of: " + ", ".join(supported))
-          selected = list(dict.fromkeys(selected))
+          from kmi_targets import SUPPORTED_KMIS, select_kmis
+
+          try:
+              selected = select_kmis(os.environ["SELECTED_KMI"].strip())
+          except ValueError:
+              raise SystemExit("::error::Invalid KMI selection. Use all or a comma-separated list of: " + ", ".join(SUPPORTED_KMIS)) from None
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("matrix=" + json.dumps({"kmi": selected}, separators=(",", ":")) + "\n")
           print("Building kernel modules: " + ", ".join(selected))

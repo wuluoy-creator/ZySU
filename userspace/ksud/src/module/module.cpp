@@ -331,7 +331,7 @@ bool is_metamodule(const std::map<std::string, std::string>& props) {
     auto it = props.find("metamodule");
     if (it == props.end())
         return false;
-    const std::string val = it->second;
+    const auto& val = it->second;
     return val == "1" || val == "true" || val == "TRUE";
 }
 
@@ -739,10 +739,8 @@ int regenerate_preinit() {
 }
 
 int module_install(const std::string& zip_path) {
-    // Ensure stdout is unbuffered for real-time output
-    if (setvbuf(stdout, nullptr, _IONBF, 0) != 0) {
-        (void)0;  // best-effort
-    }
+    // Request unbuffered output on a best-effort basis.
+    (void)setvbuf(stdout, nullptr, _IONBF, 0);
 
     std::string uapi_error;
     if (!ensure_uapi_version_matched(&uapi_error)) {
@@ -763,10 +761,8 @@ int module_install(const std::string& zip_path) {
     printf(" / /_     | |    ___) || |_| |\n");
     printf("/____|    |_|   |____/  \\___/\n");
     printf("\n");
-    if (fflush(stdout) != 0) {
-        (void)0;  // best-effort
-    }
-    // Ensure banner is output before script execution
+    // Flush the banner before script execution on a best-effort basis.
+    (void)fflush(stdout);
 
     // Refresh binary assets so installer.sh and busybox links stay in sync with the build.
     if (ensure_binaries(false) != 0) {
@@ -791,7 +787,8 @@ int module_install(const std::string& zip_path) {
     }
     const auto props = parse_module_prop_content(*prop_text);
 
-    const std::string mod_id = props.count("id") ? trim(props.at("id")) : "";
+    const auto id = props.find("id");
+    const std::string mod_id = id != props.end() ? id->second : "";
     if (mod_id.empty()) {
         printf("! Module ID not found in module.prop\n");
         return 1;
@@ -1055,9 +1052,7 @@ bool load_module_info(const std::string& module_path, const std::string& dir_id,
     info.action = file_exists(module_path + "/" + MODULE_ACTION_SH);
     info.mount = file_exists(module_path + "/system") && !file_exists(module_path + "/skip_mount");
 
-    const std::string metamodule_val = props.count("metamodule") ? props["metamodule"] : "";
-    info.metamodule =
-        (metamodule_val == "1" || metamodule_val == "true" || metamodule_val == "TRUE");
+    info.metamodule = is_metamodule(props);
 
     if (props.count("actionIcon")) {
         info.actionIcon =

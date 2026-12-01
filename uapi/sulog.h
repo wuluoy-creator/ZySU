@@ -14,9 +14,6 @@ extern "C" {
 #ifndef __packed
 #define __packed __attribute__((packed))
 #endif
-#ifndef TASK_COMM_LEN
-#define TASK_COMM_LEN 16
-#endif
 #endif
 
 #define KSU_SULOG_EVENT_VERSION 1

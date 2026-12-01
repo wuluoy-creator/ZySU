@@ -10,14 +10,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 OUT_DIR="$REPO_ROOT/out"
-# Keep this list in sync with build-lkm.yml and ksud.yml.
-SUPPORTED_KMIS=(
-	android14-6.1
-	android15-6.6
-	android16-6.12
-	android17-6.18
-)
-KMI_TARGETS=("${SUPPORTED_KMIS[@]}")
+KMI_SELECTED=false
 ANDROID_ABI="arm64-v8a"
 CLEAN_BUILD=false
 SKIP_LKM=false
@@ -27,7 +20,8 @@ DO_INSTALL=false
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 	-k | --kmi)
-		KMI_TARGETS=("$2")
+		KMI_SELECTED=true
+		SELECTED_KMI="$2"
 		shift 2
 		;;
 	--clean)
@@ -60,6 +54,22 @@ KSUD_LIBRARY_NAME="${KSUD_LIBRARY_NAME%$'\r'}"
 if [[ ! "$KSUD_LIBRARY_NAME" =~ ^lib[A-Za-z0-9_]+\.so$ ]]; then
 	echo "Invalid manager native payload filename in $KSUD_LIBRARY_NAME_FILE"
 	exit 1
+fi
+
+SUPPORTED_KMIS=()
+KMI_LINE_ENDING=$'\r'
+while IFS= read -r kmi || [[ -n "$kmi" ]]; do
+	SUPPORTED_KMIS+=("${kmi%"$KMI_LINE_ENDING"}")
+done < "$SCRIPT_DIR/supported-kmis.txt"
+
+if [[ "${#SUPPORTED_KMIS[@]}" -eq 0 ]]; then
+	echo "No KMI targets in $SCRIPT_DIR/supported-kmis.txt"
+	exit 1
+fi
+if [[ "$KMI_SELECTED" == "true" ]]; then
+	KMI_TARGETS=("$SELECTED_KMI")
+else
+	KMI_TARGETS=("${SUPPORTED_KMIS[@]}")
 fi
 
 for kmi in "${KMI_TARGETS[@]}"; do

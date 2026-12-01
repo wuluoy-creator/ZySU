@@ -58,6 +58,14 @@ def validate_payload_marker(apk: ZipFile, library_name: str) -> None:
         )
 
 
+def _validated_payload_names(apk_path: Path, library_name: str) -> List[str]:
+    with ZipFile(apk_path, "r") as apk:
+        validate_payload_marker(apk, library_name)
+        names = apk.namelist()
+    reject_legacy_payload(names)
+    return names
+
+
 def normalize_arch_values(values: Iterable[str]) -> List[str]:
     out: List[str] = []
     seen = set()
@@ -173,35 +181,28 @@ def find_ksud_binaries_by_arch(ksud_build_type: str, arches: List[str]) -> Dict[
     return result
 
 
+def _collect_apk_arches(names: Iterable[str], library_name: Optional[str] = None) -> List[str]:
+    arches: Dict[str, None] = {}
+    for name in names:
+        if not name.startswith("lib/"):
+            continue
+        parts = name.split("/", 3)
+        if len(parts) < 3:
+            continue
+        if library_name is not None and (len(parts) != 3 or parts[2] != library_name):
+            continue
+        arches[parts[1]] = None
+    return list(arches)
+
+
 def collect_existing_arches(apk_path: Path) -> List[str]:
-    arches: List[str] = []
-    seen = set()
-    with ZipFile(apk_path, "r") as zf:
-        for name in zf.namelist():
-            if not name.startswith("lib/"):
-                continue
-            parts = name.split("/")
-            if len(parts) >= 3 and parts[1] not in seen:
-                seen.add(parts[1])
-                arches.append(parts[1])
-    return arches
+    with ZipFile(apk_path, "r") as apk:
+        return _collect_apk_arches(apk.namelist())
 
 
 def collect_existing_ksud_arches(apk_path: Path) -> List[str]:
     library_name = ksud_library_name()
-    arches: List[str] = []
-    seen = set()
-    with ZipFile(apk_path, "r") as zf:
-        validate_payload_marker(zf, library_name)
-        reject_legacy_payload(zf.namelist())
-        for name in zf.namelist():
-            if not (name.startswith("lib/") and name.endswith(f"/{library_name}")):
-                continue
-            parts = name.split("/")
-            if len(parts) == 3 and parts[1] not in seen:
-                seen.add(parts[1])
-                arches.append(parts[1])
-    return arches
+    return _collect_apk_arches(_validated_payload_names(apk_path, library_name), library_name)
 
 
 def strip_binary(src: Path, strip_tool: Path, tmp_dir: Path) -> bytes:
@@ -219,10 +220,7 @@ def repack_apk(
     strip_tool: Optional[Path],
 ) -> None:
     library_name = ksud_library_name()
-    with ZipFile(apk_path, "r") as zin:
-        validate_payload_marker(zin, library_name)
-        names = set(zin.namelist())
-    reject_legacy_payload(names)
+    names = set(_validated_payload_names(apk_path, library_name))
     missing = [
         arch for arch in arches
         if arch not in ksud_by_arch and f"lib/{arch}/{library_name}" not in names
@@ -279,10 +277,7 @@ def repack_apk(
 
 def assert_required_libs(apk_path: Path, arches: List[str]) -> None:
     library_name = ksud_library_name()
-    with ZipFile(apk_path, "r") as zf:
-        validate_payload_marker(zf, library_name)
-        names = set(zf.namelist())
-    reject_legacy_payload(names)
+    names = set(_validated_payload_names(apk_path, library_name))
     missing = [arch for arch in arches if f"lib/{arch}/{library_name}" not in names]
     if missing:
         raise RuntimeError(f"Missing {library_name} in APK for architecture(s): " + ", ".join(missing))
@@ -343,9 +338,10 @@ def do_repack(args: argparse.Namespace) -> int:
     arches = normalize_arch_values(args.arch or [])
 
     apk = find_latest_apk(app_build_type)
-    existing_ksud = set(collect_existing_ksud_arches(apk))
+    entries = _validated_payload_names(apk, library_name)
+    existing_ksud = set(_collect_apk_arches(entries, library_name))
     if not arches:
-        arches = collect_existing_arches(apk) or ["arm64-v8a"]
+        arches = _collect_apk_arches(entries) or ["arm64-v8a"]
         print(f"[INFO] No arch configured, using: {', '.join(arches)}")
 
     unsupported_arches = [arch for arch in arches if arch not in ARCH_TO_TRIPLE]

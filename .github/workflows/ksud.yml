@@ -89,6 +89,7 @@ jobs:
       if: ${{ inputs.pack_lkm }}
       env:
         SELECTED_KMI: ${{ inputs.kmi }}
+        PYTHONPATH: scripts/ci
       run: |
         set -euo pipefail
         python3 - <<'PY'
@@ -96,20 +97,17 @@ jobs:
         from pathlib import Path
         import shutil
 
-        # Keep this list in sync with build-lkm.yml and scripts/build.*.
-        supported = [
-            "android14-6.1", "android15-6.6",
-            "android16-6.12", "android17-6.18",
-        ]
-        requested = os.environ["SELECTED_KMI"].strip()
-        selected = supported if requested == "all" else [item.strip() for item in requested.split(",")]
-        if any(kmi not in supported for kmi in selected):
-            raise SystemExit(f"::error::Unsupported KMI selection: {requested}")
+        from kmi_targets import select_kmis
+
+        try:
+            selected = select_kmis(os.environ["SELECTED_KMI"].strip())
+        except ValueError as error:
+            raise SystemExit(f"::error::{error}") from None
         assets = Path("userspace/ksud/assets")
         assets.mkdir(parents=True, exist_ok=True)
         for old_lkm in assets.glob("*_kernelsu.ko"):
             old_lkm.unlink()
-        for kmi in dict.fromkeys(selected):
+        for kmi in selected:
             lkm = Path(f"{kmi}-lkm/{kmi}_kernelsu.ko")
             if not lkm.is_file() or lkm.stat().st_size == 0:
                 raise SystemExit(f"::error::Required LKM artifact missing or empty: {lkm}")

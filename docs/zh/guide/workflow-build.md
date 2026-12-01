@@ -15,7 +15,7 @@
 
 单独编译组件时先取消 Manager；全部取消会在计划阶段报错。
 
-`all` 包括 `android14-6.1`、`android15-6.6`、`android16-6.12`、`android17-6.18`。选择单个 KMI 后，ksud 和 Manager 只内置该 KMI 的模块。通过 `workflow_call` 调用时也可传入逗号分隔列表，非法目标会被拒绝，重复项会被去重。单独编译 ksuinit 时，KMI 不影响该组件。
+`all` 包括 `android14-6.1`、`android15-6.6`、`android16-6.12`、`android17-6.18`。选择单个 KMI 后，ksud 和 Manager 只内置该 KMI 的模块。通过 `workflow_call` 调用时也可传入逗号分隔列表，非法目标会被拒绝，重复项会被去重。单独编译 ksuinit 时，KMI 不影响该组件。CI 的运行时选择与本地构建入口共用[构建目标清单](../../../scripts/supported-kmis.txt)，测试会核对 GitHub 手动下拉选项的顺序和内容。
 
 这是 ARM64 构建矩阵，不是已验证设备列表。内核最低要求 Linux 6.1，实际兼容性仍取决于设备内核，详见 [内核模块编译](how-to-integrate.md)。
 

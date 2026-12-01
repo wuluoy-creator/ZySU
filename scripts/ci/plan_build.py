@@ -5,13 +5,9 @@ import json
 import os
 from pathlib import Path
 
+from kmi_targets import SUPPORTED_KMIS, select_kmis
 
-SUPPORTED_KMIS = (
-    "android14-6.1",
-    "android15-6.6",
-    "android16-6.12",
-    "android17-6.18",
-)
+
 COMPONENTS = ("manager", "lkm", "ksud", "ksuinit")
 
 
@@ -26,11 +22,7 @@ def resolve(inputs):
         raise ValueError("请至少勾选一个编译组件 / Select at least one component")
 
     kmi_input = inputs.get("kmi", "all").strip()
-    kmis = list(SUPPORTED_KMIS) if kmi_input == "all" else list(
-        dict.fromkeys(item.strip() for item in kmi_input.split(","))
-    )
-    if any(kmi not in SUPPORTED_KMIS for kmi in kmis):
-        raise ValueError(f"Unsupported KMI selection: {kmi_input}")
+    kmis = select_kmis(kmi_input)
 
     plan = selected.copy()
     plan["ksud"] = selected["ksud"] or selected["manager"]

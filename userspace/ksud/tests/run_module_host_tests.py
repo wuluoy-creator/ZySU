@@ -36,7 +36,9 @@ def main():
             "int uninstall_all_modules(", "int disable_all_modules("]),
         (module / "module_config.cpp", [
             "std::string get_module_id(", "std::string get_config_dir(",
-            "std::map<std::string, std::string> load_config(", "bool save_config(",
+            "template <typename Fn>\nvoid for_each_config_entry(",
+            "std::optional<std::string> find_config_value(",
+            "void load_config_into(", "bool save_config(",
             "int module_config_handle("]),
     ]
     with tempfile.TemporaryDirectory(prefix="module-host-tests-") as temporary:

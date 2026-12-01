@@ -1,5 +1,7 @@
 #pragma once
 
+#include "hex.hpp"
+
 // POSIX headers are needed by the streaming line reader below, which has to stay
 // a template (no std::function indirection) and therefore lives in this header.
 #include <fcntl.h>
@@ -58,9 +60,6 @@ std::string_view trim_view(std::string_view str);
 std::vector<std::string> split(const std::string& str, char delim);
 bool starts_with(std::string_view str, std::string_view prefix);
 bool ends_with(std::string_view str, std::string_view suffix);
-/** Append a lowercase hexadecimal integer without locale or stream state.
- *  `min_digits` pads the digits (not the optional 0x prefix) with zeroes. */
-void append_hex(std::string* out, uint64_t value, bool prefix = true, size_t min_digits = 0);
 void append_uint(std::string* out, uint64_t value);
 void append_int(std::string* out, int64_t value);
 /** Parse `<major>.<minor>...android<level>` from a kernel release string and

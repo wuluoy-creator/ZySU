@@ -161,6 +161,40 @@ class ManagerPayloadPackagingTests(unittest.TestCase):
             self.assertEqual(output.read("lib/arm64-v8a/libnew_payload1.so"), self.binary.read_bytes())
             self.assertNotIn("lib/arm64-v8a/libruntime.so", output.namelist())
 
+    def test_abi_scans_keep_first_seen_order_and_distinguish_nested_entries(self):
+        self.make_apk([
+            ("lib/arm64-v8a/nested/libruntime.so", b"nested"),
+            ("lib/x86_64/libruntime.so", b"x86 payload"),
+            ("lib/arm64-v8a/libruntime.so", b"arm64 payload"),
+            ("lib/armeabi-v7a/", b""),
+            ("lib/mips", b"no library component"),
+            ("assets/lib/mips/libruntime.so", b"not native"),
+        ])
+        self.assertEqual(repack_apk.collect_existing_arches(self.apk), ["arm64-v8a", "x86_64", "armeabi-v7a"])
+        self.assertEqual(repack_apk.collect_existing_ksud_arches(self.apk), ["x86_64", "arm64-v8a"])
+
+    def test_default_abi_preflight_reads_zip_once_and_reports_missing_payload(self):
+        self.make_apk([])
+        args = repack_apk.build_parser().parse_args(["repack"])
+        with patch.object(repack_apk, "find_latest_apk", return_value=self.apk), \
+             patch.object(repack_apk, "find_ksud_binaries_by_arch", return_value={}) as local_ksud, \
+             patch.object(repack_apk, "ZipFile", wraps=ZipFile) as archive, \
+             patch("builtins.print") as log, \
+             self.assertRaisesRegex(RuntimeError, r"APK has no existing libruntime\.so.*arm64-v8a"):
+            repack_apk.do_repack(args)
+        archive.assert_called_once_with(self.apk, "r")
+        local_ksud.assert_called_once_with("release", ["arm64-v8a"])
+        log.assert_called_once_with("[INFO] No arch configured, using: arm64-v8a")
+
+    def test_preflight_validates_marker_before_inferred_abi(self):
+        self.make_apk([("lib/x86_64/libruntime.so", b"payload")], marker=None)
+        args = repack_apk.build_parser().parse_args(["repack"])
+        with patch.object(repack_apk, "find_latest_apk", return_value=self.apk), \
+             patch.object(repack_apk, "find_ksud_binaries_by_arch") as local_ksud, \
+             self.assertRaisesRegex(RuntimeError, "no valid UTF-8"):
+            repack_apk.do_repack(args)
+        local_ksud.assert_not_called()
+
     def test_rejects_invalid_configured_filenames(self):
         for name in ("", "../libruntime.so", "lib/path.so", "libbad-name.so", "lib.so", "libx.so\nliby.so"):
             with self.subTest(name=name):

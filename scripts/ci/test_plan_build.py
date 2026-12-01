@@ -1,5 +1,7 @@
 import itertools
+import re
 import unittest
+from pathlib import Path
 
 from plan_build import COMPONENTS, SUPPORTED_KMIS, resolve
 
@@ -51,6 +53,23 @@ class BuildPlanTests(unittest.TestCase):
         ):
             with self.subTest(kmi=invalid), self.assertRaises(ValueError):
                 resolve({"kmi": invalid})
+
+    def test_workflow_kmi_choices_match_supported_targets(self):
+        workflows = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+        self.assertTrue(SUPPORTED_KMIS)
+        self.assertEqual(len(SUPPORTED_KMIS), len(set(SUPPORTED_KMIS)))
+        for kmi in SUPPORTED_KMIS:
+            self.assertRegex(kmi, r"^android[0-9]+-[0-9]+\.[0-9]+$")
+
+        for filename in ("build.yml", "build-lkm.yml", "release.yml"):
+            with self.subTest(workflow=filename):
+                content = (workflows / filename).read_text(encoding="utf-8")
+                dispatch = content.split("  workflow_dispatch:\n", 1)[1]
+                kmi = dispatch.split("      kmi:\n", 1)[1]
+                kmi = re.split(r"^ {0,6}\S", kmi, maxsplit=1, flags=re.MULTILINE)[0]
+                options = re.search(r"^        options:\n((?:          - [^\n]+\n)+)", kmi, re.MULTILINE)
+                self.assertIsNotNone(options, "Missing workflow_dispatch KMI choices")
+                self.assertEqual(options[1].splitlines(), [f"          - {kmi}" for kmi in ("all", *SUPPORTED_KMIS)])
 
     def test_rejects_string_booleans(self):
         for key in (f"build_{name}" for name in COMPONENTS):

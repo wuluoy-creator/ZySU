@@ -8,7 +8,7 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import com.zying.zysu.ksuApp
 import com.zying.zysu.ui.util.module.LatestVersionInfo
-import com.zying.zysu.update.ReleaseUpdateParser
+import com.zying.zysu.update.checkLatestRelease
 import okhttp3.CacheControl
 import okhttp3.Call
 import okhttp3.Callback
@@ -177,32 +177,7 @@ private fun copyDownloadWithProgress(
     report(force = true)
 }
 
-fun checkNewVersion(): LatestVersionInfo {
-    val url = "https://api.github.com/repos/wuluoy-creator/ZySU/releases/latest"
-    val defaultValue = LatestVersionInfo()
-    return runCatching {
-        val release = ReleaseUpdateParser.parseRelease(requestReleaseJson(url, 1024L * 1024))
-            ?: return defaultValue
-        val metadata = release.metadataUrl?.let { metadataUrl ->
-            runCatching { requestReleaseJson(metadataUrl, 256L * 1024) }
-                .onFailure { Log.w("CheckUpdate", "Release metadata unavailable; checking APK name", it) }
-                .getOrNull()
-        }
-        release.latestVersion(metadata) ?: defaultValue
-    }.onFailure { Log.w("CheckUpdate", "Failed to check release update", it) }
-        .getOrDefault(defaultValue)
-}
-
-private fun requestReleaseJson(url: String, maxBytes: Long): String {
-    val request = Request.Builder().url(url).build()
-    return ksuApp.okhttpClient.newCall(request).execute().use { response ->
-        check(response.isSuccessful) { "HTTP ${response.code} for release metadata" }
-        check(response.request.url.isHttps) { "Release metadata redirected to an insecure URL" }
-        val body = checkNotNull(response.body) { "Empty release metadata response" }
-        check(body.contentLength() <= maxBytes) { "Release metadata exceeds the size limit" }
-        val source = body.source()
-        source.request(maxBytes + 1)
-        check(source.buffer.size <= maxBytes) { "Release metadata exceeds the size limit" }
-        source.readUtf8()
-    }
-}
+fun checkNewVersion(): LatestVersionInfo = checkLatestRelease(
+    clientProvider = { ksuApp.okhttpClient },
+    onWarning = { message, error -> Log.w("CheckUpdate", message, error) },
+)

@@ -837,8 +837,6 @@ dependencies {
 
     implementation(libs.lsposed.cxx)
 
-    implementation(libs.com.github.topjohnwu.libsu.core)
-
     // WebUiReflectionPatch removes the live reflection calls.
     implementation(libs.mmrl.platform) {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")

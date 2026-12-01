@@ -60,10 +60,6 @@ module_param_named(preinit, ksu_preinit_enabled, bool, 0);
 bool ksu_bundled;
 module_param_named(bundled, ksu_bundled, bool, 0);
 
-static void zysu_custom_config_init(void)
-{
-}
-
 static void zysu_custom_config_exit(void)
 {
 #if __SULOG_GATE
@@ -159,8 +155,6 @@ static int __init kernelsu_init(void)
 	superkey_init();
 #endif // #ifdef CONFIG_KSU_SUPERKEY
 	ksu_app_profile_init();
-
-	zysu_custom_config_init();
 
 #if __SULOG_GATE
 	ksu_sulog_init();

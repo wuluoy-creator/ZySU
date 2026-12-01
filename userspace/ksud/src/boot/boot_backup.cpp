@@ -3,7 +3,7 @@
 #include "../defs.hpp"
 #include "../log.hpp"
 #include "../utils.hpp"
-#include "lkm_image_core.hpp"
+#include "image_format.hpp"
 
 #include <fcntl.h>
 #include <sys/file.h>

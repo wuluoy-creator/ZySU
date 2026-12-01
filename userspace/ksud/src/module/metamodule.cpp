@@ -4,7 +4,6 @@
 #include "../log.hpp"
 #include "module.hpp"
 
-#include <dirent.h>
 #include <sys/stat.h>
 
 namespace ksud {
@@ -52,11 +51,6 @@ std::string get_enabled_metamodule_script_path(const std::string& script_name,
     return script_path;
 }
 }  // namespace
-
-int metamodule_init() {
-    LOGD("Metamodule init");
-    return 0;
-}
 
 int metamodule_exec_stage_script(const std::string& stage, ScriptWait wait) {
     std::string module_id;

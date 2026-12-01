@@ -323,6 +323,7 @@ set(KSUD_OUR_SOURCES
     src/boot/boot_backup.cpp
     src/boot/boot_patch_v2.cpp
     src/boot/boot_image_btf.cpp
+    src/boot/image_format.cpp
     src/boot/lkm_image_core.cpp
     src/boot/lkm_image_bootstrap_linker.cpp
     src/boot/lkm_image.cpp

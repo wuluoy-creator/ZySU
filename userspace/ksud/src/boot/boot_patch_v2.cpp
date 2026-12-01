@@ -5,6 +5,7 @@
 #include "../log.hpp"
 #include "../utils.hpp"
 #include "boot_patch.hpp"
+#include "image_format.hpp"
 #include "lkm_image.hpp"
 #include "tools.hpp"
 
