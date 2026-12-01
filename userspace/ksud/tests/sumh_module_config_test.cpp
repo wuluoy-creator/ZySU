@@ -7,15 +7,19 @@
 #include <cerrno>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <map>
 #include <optional>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
 namespace {
+namespace fs = std::filesystem;
+
 std::map<std::string, std::string> files;
 std::string unreadable;
 bool write_ok = true;
@@ -23,9 +27,12 @@ bool lock_ok = true;
 int writes = 0;
 const std::string mode_file = "module_mode.json";
 const std::string rules_file = "module_rules.json";
+const fs::path fixture_dir = fs::current_path() / "module-list-fixture";
 }  // namespace
 
 namespace ksud {
+const fs::path MODULE_UPDATE_DIR = fixture_dir / "modules_update";
+
 std::optional<std::string> read_file(const std::string& path) {
     const auto name = std::filesystem::path(path).filename().string();
     if (name == unreadable) {
@@ -57,7 +64,22 @@ enum class Level { Error };
 namespace mount {
 namespace fsutil {
 void mlog(const std::string&, logging::Level) {}
+std::vector<std::string> managed_partitions(const std::vector<std::string>&) {
+    return {"system", "vendor"};
+}
 }  // namespace fsutil
+namespace sumh {
+std::vector<std::string> replayable_module_ids() {
+    return {"sumh_owned"};
+}
+}  // namespace sumh
+std::string resolve_module_backend(const ModuleEntry& module, const Config&, const ModuleModeMap&,
+                                   bool allow_sumh) {
+    assert(!allow_sumh);
+    if (fs::is_directory(module.path / "system"))
+        return "overlay";
+    return fs::is_directory(module.path / "vendor") ? "magic" : "none";
+}
 class ModuleConfigLock {
 public:
     bool acquire(std::string& error) {
@@ -69,12 +91,87 @@ public:
 #include "sumh_module_config_under_test.inc"
 }  // namespace mount
 
+fs::path data_dir() {
+    return fixture_dir / "runtime";
+}
+
+fs::path modules_dir() {
+    return fixture_dir / "modules";
+}
+
+bool read_mount_config(Config&, std::string&) {
+    return true;
+}
+
+#include "sumh_module_list_helpers_under_test.inc"
+
 int run_module_update(const std::vector<std::string>& args) {
     const auto sub = args.at(1);
 #include "sumh_module_commands_under_test.inc"
+#include "sumh_module_list_under_test.inc"
     return 1;
 }
 }  // namespace sumhp
+
+namespace {
+void create_module(const fs::path& path, const std::string& name,
+                   const std::string& partition = "") {
+    fs::create_directories(path / partition);
+    std::ofstream(path / "module.prop") << "name=" << name << '\n';
+}
+
+std::map<std::string, sumhp::JsonValue> listed_modules(bool all) {
+    std::ostringstream output;
+    auto* previous = std::cout.rdbuf(output.rdbuf());
+    std::vector<std::string> args{"module", "list"};
+    if (all)
+        args.push_back("--all");
+    const int status = sumhp::run_module_update(args);
+    std::cout.rdbuf(previous);
+    assert(status == 0);
+
+    std::string error;
+    sumhp::JsonValue response;
+    assert(sumhp::parse_json(output.str(), response, error));
+    std::map<std::string, sumhp::JsonValue> modules;
+    for (const auto& module : response.find("modules")->a)
+        assert(modules.emplace(module.find("id")->s, module).second);
+    return modules;
+}
+
+void test_pending_module_list() {
+    const auto live = sumhp::modules_dir();
+    const auto& staged = ksud::MODULE_UPDATE_DIR;
+    create_module(live / "installed", "Installed", "system");
+    assert(listed_modules(true).size() == 1);
+
+    create_module(live / "new", "New");
+    create_module(staged / "new", "New", "vendor");
+    create_module(live / "updated", "Old version", "system");
+    create_module(staged / "updated", "New version", "vendor");
+    create_module(live / "sumh_owned", "SUMH", "system");
+    create_module(staged / "sumh_owned", "SUMH update", "vendor");
+    create_module(live / "no_mount_next_boot", "Old tree", "system");
+    create_module(staged / "no_mount_next_boot", "No tree");
+    create_module(live / "removed", "Removed", "system");
+    std::ofstream(live / "removed" / "remove");
+    create_module(staged / "removed", "Removed pending update", "vendor");
+
+    const auto live_modules = listed_modules(false);
+    assert(live_modules.size() == 4);
+    assert(live_modules.at("updated").find("name")->s == "Old version");
+    assert(sumhp::run_module_update({"module", "set-mode", "new", "magic"}) == 0);
+
+    const auto all_modules = listed_modules(true);
+    assert(all_modules.size() == 4);
+    const auto& pending = all_modules.at("new");
+    assert(pending.find("mode")->s == "magic" && pending.find("strategy")->s == "none");
+    assert(fs::path(pending.find("path")->s) == staged / "new");
+    const auto& updated = all_modules.at("updated");
+    assert(updated.find("name")->s == "New version" && updated.find("strategy")->s == "overlay");
+    assert(all_modules.at("sumh_owned").find("strategy")->s == "sumh");
+}
+}  // namespace
 
 int main() {
     using namespace sumhp;
@@ -207,5 +304,6 @@ int main() {
     assert(json_quote(stringify_json(module_rules_json(sample))).size() + 6 == 53);
     assert(run_module_update({"module", "configure", "selected", "sumh"}) == 1);
     assert(files == saved);
+    test_pending_module_list();
     std::cout << "sumh_module_config_test: all checks passed\n";
 }

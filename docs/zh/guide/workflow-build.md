@@ -63,7 +63,7 @@ Release 在运行工作流的公开仓库（`github.repository`）中直接发�
 
 ## 本地构建入口
 
-[build.sh](../../../scripts/build.sh) 与 [build.bat](../../../scripts/build.bat) 构建完整 ARM64 包。默认编译全部 4 个 KMI；`-k` 选择一个；`--skip-lkm` 复用匹配的 `out/<KMI>_kernelsu.ko`；`--clean` 清理原生 CMake 构建目录；`-i` 请求通过 adb 安装 APK。
+[build.sh](../../../scripts/build.sh) 与 [build.bat](../../../scripts/build.bat) 构建完整 ARM64 包，默认编译全部 4 个 KMI。`-k` 选择其中一个，`--skip-lkm` 复用匹配的 `out/<KMI>_kernelsu.ko` 文件，`-i` 通过 adb 安装 APK。`--clean` 清理原生 CMake 和管理器的构建产物，并在重建时禁用 Gradle 构建缓存。
 
 Linux 查看 `bash scripts/build.sh --help`，Windows 查看 `.\scripts\build.bat --help`。本地需要 Android SDK/NDK、JDK、CMake、Ninja、Python 3，以及 DDK 阶段使用的 Docker。Windows 脚本使用 Docker 编译 LKM，使用 Windows 工具编译用户空间与管理器，并从 [版本目录](../../../manager/gradle/libs.versions.toml) 读取所需 NDK。检出时需保留 Git 符号链接，见 [模块编译说明](how-to-integrate.md)。
 

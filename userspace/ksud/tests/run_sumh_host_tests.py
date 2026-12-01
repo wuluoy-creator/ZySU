@@ -119,7 +119,16 @@ def main():
         begin = source.index("bool read_mount_config(")
         end = source.index("\nint print_storage_json(", begin)
         (build / "sumh_hot_mount_under_test.inc").write_text(source[begin:end])
-        begin = source.index('    if (sub == "configure") {', source.index("int handle_module("))
+        begin = source.index("std::map<std::string, std::string> read_prop_file(")
+        props = source[begin:source.index("\nstd::string kernel_release()", begin)]
+        begin = source.index("bool has_module_metadata(")
+        handler = source.index("int handle_module(", begin)
+        paths = source[begin:handler]
+        begin = source.index('    if (sub == "list") {', handler)
+        end = source.index('    if (sub == "configure") {', begin)
+        (build / "sumh_module_list_helpers_under_test.inc").write_text(props + paths)
+        (build / "sumh_module_list_under_test.inc").write_text(source[begin:end])
+        begin = end
         end = source.index('    if (sub == "hot-mount"', begin)
         (build / "sumh_module_commands_under_test.inc").write_text(source[begin:end])
         begin = end
@@ -170,7 +179,7 @@ def main():
             # option fields; keep unrelated warning policy out of this fixture.
             extra_flags = ["-Wno-missing-field-initializers"] if name == "sumh_build_config_test" else []
             subprocess.run([*compiler, *flags, *extra_flags, *map(str, sources), "-o", str(binary)], check=True)
-            subprocess.run([str(binary)], check=True)
+            subprocess.run([str(binary)], check=True, cwd=build if name == "sumh_module_config_test" else None)
 
 
 if __name__ == "__main__":

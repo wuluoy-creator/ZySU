@@ -96,6 +96,7 @@ import com.zying.zysu.ui.util.module.ModuleUtils
 import com.zying.zysu.ui.util.module.Shortcut
 import com.zying.zysu.ui.viewmodel.ModuleViewModel
 import com.zying.zysu.ui.viewmodel.ModuleListFilter
+import com.zying.zysu.ui.viewmodel.formatFileSize
 import com.zying.zysu.ui.theme.getCardShape
 import com.zying.zysu.ui.webui.WebUIActivity
 import com.zying.zysu.ui.webui.WebUIXActivity
@@ -139,10 +140,6 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
     val scope = rememberCoroutineScope()
     val confirmDialog = rememberConfirmDialog()
     var lastClickTime by remember { mutableStateOf(0L) }
-
-    LaunchedEffect(Unit) {
-        viewModel.initializeCache(context)
-    }
 
     val bottomSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -370,6 +367,7 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
     }
 
     LaunchedEffect(Unit) {
+        viewModel.initializeCache(context)
         viewModel.sortEnabledFirst = prefs.getBoolean("module_sort_enabled_first", false)
         viewModel.sortActionFirst = prefs.getBoolean("module_sort_action_first", false)
         viewModel.sortByName = prefs.getBoolean("module_sort_by_name", false)
@@ -1141,9 +1139,11 @@ private fun ModuleList(
                         key = { it.dirId }
                     ) { module ->
                         val scope = rememberCoroutineScope()
-                        val updatedModule by produceState(initialValue = Triple("", "", "")) {
-                            scope.launch(Dispatchers.IO) {
-                                value = viewModel.checkUpdate(module)
+                        val updatedModule by key(
+                            module.versionCode, module.updateJson, module.enabled, module.update, module.remove,
+                        ) {
+                            produceState(initialValue = Triple("", "", "")) {
+                                value = withContext(Dispatchers.IO) { viewModel.checkUpdate(module) }
                             }
                         }
 
@@ -1257,9 +1257,8 @@ fun ModuleItem(
         var localEnabled by remember(module.enabled) { mutableStateOf(module.enabled) }
         val scope = rememberCoroutineScope()
 
-        val sizeStr = remember(module.dirId) {
-            viewModel.getModuleSize(module.dirId)
-        }
+        val size = viewModel.getModuleSize(module.dirId)
+        val sizeStr = remember(size) { formatFileSize(size) }
 
         Column(
             modifier = Modifier.padding(16.dp)

@@ -63,7 +63,7 @@ A manual Release run defaults to artifacts only. Enable `publish_release` and sp
 
 ## Local build entry points
 
-[build.sh](../../scripts/build.sh) and [build.bat](../../scripts/build.bat) build the complete ARM64 package locally. Both default to all four KMIs; `-k` selects one, `--skip-lkm` reuses matching `out/<KMI>_kernelsu.ko` files, `--clean` clears native CMake build directories, and `-i` requests APK installation through adb.
+[build.sh](../../scripts/build.sh) and [build.bat](../../scripts/build.bat) build the complete ARM64 package locally. Both default to all four KMIs. Use `-k` to select one, `--skip-lkm` to reuse matching `out/<KMI>_kernelsu.ko` files, or `-i` to install the APK through adb. `--clean` clears native CMake and Manager build outputs and disables the Gradle build cache for the rebuild.
 
 Use `bash scripts/build.sh --help` on Linux or `.\scripts\build.bat --help` on Windows to see the entry point's options. Local builds need the Android SDK/NDK, JDK, CMake, Ninja, Python 3 and Docker for the DDK stage. The Windows script uses Docker for LKMs and Windows tools for userspace and Manager; it reads the required NDK from [the version catalog](../../manager/gradle/libs.versions.toml). Preserve Git symbolic links as described in the [module guide](how-to-integrate.md).
 

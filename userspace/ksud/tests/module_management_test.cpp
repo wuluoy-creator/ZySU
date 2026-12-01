@@ -57,6 +57,7 @@ std::set<std::string> failed_flags;
 std::map<std::string, std::string> contents;
 std::map<std::string, mode_t> config_modes;
 std::vector<std::string> config_operations;
+std::vector<std::string> applied_rules, applied_properties;
 std::string config_output;
 std::string config_error;
 DIR directory;
@@ -82,6 +83,8 @@ void reset() {
     contents.clear();
     config_modes.clear();
     config_operations.clear();
+    applied_rules.clear();
+    applied_properties.clear();
     config_output.clear();
     config_error.clear();
     stat_calls = rc_refreshes = 0;
@@ -140,6 +143,20 @@ template <typename... Args>
 void log(const char*, Args...) {}
 #define LOGE(...) log(__VA_ARGS__)
 #define LOGW(...) log(__VA_ARGS__)
+#define LOGI(...) log(__VA_ARGS__)
+#define RESETPROP_ALONE_AVAILABLE 1
+
+int sepolicy_live_patch(const std::string& rules) {
+    applied_rules.push_back(rules);
+    return 0;
+}
+
+int resetprop_main(int argc, char** argv) {
+    assert(argc == 4 && std::string_view(argv[1]) == "-n");
+    applied_properties.push_back(std::string(argv[2]) + "=" + argv[3]);
+    return 0;
+}
+
 std::optional<std::string> read_file(const std::string& path) {
     config_operations.push_back("read " + path);
     const auto it = contents.find(path);
@@ -334,6 +351,23 @@ void test_batch_changes() {
     assert(rc_refreshes == 2);
 }
 
+void test_inactive_module_policy_and_properties() {
+    reset();
+    entries = {{DT_DIR, "active"}, {DT_DIR, "disabled"}, {DT_DIR, "removed"}};
+    for (const std::string name : {"active", "disabled", "removed"}) {
+        const std::string prefix = MODULE_DIR + name + "/";
+        files.insert(prefix + "sepolicy.rule");
+        files.insert(prefix + "system.prop");
+        contents[prefix + "sepolicy.rule"] = "allow " + name + "\n";
+        contents[prefix + "system.prop"] = "module.name=" + name + "#1\n";
+    }
+    files.insert(std::string(MODULE_DIR) + "disabled/disable");
+    files.insert(std::string(MODULE_DIR) + "removed/remove");
+    assert(load_sepolicy_rule() == 0 && load_system_prop() == 0);
+    assert(applied_rules == std::vector<std::string>{"allow active\n"});
+    assert(applied_properties == std::vector<std::string>{"module.name=active#1"});
+}
+
 void test_installer_cleanup_and_wait() {
     reset();
     wrapper_write_ok = false;
@@ -470,6 +504,7 @@ void test_config_list_and_mutations() {
 int main() {
     fixture::test_directory_and_ids();
     fixture::test_batch_changes();
+    fixture::test_inactive_module_policy_and_properties();
     fixture::test_installer_cleanup_and_wait();
     fixture::test_config_validation();
     fixture::test_config_lookup();

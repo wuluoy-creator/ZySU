@@ -58,6 +58,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -72,6 +74,7 @@ import ui.screen.moreSettings.component.SettingsIconBadge
  */
 private val SPACING_MEDIUM = 8.dp
 private val SPACING_LARGE = 16.dp
+private val defaultUmountMutex = Mutex()
 
 enum class SettingsItemPosition(val index: Int, val count: Int) {
     First(0, 3),
@@ -239,15 +242,36 @@ fun AuthorizationSettingsContent(navigator: DestinationsNavigator) {
                     summary = stringResource(R.string.settings_superkey_management_summary),
                     onClick = { superKeyDialog.show() },
                 )
-                var umountChecked by rememberSaveable { mutableStateOf(Natives.isDefaultUmountModules()) }
+                var umountChecked by remember { mutableStateOf<Boolean?>(null) }
+                var savingUmount by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    umountChecked = defaultUmountMutex.withLock {
+                        withContext(Dispatchers.IO) { Natives.isDefaultUmountModules() }
+                    }
+                }
                 SwitchItem(
                     icon = Icons.Rounded.FolderDelete,
                     title = stringResource(R.string.settings_umount_modules_default),
                     summary = stringResource(R.string.settings_umount_modules_default_summary),
-                    checked = umountChecked,
+                    checked = umountChecked == true,
+                    enabled = umountChecked != null && !savingUmount,
                     groupPosition = SettingsItemPosition.Last,
-                    onCheckedChange = {
-                        if (Natives.setDefaultUmountModules(it)) umountChecked = it
+                    onCheckedChange = { checked ->
+                        if (!savingUmount && umountChecked != null) {
+                            savingUmount = true
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                try {
+                                    withContext(NonCancellable) {
+                                        val saved = defaultUmountMutex.withLock {
+                                            withContext(Dispatchers.IO) { Natives.setDefaultUmountModules(checked) }
+                                        }
+                                        if (saved) umountChecked = checked
+                                    }
+                                } finally {
+                                    savingUmount = false
+                                }
+                            }
+                        }
                     },
                 )
             }

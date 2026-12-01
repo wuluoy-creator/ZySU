@@ -8,7 +8,7 @@ internal fun sortAuthorizationApps(
         sortType = sortType,
         allowSu = { it.allowSu },
         name = { it.mainApp.label },
-        installTime = { it.mainApp.packageInfo.firstInstallTime },
+        installTime = { it.latestInstallTime },
         uid = { it.uid },
     )
 )

@@ -30,10 +30,12 @@ def main():
     groups = [
         (module / "module_utils.hpp", [
             "inline bool is_module_directory(", "inline bool validate_module_id("]),
+        (module.parent / "utils.cpp", ["std::string_view trim_view("]),
         (module / "module.cpp", [
-            "bool exec_install_script(", "int module_uninstall_impl(",
+            "bool module_inactive(", "bool exec_install_script(", "int module_uninstall_impl(",
             "int module_uninstall(", "int module_disable_impl(", "int module_disable(",
-            "int uninstall_all_modules(", "int disable_all_modules("]),
+            "int uninstall_all_modules(", "int disable_all_modules(",
+            "int load_sepolicy_rule(", "int load_system_prop("]),
         (module / "module_config.cpp", [
             "std::string get_module_id(", "std::string get_config_dir(",
             "template <typename Fn>\nvoid for_each_config_entry(",

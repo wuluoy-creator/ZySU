@@ -17,6 +17,9 @@
 #undef WIFEXITED
 #undef WEXITSTATUS
 #endif
+#ifdef WTERMSIG
+#undef WTERMSIG
+#endif
 #ifdef WNOHANG
 #undef WNOHANG
 #endif
@@ -27,6 +30,7 @@ void apply_common_script_env(const CommonScriptEnv&, const char*, bool) {}
 
 namespace fixture {
 using ksud::CommonScriptEnv;
+using ksud::ScriptExitPolicy;
 using ksud::ScriptWait;
 using namespace std::chrono_literals;
 using pid_t = int;
@@ -153,6 +157,9 @@ bool WIFEXITED(int status) {
 int WEXITSTATUS(int status) {
     return (status >> 8) & 0xff;
 }
+int WTERMSIG(int status) {
+    return status & 0x7f;
+}
 bool file_exists(const std::string& path) {
     return path == BUSYBOX_PATH || (path == SCRIPT && script_exists);
 }
@@ -226,8 +233,8 @@ struct ChildExit {};
 
 #include "script_wait_under_test.inc"
 
-int run(ScriptWait wait) {
-    return fixture::run_script(SCRIPT, wait, "module", nullptr, nullptr);
+int run(ScriptWait wait, ScriptExitPolicy policy = ScriptExitPolicy::RequireSuccess) {
+    return fixture::run_script(SCRIPT, wait, "module", nullptr, nullptr, policy);
 }
 void restored() {
     assert(signal_mask == ORIGINAL_MASK);
@@ -256,6 +263,15 @@ void test_exit_status_and_interruptions() {
         assert(waits == 2 && warnings == 0);
         assert(wait_options == std::vector<int>(2, forever ? 0 : WNOHANG));
         restored();
+
+        for (const int status : {7 << 8, 15}) {
+            reset();
+            wait_results = {CHILD};
+            child_exit_status = status;
+            assert(run(wait, ScriptExitPolicy::ObserveExit) == 0);
+            assert(warnings == 1 && errors == 0);
+            restored();
+        }
     }
 }
 
@@ -324,7 +340,8 @@ void test_error_paths_restore_mask() {
             wait_results = {0};
             signal_results = {-EINVAL};
         }
-        assert(run(ScriptWait::until(ScriptWait::Clock::now() + 5s)) == -1);
+        assert(run(ScriptWait::until(ScriptWait::Clock::now() + 5s),
+                   ScriptExitPolicy::ObserveExit) == -1);
         assert(errors == 1);
         restored();
     }

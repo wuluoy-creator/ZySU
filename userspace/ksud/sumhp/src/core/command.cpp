@@ -769,6 +769,27 @@ int handle_api(const std::vector<std::string>& args) {
     return 1;
 }
 
+bool has_module_metadata(const fs::path& path) {
+    std::error_code ec;
+    return fs::is_directory(path, ec) && fs::is_regular_file(path / "module.prop", ec);
+}
+
+bool collect_module_paths(const fs::path& root, std::map<std::string, fs::path>& paths,
+                          std::string& error) {
+    std::error_code ec;
+    for (fs::directory_iterator it(root, ec), end; it != end && !ec; it.increment(ec)) {
+        const auto& path = it->path();
+        const auto id = path.filename().string();
+        if (mount::valid_module_id(id) && has_module_metadata(path))
+            paths.try_emplace(id, path);
+    }
+    if (ec && ec != std::errc::no_such_file_or_directory) {
+        error = "list modules in " + root.string() + ": " + ec.message();
+        return false;
+    }
+    return true;
+}
+
 int handle_module(const std::vector<std::string>& args) {
     const auto sub = arg_or_default(args, 1, "");
     if (sub == "list") {
@@ -788,83 +809,77 @@ int handle_module(const std::vector<std::string>& args) {
             return 1;
         }
         const fs::path module_root = modules_dir();
+        std::map<std::string, fs::path> module_paths;
+        // The pending copy determines the next boot's mount tree, even when
+        // that copy removes all mount content from an installed module.
+        if ((include_disabled &&
+             !collect_module_paths(ksud::MODULE_UPDATE_DIR, module_paths, error)) ||
+            !collect_module_paths(module_root, module_paths, error)) {
+            std::cerr << error << "\n";
+            return 1;
+        }
+        const auto partitions = mount::fsutil::managed_partitions(cfg.partitions);
         std::cout << "{\"modules\":[";
         bool first = true;
-        if (fs::is_directory(module_root)) {
-            for (const auto& entry : fs::directory_iterator(module_root)) {
-                if (!entry.is_directory()) {
-                    continue;
-                }
-                // Skip modules that opt out of metamodule mounting.
-                std::error_code mec;
-                if ((!include_disabled && fs::exists(entry.path() / "disable", mec)) ||
-                    fs::exists(entry.path() / "remove", mec) ||
-                    fs::exists(entry.path() / "skip_mount", mec) ||
-                    (!include_disabled &&
-                     fs::exists(data_dir() / "run" / "hot_unmounted" / entry.path().filename(),
-                                mec)) ||
-                    !fs::exists(entry.path() / "module.prop", mec)) {
-                    continue;
-                }
-                // Only list modules that contribute mounts (have a managed
-                // partition tree); skip plain modules (zygisk, etc.).
-                bool has_mount_content = false;
-                const auto parts = mount::fsutil::managed_partitions(cfg.partitions);
-                for (const auto& part : parts) {
-                    std::error_code ec;
-                    if (fs::is_directory(entry.path() / part, ec)) {
-                        has_mount_content = true;
-                        break;
-                    }
-                }
-                if (!has_mount_content) {
-                    continue;
-                }
-                const std::string id = entry.path().filename().string();
-                const auto props = read_prop_file(entry.path() / "module.prop");
-                if (!first) {
-                    std::cout << ",";
-                }
-                first = false;
-                const auto mode_it = modes.find(id);
-                const std::string mode = mode_it == modes.end() ? "auto" : mode_it->second;
-                const auto rules_it = rule_map.find(id);
-                // The same-boot plan is authoritative for SUMH ownership.
-                // Without it, an explicit SUMH choice may already be running
-                // through the boot-time Overlay/Magic fallback.
-                std::string strategy;
-                if (sumh_boot_plan.count(id) != 0) {
-                    strategy = "sumh";
-                } else {
-                    strategy = mount::resolve_module_backend(mount::ModuleEntry{id, entry.path()},
-                                                             cfg, modes, false);
-                }
-                std::cout << "{"
-                          << "\"id\":" << json_quote(id) << ","
-                          << "\"name\":" << json_quote(props.count("name") ? props.at("name") : id)
-                          << ","
-                          << "\"version\":"
-                          << json_quote(props.count("version") ? props.at("version") : "") << ","
-                          << "\"author\":"
-                          << json_quote(props.count("author") ? props.at("author") : "") << ","
-                          << "\"description\":"
-                          << json_quote(props.count("description") ? props.at("description") : "")
-                          << ","
-                          << "\"mode\":" << json_quote(mode) << ","
-                          << "\"strategy\":" << json_quote(strategy) << ","
-                          << "\"path\":" << json_quote(entry.path().string()) << ","
-                          << "\"rules\":[";
-                if (rules_it != rule_map.end()) {
-                    for (std::size_t i = 0; i < rules_it->second.size(); ++i) {
-                        if (i > 0) {
-                            std::cout << ",";
-                        }
-                        std::cout << "{\"path\":" << json_quote(rules_it->second[i].path)
-                                  << ",\"mode\":" << json_quote(rules_it->second[i].mode) << "}";
-                    }
-                }
-                std::cout << "]}";
+        for (const auto& module : module_paths) {
+            const auto& id = module.first;
+            const auto& path = module.second;
+            const auto live = module_root / id;
+            const bool staged = path != live;
+            const auto hot_unmounted = data_dir() / "run" / "hot_unmounted" / id;
+            std::error_code ec;
+            if (fs::exists(path / "remove", ec) || fs::exists(path / "skip_mount", ec) ||
+                (staged && fs::exists(live / "remove", ec)) ||
+                (!include_disabled &&
+                 (fs::exists(path / "disable", ec) || fs::exists(hot_unmounted, ec)))) {
+                continue;
             }
+            if (std::none_of(partitions.begin(), partitions.end(),
+                             [&](const auto& part) { return fs::is_directory(path / part, ec); })) {
+                continue;
+            }
+            const auto props = read_prop_file(path / "module.prop");
+            if (!first)
+                std::cout << ",";
+            first = false;
+            const auto mode_it = modes.find(id);
+            const std::string mode = mode_it == modes.end() ? "auto" : mode_it->second;
+            const auto rules_it = rule_map.find(id);
+
+            // A pending module supplies configuration data. The current plan
+            // and installed tree determine which backend is reported.
+            std::string strategy = "none";
+            if (sumh_boot_plan.count(id) != 0) {
+                strategy = "sumh";
+            } else if (!staged ||
+                       (has_module_metadata(live) && !fs::exists(live / "disable", ec) &&
+                        !fs::exists(live / "skip_mount", ec) && !fs::exists(hot_unmounted, ec))) {
+                strategy = mount::resolve_module_backend({id, live}, cfg, modes, false);
+            }
+            std::cout << "{"
+                      << "\"id\":" << json_quote(id) << ","
+                      << "\"name\":" << json_quote(props.count("name") ? props.at("name") : id)
+                      << ","
+                      << "\"version\":"
+                      << json_quote(props.count("version") ? props.at("version") : "") << ","
+                      << "\"author\":"
+                      << json_quote(props.count("author") ? props.at("author") : "") << ","
+                      << "\"description\":"
+                      << json_quote(props.count("description") ? props.at("description") : "")
+                      << ","
+                      << "\"mode\":" << json_quote(mode) << ","
+                      << "\"strategy\":" << json_quote(strategy) << ","
+                      << "\"path\":" << json_quote(path.string()) << ","
+                      << "\"rules\":[";
+            if (rules_it != rule_map.end()) {
+                for (std::size_t i = 0; i < rules_it->second.size(); ++i) {
+                    if (i > 0)
+                        std::cout << ",";
+                    std::cout << "{\"path\":" << json_quote(rules_it->second[i].path)
+                              << ",\"mode\":" << json_quote(rules_it->second[i].mode) << "}";
+                }
+            }
+            std::cout << "]}";
         }
         std::cout << "]}\n";
         return 0;

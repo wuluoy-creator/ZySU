@@ -175,6 +175,11 @@ bool file_exists(const std::string& path) {
     return stat(path.c_str(), &st) == 0;
 }
 
+bool module_inactive(const std::string& path) {
+    return file_exists(path + "/" + DISABLE_FILE_NAME) ||
+           file_exists(path + "/" + REMOVE_FILE_NAME);
+}
+
 bool has_rc_extension(const std::filesystem::path& path) {
     return path.extension() == ".rc";
 }
@@ -622,8 +627,8 @@ void apply_common_script_env(const CommonScriptEnv& env, const char* module_id,
     }
 }
 
-std::string get_metamodule_id() {
-    return get_metamodule_id_impl();
+std::string get_metamodule_path() {
+    return get_metamodule_path_impl();
 }
 
 std::filesystem::path preinit_ksu_dir() {
@@ -1272,19 +1277,31 @@ int disable_all_modules() {
 
 int handle_updated_modules() {
     // Check modules_update directory and move updated modules
-    const std::string update_dir = std::string(ADB_DIR) + "modules_update/";
-    DIR* dir = opendir(update_dir.c_str());
-    if (!dir)
-        return 0;
+    DIR* dir = opendir(MODULE_UPDATE_DIR);
+    if (!dir) {
+        if (errno == ENOENT)
+            return 0;
+        LOGE("Failed to open %s: %s", MODULE_UPDATE_DIR, strerror(errno));
+        return 1;
+    }
 
-    struct dirent* entry;
-    while ((entry = readdir(dir)) != nullptr) {
+    int result = 0;
+    for (;;) {
+        errno = 0;
+        const dirent* entry = readdir(dir);
+        if (!entry) {
+            if (errno != 0) {
+                LOGE("Failed to read %s: %s", MODULE_UPDATE_DIR, strerror(errno));
+                result = 1;
+            }
+            break;
+        }
         if (entry->d_name[0] == '.')
             continue;
         if (!is_module_directory(dir, *entry))
             continue;
 
-        const std::string src = update_dir + entry->d_name;
+        const std::string src = std::string(MODULE_UPDATE_DIR) + entry->d_name;
         const std::string dst = std::string(MODULE_DIR) + entry->d_name;
         const bool disabled = file_exists(dst + "/" + DISABLE_FILE_NAME);
         const bool removed = file_exists(dst + "/" + REMOVE_FILE_NAME);
@@ -1294,32 +1311,50 @@ int handle_updated_modules() {
             std::error_code remove_error;
             std::filesystem::remove_all(dst, remove_error);
             if (remove_error) {
-                LOGW("Failed to remove old module %s: %s", dst.c_str(),
+                LOGE("Failed to remove old module %s: %s", dst.c_str(),
                      remove_error.message().c_str());
+                result = 1;
+                break;
             }
         }
 
         // Move updated module
         if (rename(src.c_str(), dst.c_str()) == 0) {
             if (removed) {
-                ensure_file_exists(dst + "/" + REMOVE_FILE_NAME);
+                if (!ensure_file_exists(dst + "/" + REMOVE_FILE_NAME))
+                    LOGW("Failed to preserve removal flag for %s", dst.c_str());
             } else if (disabled) {
-                ensure_file_exists(dst + "/" + DISABLE_FILE_NAME);
+                if (!ensure_file_exists(dst + "/" + DISABLE_FILE_NAME))
+                    LOGW("Failed to preserve disabled flag for %s", dst.c_str());
             }
             LOGI("Updated module: %s", entry->d_name);
         } else {
-            LOGE("Failed to update module: %s", entry->d_name);
+            LOGE("Failed to update module %s: %s", entry->d_name, strerror(errno));
+            result = 1;
+            break;
         }
     }
 
     closedir(dir);
-    return 0;
+    return result;
 }
 
 int run_script(const std::string& script, ScriptWait wait, const std::string& module_id,
-               const char* extra_env_name, const char* extra_env_value) {
+               const char* extra_env_name, const char* extra_env_value,
+               ScriptExitPolicy exit_policy) {
     if (!file_exists(script))
         return 0;
+
+    const auto completed = [&](int status) {
+        const int code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+        if (exit_policy == ScriptExitPolicy::RequireSuccess)
+            return code;
+        if (code > 0)
+            LOGW("Script %s exited with status %d", script.c_str(), code);
+        else if (code < 0)
+            LOGW("Script %s terminated by signal %d", script.c_str(), WTERMSIG(status));
+        return 0;
+    };
 
     LOGI("Running script: %s", script.c_str());
 
@@ -1409,11 +1444,12 @@ int run_script(const std::string& script, ScriptWait wait, const std::string& mo
         _exit(127);
     }
 
+    const int fork_error = errno;
     close(exec_status_pipe[1]);
 
     if (pid < 0) {
         close(exec_status_pipe[0]);
-        LOGE("Failed to fork for script: %s", script.c_str());
+        LOGE("Failed to fork for script %s: %s", script.c_str(), strerror(fork_error));
         return -1;
     }
 
@@ -1448,7 +1484,7 @@ int run_script(const std::string& script, ScriptWait wait, const std::string& mo
             LOGE("Failed to wait for script %s: %s", script.c_str(), strerror(errno));
             return -1;
         }
-        return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+        return completed(status);
     }
 
     // Once the shared deadline has passed, still launch later scripts but do
@@ -1464,7 +1500,7 @@ int run_script(const std::string& script, ScriptWait wait, const std::string& mo
             LOGW("Timed out waiting for script: %s", script.c_str());
             return 0;
         }
-        return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+        return completed(status);
     }
 
     return 0;
@@ -1475,7 +1511,8 @@ int exec_stage_script(const std::string& stage, ScriptWait wait) {
     if (!dir)
         return 0;
 
-    const std::string metamodule_id = get_metamodule_id_impl();
+    const std::string metamodule_path = get_metamodule_path_impl();
+    int result = 0;
     struct dirent* entry;
     while ((entry = readdir(dir)) != nullptr) {
         if (entry->d_name[0] == '.')
@@ -1484,18 +1521,16 @@ int exec_stage_script(const std::string& stage, ScriptWait wait) {
             continue;
 
         const std::string module_id = entry->d_name;
-        if (!metamodule_id.empty() && module_id == metamodule_id)
-            continue;
-
         const std::string module_path = std::string(MODULE_DIR) + module_id;
 
-        // Skip disabled modules
-        if (file_exists(module_path + "/" + DISABLE_FILE_NAME))
+        if (module_inactive(module_path))
             continue;
 
-        // Skip modules marked for removal
-        if (file_exists(module_path + "/" + REMOVE_FILE_NAME))
-            continue;
+        if (!metamodule_path.empty()) {
+            std::error_code ec;
+            if (std::filesystem::equivalent(module_path, metamodule_path, ec))
+                continue;
+        }
 
         // Run stage script with module_id for KSU_MODULE env var
         std::string script;
@@ -1504,11 +1539,13 @@ int exec_stage_script(const std::string& stage, ScriptWait wait) {
         script += "/";
         script += stage;
         script += ".sh";
-        run_script(script, wait, module_id);
+        if (run_script(script, wait, module_id, nullptr, nullptr, ScriptExitPolicy::ObserveExit) !=
+            0)
+            result = 1;
     }
 
     closedir(dir);
-    return 0;
+    return result;
 }
 
 int exec_common_scripts(const std::string& stage_dir, ScriptWait wait) {
@@ -1517,6 +1554,7 @@ int exec_common_scripts(const std::string& stage_dir, ScriptWait wait) {
     if (!dir)
         return 0;
 
+    int result = 0;
     struct dirent* entry;
     while ((entry = readdir(dir)) != nullptr) {
         if (entry->d_name[0] == '.')
@@ -1525,11 +1563,12 @@ int exec_common_scripts(const std::string& stage_dir, ScriptWait wait) {
         if (access(script.c_str(), X_OK) != 0)
             continue;
 
-        run_script(script, wait);
+        if (run_script(script, wait, "", nullptr, nullptr, ScriptExitPolicy::ObserveExit) != 0)
+            result = 1;
     }
 
     closedir(dir);
-    return 0;
+    return result;
 }
 
 int load_sepolicy_rule() {
@@ -1546,8 +1585,7 @@ int load_sepolicy_rule() {
 
         const std::string module_path = std::string(MODULE_DIR) + entry->d_name;
 
-        // Skip disabled modules
-        if (file_exists(module_path + "/" + DISABLE_FILE_NAME))
+        if (module_inactive(module_path))
             continue;
 
         const std::string rule_file = module_path + "/sepolicy.rule";
@@ -1603,8 +1641,7 @@ int load_system_prop() {
 
         const std::string module_path = std::string(MODULE_DIR) + entry->d_name;
 
-        // Skip disabled modules
-        if (file_exists(module_path + "/" + DISABLE_FILE_NAME))
+        if (module_inactive(module_path))
             continue;
 
         const std::string prop_file = module_path + "/system.prop";

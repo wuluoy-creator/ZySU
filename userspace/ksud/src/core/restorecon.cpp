@@ -3,7 +3,7 @@
 #include <array>
 #include <cstring>
 #include <filesystem>
-#include <vector>
+#include <optional>
 #include "../defs.hpp"
 #include "../log.hpp"
 
@@ -22,14 +22,48 @@ bool lsetfilecon(const fs::path& path, const std::string& con) {
     return true;
 }
 
-std::string lgetfilecon(const fs::path& path) {
+namespace {
+
+bool is_adb_dir(const fs::path& path) {
+    return path == "/data/adb" || path == ADB_DIR;
+}
+
+std::optional<std::string> read_file_context(const fs::path& path) {
     std::array<char, 256> buf{};
     const ssize_t len = lgetxattr(path.c_str(), SELINUX_XATTR, buf.data(), buf.size() - 1);
+    if (len < 0 && errno == ENODATA)
+        return std::string{};
     if (len < 0) {
-        return "";
+        LOGW("Failed to read SELinux context for %s: %s", path.c_str(), strerror(errno));
+        return std::nullopt;
     }
     buf[static_cast<size_t>(len)] = '\0';
-    return {buf.data()};
+    return std::string(buf.data());
+}
+
+template <typename Restore>
+bool restore_tree(const fs::path& dir, Restore&& restore) {
+    std::error_code ec;
+    if (!fs::exists(dir, ec))
+        return !ec;
+
+    bool success = restore(dir);
+    for (auto it = fs::recursive_directory_iterator(dir, ec);
+         it != fs::recursive_directory_iterator() && !ec; it.increment(ec)) {
+        if (!restore(it->path()))
+            success = false;
+    }
+    if (ec) {
+        LOGE("Error walking directory %s: %s", dir.c_str(), ec.message().c_str());
+        return false;
+    }
+    return success;
+}
+
+}  // namespace
+
+std::string lgetfilecon(const fs::path& path) {
+    return read_file_context(path).value_or("");
 }
 
 bool setsyscon(const fs::path& path) {
@@ -37,49 +71,20 @@ bool setsyscon(const fs::path& path) {
 }
 
 bool restore_syscon(const fs::path& dir) {
-    std::error_code ec;
-    if (!fs::exists(dir, ec)) {
-        return !ec;
-    }
-
-    for (auto it = fs::recursive_directory_iterator(dir, ec);
-         it != fs::recursive_directory_iterator() && !ec; it.increment(ec)) {
-        if (!setsyscon(it->path())) {
-            LOGW("Failed to restore context for %s", it->path().c_str());
-        }
-    }
-    if (ec) {
-        LOGE("Error walking directory %s: %s", dir.c_str(), ec.message().c_str());
-        return false;
-    }
-    return true;
+    return restore_tree(dir, setsyscon);
 }
 
 bool restore_syscon_if_unlabeled(const fs::path& dir) {
-    std::error_code ec;
-    if (!fs::exists(dir, ec)) {
-        return !ec;
-    }
-
-    for (auto it = fs::recursive_directory_iterator(dir, ec);
-         it != fs::recursive_directory_iterator() && !ec; it.increment(ec)) {
-        const std::string con = lgetfilecon(it->path());
-        if (it->path() == DAEMON_PATH) {
-            if (con != KSU_CON && !lsetfilecon(it->path(), KSU_CON))
-                LOGW("Failed to migrate daemon context for %s", it->path().c_str());
-            continue;
-        }
-        if (con.empty() || con == UNLABEL_CON) {
-            if (!lsetfilecon(it->path(), SYSTEM_CON)) {
-                LOGW("Failed to restore context for %s", it->path().c_str());
-            }
-        }
-    }
-    if (ec) {
-        LOGE("Error walking directory %s: %s", dir.c_str(), ec.message().c_str());
-        return false;
-    }
-    return true;
+    return restore_tree(dir, [](const fs::path& path) {
+        const auto con = read_file_context(path);
+        if (path == DAEMON_PATH)
+            return con == KSU_CON || lsetfilecon(path, KSU_CON);
+        if (is_adb_dir(path))
+            return con == ADB_CON || lsetfilecon(path, ADB_CON);
+        if (!con)
+            return false;
+        return (!con->empty() && *con != UNLABEL_CON) || setsyscon(path);
+    });
 }
 
 bool restorecon() {
@@ -110,7 +115,7 @@ bool restorecon(const fs::path& path, bool recursive) {
     const char* context = SYSTEM_CON;
     if (path == DAEMON_PATH)
         context = KSU_CON;
-    else if (path == "/data/adb")
+    else if (is_adb_dir(path))
         context = ADB_CON;
 
     if (recursive) {

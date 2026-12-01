@@ -49,8 +49,11 @@ struct ScriptWait {
     }
 };
 
+enum class ScriptExitPolicy { RequireSuccess, ObserveExit };
+
 int run_script(const std::string& script, ScriptWait wait, const std::string& module_id = "",
-               const char* extra_env_name = nullptr, const char* extra_env_value = nullptr);
+               const char* extra_env_name = nullptr, const char* extra_env_value = nullptr,
+               ScriptExitPolicy exit_policy = ScriptExitPolicy::RequireSuccess);
 int exec_stage_script(const std::string& stage, ScriptWait wait);
 int exec_common_scripts(const std::string& stage_dir, ScriptWait wait);
 int load_sepolicy_rule();
@@ -62,7 +65,7 @@ int load_system_prop();
 std::map<std::string, std::vector<std::string>> get_managed_features();
 
 // Metamodule
-std::string get_metamodule_id();
+std::string get_metamodule_path();
 
 // Shared script environment
 CommonScriptEnv build_common_script_env();

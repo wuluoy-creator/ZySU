@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -14,10 +15,15 @@ import com.zying.zysu.ui.webui.ModuleConfig.Companion.asModuleConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.zying.zysu.BuildConfig
 import com.zying.zysu.ui.util.HanziToPinyin
+import com.zying.zysu.ui.util.shellArg
 import com.zying.zysu.ui.util.withRootShell
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONObject
 import java.text.DecimalFormat
 import java.util.concurrent.TimeUnit
@@ -34,32 +40,35 @@ class ModuleViewModel : ViewModel() {
     companion object {
         private const val TAG = "ModuleViewModel"
         private var modules by mutableStateOf<List<ModuleInfo>>(emptyList())
+        private var moduleSizeCache by mutableStateOf<ModuleSizeCache?>(null)
+        private val moduleSizeCacheInit = Mutex()
         private val CUSTOM_USER_AGENT = "ZySU/${BuildConfig.VERSION_NAME}"
-    }
-
-    private lateinit var moduleSizeCache: ModuleSizeCache
-
-    fun initializeCache(context: Context) {
-        if (!::moduleSizeCache.isInitialized) {
-            moduleSizeCache = ModuleSizeCache(context)
+        private val updateClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(15, TimeUnit.SECONDS)
+                .build()
         }
     }
 
-    fun getModuleSize(dirId: String): String {
-        if (!::moduleSizeCache.isInitialized) {
-            return "0 KB"
+    suspend fun initializeCache(context: Context) = moduleSizeCacheInit.withLock {
+        if (moduleSizeCache == null) {
+            moduleSizeCache = withContext(Dispatchers.IO) {
+                ModuleSizeCache(context.applicationContext)
+            }
         }
-        val size = moduleSizeCache.getModuleSize(dirId)
-        return formatFileSize(size)
     }
+
+    fun getModuleSize(dirId: String): Long = moduleSizeCache?.getModuleSize(dirId) ?: 0L
 
     fun refreshModuleSizeCache() {
-        if (!::moduleSizeCache.isInitialized) return
+        val cache = moduleSizeCache ?: return
 
         viewModelScope.launch(Dispatchers.IO) {
             Log.d(TAG, "开始刷新模块大小缓存")
             val currentModules = modules.map { it.dirId }
-            moduleSizeCache.refreshCache(currentModules)
+            cache.refreshCache(currentModules)
             Log.d(TAG, "模块大小缓存刷新完成")
         }
     }
@@ -190,10 +199,7 @@ class ModuleViewModel : ViewModel() {
                     }
                 }
 
-                if (::moduleSizeCache.isInitialized) {
-                    val currentModules = modules.map { it.dirId }
-                    moduleSizeCache.initializeCacheIfNeeded(currentModules)
-                }
+                moduleSizeCache?.initializeCacheIfNeeded(moduleInfos.map { it.dirId })
 
                 isNeedRefresh = false
                 isRefreshing = false
@@ -231,25 +237,19 @@ class ModuleViewModel : ViewModel() {
             val url = m.updateJson
             Log.i(TAG, "checkUpdate url: $url")
 
-            val client = okhttp3.OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .writeTimeout(15, TimeUnit.SECONDS)
-                .build()
-
-            val request = okhttp3.Request.Builder()
+            val request = Request.Builder()
                 .url(url)
                 .header("User-Agent", CUSTOM_USER_AGENT)
                 .build()
 
-            val response = client.newCall(request).execute()
-
-            Log.d(TAG, "checkUpdate code: ${response.code}")
-            if (response.isSuccessful) {
-                response.body?.string() ?: ""
-            } else {
-                Log.d(TAG, "checkUpdate failed: ${response.message}")
-                ""
+            updateClient.newCall(request).execute().use { response ->
+                Log.d(TAG, "checkUpdate code: ${response.code}")
+                if (response.isSuccessful) {
+                    response.body.string()
+                } else {
+                    Log.d(TAG, "checkUpdate failed: ${response.message}")
+                    ""
+                }
             }
         }.getOrElse { e ->
             Log.e(TAG, "checkUpdate exception", e)
@@ -315,7 +315,7 @@ class ModuleSizeCache(context: Context) {
     }
 
     private val cachePrefs = context.getSharedPreferences(CACHE_PREFS_NAME, Context.MODE_PRIVATE)
-    private val sizeCache = mutableMapOf<String, Long>()
+    private val sizeCache = mutableStateMapOf<String, Long>()
 
     init {
         loadCacheFromPrefs()
@@ -346,12 +346,13 @@ class ModuleSizeCache(context: Context) {
     private fun saveCacheToPrefs() {
         try {
             cachePrefs.edit {
-                putInt(CACHE_VERSION_KEY, CURRENT_CACHE_VERSION)
-                putBoolean(CACHE_INITIALIZED_KEY, true)
+                clear()
 
                 for ((dirId, size) in sizeCache) {
                     putLong(dirId, size)
                 }
+                putInt(CACHE_VERSION_KEY, CURRENT_CACHE_VERSION)
+                putBoolean(CACHE_INITIALIZED_KEY, true)
 
             }
             Log.d(TAG, "保存了 ${sizeCache.size} 个模块大小到缓存")
@@ -364,6 +365,7 @@ class ModuleSizeCache(context: Context) {
         return sizeCache[dirId] ?: 0L
     }
 
+    @Synchronized
     fun initializeCacheIfNeeded(currentModules: List<String>) {
         val isInitialized = cachePrefs.getBoolean(CACHE_INITIALIZED_KEY, false)
         if (!isInitialized || sizeCache.isEmpty()) {
@@ -383,6 +385,7 @@ class ModuleSizeCache(context: Context) {
         }
     }
 
+    @Synchronized
     fun refreshCache(currentModules: List<String>) {
         try {
             val toRemove = sizeCache.keys.filter { it !in currentModules }
@@ -412,7 +415,7 @@ class ModuleSizeCache(context: Context) {
 
     private fun calculateModuleFolderSize(dirId: String): Long {
         return try {
-            val command = "/data/adb/ksu/bin/busybox du -sb /data/adb/modules/$dirId"
+            val command = "/data/adb/ksu/bin/busybox du -sb ${shellArg("/data/adb/modules/$dirId")}"
             val result = withRootShell { shell ->
                 shell.newJob().add(command).to(ArrayList(), null).exec()
             }

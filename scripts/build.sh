@@ -3,7 +3,7 @@
 # Signing env: ZYSU_KEYSTORE, ZYSU_KEYSTORE_PASSWORD, ZYSU_KEY_ALIAS, ZYSU_KEY_PASSWORD
 # Usage: ./scripts/build.sh [-k KMI] [--clean] [--skip-lkm] [-i] [-h]
 # Without --kmi, all supported LKM targets are built and embedded in ksud.
-# --clean deletes Native CMake build directories before building.
+# --clean removes native and Manager build outputs and disables the Gradle build cache.
 
 set -euo pipefail
 
@@ -37,7 +37,7 @@ while [[ $# -gt 0 ]]; do
 		shift
 		;;
 	-h | --help)
-		head -5 "$0" | tail -n +2 | sed 's/^# \?//'
+		head -6 "$0" | tail -n +2 | sed 's/^# \?//'
 		exit 0
 		;;
 	*)
@@ -244,7 +244,11 @@ if [[ -n "${ZYSU_KEYSTORE:-}" && -n "${ZYSU_KEYSTORE_PASSWORD:-}" && -n "${ZYSU_
 fi
 
 cd "$MANAGER_DIR"
-./gradlew assembleRelease --build-cache --no-daemon -PABI="$ANDROID_ABI"
+if [[ "$CLEAN_BUILD" == "true" ]]; then
+	./gradlew :app:clean assembleRelease --no-build-cache --no-daemon -PABI="$ANDROID_ABI"
+else
+	./gradlew assembleRelease --build-cache --no-daemon -PABI="$ANDROID_ABI"
+fi
 echo "    APK built"
 
 APK_DIR="$MANAGER_DIR/app/build/outputs/renamed_apk/release"

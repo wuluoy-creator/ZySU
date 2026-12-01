@@ -242,7 +242,7 @@ const std::vector<Command>& commands() {
          "",
          0,
          0,
-         {{"--all", "", "", "", "Include disabled modules"}},
+         {{"--all", "", "", "", "Include disabled and pending modules"}},
          true},
         {"sumhp module set-mode", "Set a module's mount backend", "<ID> <MODE>", 2, 2},
         {"sumhp module configure", "Atomically save a module's backend and path rules",

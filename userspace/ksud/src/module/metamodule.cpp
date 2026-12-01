@@ -14,26 +14,9 @@ bool file_exists(const std::string& path) {
     return stat(path.c_str(), &st) == 0;
 }
 
-std::string get_metamodule_module_path(std::string* module_id_out = nullptr) {
-    const std::string module_id = get_metamodule_id();
-    if (module_id.empty()) {
-        return "";
-    }
-
-    std::string module_path = std::string(MODULE_DIR) + module_id;
-    if (!file_exists(module_path)) {
-        return "";
-    }
-
-    if (module_id_out != nullptr) {
-        *module_id_out = module_id;
-    }
-    return module_path;
-}
-
 std::string get_enabled_metamodule_script_path(const std::string& script_name,
-                                               std::string* module_id_out = nullptr) {
-    const std::string module_path = get_metamodule_module_path(module_id_out);
+                                               std::string& module_id) {
+    const std::string module_path = get_metamodule_path();
     if (module_path.empty()) {
         return "";
     }
@@ -48,22 +31,23 @@ std::string get_enabled_metamodule_script_path(const std::string& script_name,
         return "";
     }
 
+    module_id = std::filesystem::path(module_path).filename().string();
     return script_path;
 }
 }  // namespace
 
 int metamodule_exec_stage_script(const std::string& stage, ScriptWait wait) {
     std::string module_id;
-    const std::string script = get_enabled_metamodule_script_path(stage + ".sh", &module_id);
-    return run_script(script, wait, module_id);
+    const std::string script = get_enabled_metamodule_script_path(stage + ".sh", module_id);
+    return run_script(script, wait, module_id, nullptr, nullptr, ScriptExitPolicy::ObserveExit);
 }
 
 int metamodule_exec_mount_script() {
     std::string module_id;
     const std::string script =
-        get_enabled_metamodule_script_path(METAMODULE_MOUNT_SCRIPT, &module_id);
+        get_enabled_metamodule_script_path(METAMODULE_MOUNT_SCRIPT, module_id);
 
-    if (!file_exists(script)) {
+    if (script.empty()) {
         LOGI("Using built-in SUMHP mount backend");
         const int ret = sumhp::embedded_mount();
         if (ret != 0)
@@ -86,14 +70,14 @@ int metamodule_exec_mount_script() {
 
 std::string metamodule_mount_owner() {
     std::string module_id;
-    const auto script = get_enabled_metamodule_script_path(METAMODULE_MOUNT_SCRIPT, &module_id);
-    return script.empty() ? std::string{} : module_id;
+    get_enabled_metamodule_script_path(METAMODULE_MOUNT_SCRIPT, module_id);
+    return module_id;
 }
 
 int metamodule_exec_uninstall_script(const std::string& module_id) {
     std::string metamodule_id;
     const std::string script =
-        get_enabled_metamodule_script_path(METAMODULE_METAUNINSTALL_SCRIPT, &metamodule_id);
+        get_enabled_metamodule_script_path(METAMODULE_METAUNINSTALL_SCRIPT, metamodule_id);
     return run_script(script, ScriptWait::forever(), metamodule_id, "MODULE_ID", module_id.c_str());
 }
 

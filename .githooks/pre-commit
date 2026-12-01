@@ -1,57 +1,61 @@
 #!/usr/bin/env bash
 
-# Pre-commit hook for ZySU
-# - 为所有已暂存的 C/C++ 源文件自动补全 #endif 注释
-# - 然后运行 clang-format
-
 set -euo pipefail
 
-REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$(git rev-parse --show-toplevel)"
 CLANG_FORMAT_BIN="${CLANG_FORMAT_BIN:-clang-format}"
-ENDIF_SCRIPT="$REPO_ROOT/.githooks/fix_endif_comments.py"
+ENDIF_SCRIPT=.githooks/fix_endif_comments.py
 
-# 找出已暂存的 C/C++ 文件（新增/复制/修改）
-STAGED_FILES=$(
-  git diff --cached --name-only --diff-filter=ACM |
-    grep -E '\.(c|cc|cpp|cxx|h|hh|hpp)$' |
-    grep -v '^kernel/preinit/runner/nolibc/' || true
-)
+staged_list=$(mktemp)
+trap 'rm -f -- "$staged_list"' EXIT
+git diff --cached --name-only --diff-filter=ACMR -z -- \
+  '*.c' '*.cc' '*.cpp' '*.cxx' '*.h' '*.hh' '*.hpp' '*.hxx' \
+  ':!:**/third_party/**' ':!:kernel/preinit/runner/nolibc/**' \
+  ':!:**/external/**' ':!:**/generated/**' > "$staged_list"
 
-if [ -z "${STAGED_FILES}" ]; then
-  echo "[pre-commit] No staged C/C++ files, nothing to do."
+files=()
+while IFS= read -r -d '' file; do
+  staged_entry=$(git --literal-pathspecs ls-files --stage -- "$file")
+  case "$staged_entry" in
+    '100644 '*|'100755 '*) ;;
+    *) continue ;;
+  esac
+
+  if git --literal-pathspecs diff --quiet -- "$file"; then
+    if [[ -f "$file" && ! -L "$file" ]]; then
+      files+=("./$file")
+    fi
+  elif [[ $? -eq 1 ]]; then
+    printf '[pre-commit] Skipping %q because it has unstaged changes.\n' "$file" >&2
+  else
+    exit 1
+  fi
+done < "$staged_list"
+
+if [[ -z ${files[0]:-} ]]; then
   exit 0
 fi
 
-echo "[pre-commit] Processing staged C/C++ files..."
-
-# 1) 先跑 fix_endif_comments.py，自动补全/修正 #endif 注释
-if [ -f "$ENDIF_SCRIPT" ]; then
-  echo "[pre-commit] Adding/updating #endif comments..."
-  for file in ${STAGED_FILES}; do
-    if [ -f "$REPO_ROOT/$file" ]; then
-      python3 "$ENDIF_SCRIPT" "$REPO_ROOT/$file"
+python_bin=${PYTHON_BIN:-}
+if [[ -z "$python_bin" ]]; then
+  for candidate in python3 python; do
+    if "$candidate" -c 'import sys; sys.exit(sys.version_info.major != 3)' >/dev/null 2>&1; then
+      python_bin=$candidate
+      break
     fi
   done
 fi
+if [[ -z "$python_bin" ]]; then
+  echo "[pre-commit] Python 3 is required for $ENDIF_SCRIPT." >&2
+  exit 1
+fi
 
-# 2) 再跑 clang-format
-if command -v "${CLANG_FORMAT_BIN}" >/dev/null 2>&1; then
-  echo "[pre-commit] Running ${CLANG_FORMAT_BIN}..."
-  for file in ${STAGED_FILES}; do
-    if [ -f "$REPO_ROOT/$file" ]; then
-      "${CLANG_FORMAT_BIN}" -i "$REPO_ROOT/$file"
-    fi
-  done
+"$python_bin" "$ENDIF_SCRIPT" "${files[@]}"
+
+if command -v "$CLANG_FORMAT_BIN" >/dev/null 2>&1; then
+  "$CLANG_FORMAT_BIN" -i -- "${files[@]}"
 else
-  echo "[pre-commit] ${CLANG_FORMAT_BIN} not found, skipping formatting." >&2
+  echo "[pre-commit] $CLANG_FORMAT_BIN not found, skipping clang-format." >&2
 fi
 
-# 3) 把修改后的文件重新加入暂存区
-for file in ${STAGED_FILES}; do
-  if [ -f "$REPO_ROOT/$file" ]; then
-    git add "$REPO_ROOT/$file"
-  fi
-done
-
-echo "[pre-commit] Done."
-exit 0
+printf '%s\0' "${files[@]}" | git --literal-pathspecs add --pathspec-from-file=- --pathspec-file-nul

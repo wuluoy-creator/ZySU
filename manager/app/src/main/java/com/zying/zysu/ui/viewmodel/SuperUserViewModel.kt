@@ -191,6 +191,8 @@ class SuperUserViewModel : ViewModel() {
         @IgnoredOnParcel
         val mainApp: AppInfo = apps.first()
         @IgnoredOnParcel
+        internal val latestInstallTime: Long = apps.maxOf { it.packageInfo.firstInstallTime }
+        @IgnoredOnParcel
         val packageNames: List<String> = apps.map { it.packageName }
         @IgnoredOnParcel
         val profileKey: String = mainApp.profileKey
