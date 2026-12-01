@@ -4,6 +4,12 @@ SUMH 的 maps 路径规则保存两个文件路径：需要匹配的文件，以
 
 本功能仅调整 SUMH 既有策略范围内的 maps/smaps 文本，不重定向文件读取，也不改变 stat、文件内容或访问权限。SUMH 虚拟映射本身已有的身份投影仍由原来的 vnode 机制处理。
 
+## 自动身份对账
+
+对启用按应用卸载（unshare）的应用，zygote 建立的文件映射继承自模块挂载视图下的命名空间；挂载被摘除后，映射里的 device/inode 仍保持摘除前的身份，与 `stat(path)` 的解析结果不一致。内核在为此类应用代理 maps/smaps/smaps_rollup 时，会自动用读取者当前命名空间重新解析每条文件映射的路径，并把 device/inode 改写为解析结果，使 maps 与 stat() 一致，不再泄露挂载视图。
+
+该行为随 unshare 开关生效，不依赖 `enable_maps_spoof`；只处理进程自身（self）的 maps 视图，跨进程读取保持原样；已保存的显式 maps 规则优先于自动对账。设备没有模块挂载时自动对账处于空闲状态。运行状态可通过 `ksud sumhp api sumh` 输出中的 `maps reconcile` 行查看。
+
 ## 管理器与 CLI
 
 管理器在 SUMH 的 Maps 设置中显示已保存的路径规则，支持添加、编辑、删除和重新应用。编辑目标路径或替换文件只提交一次配置，再整批替换受管规则，不需要先删除旧规则；编辑时不把原规则算作重复项，达到 256 条上限后仍可修改已有规则。各条规则的草稿分别保留，保存失败可继续修改。路径规则需要内核报告 `managed_maps` 能力；已有数字规则入口仍可用于当前运行时。
@@ -89,6 +95,7 @@ SUMHP 先解析、校验全部路径，再通过一次 ioctl 原子替换受管 
 
 ```sh
 python3 scripts/ci/test_sumh_maps.py --cc clang
+python3 scripts/ci/test_sumh_maps_reconcile.py --cc clang
 python3 scripts/ci/test_sumh_kstat.py --cc clang
 python3 userspace/ksud/tests/run_sumh_host_tests.py --cxx g++
 cd manager

@@ -35,6 +35,7 @@ PRIMITIVES = r"""
 typedef unsigned int u32;
 typedef unsigned char u8;
 typedef unsigned int uid_t;
+typedef int pid_t;
 #define READ_ONCE(v) (v)
 #define WRITE_ONCE(v, x) ((v) = (x))
 #define ARRAY_SIZE(v) (sizeof(v) / sizeof((v)[0]))
@@ -98,7 +99,7 @@ static struct task_struct *current = &task;
 struct super_block { unsigned long s_magic; };
 struct inode { struct super_block *i_sb; };
 struct qstr { const char *name; unsigned int len; };
-struct dentry { struct qstr d_name; };
+struct dentry { struct qstr d_name; struct dentry *d_parent; };
 struct path { struct dentry *dentry; };
 struct file_operations {
     void *owner;
@@ -111,6 +112,8 @@ struct sumh_mount_file_proxy {
     struct file_operations proxy_fops;
     enum sumh_proc_proxy_kind kind;
     enum sumh_policy_scope scope;
+    bool maps_reconcile;
+    pid_t maps_install_tgid;
     bool stream_failed;
     int orig_f_mode, node, state, filter_invalidated, stream_lock;
     long stream_orig_pos, stream_user_pos, stream_generation;
@@ -126,6 +129,8 @@ static bool ksu_app_profile_should_umount(uid_t uid) { (void)uid; return umount_
 static bool ksu_is_webview_zygote_umount_enabled(void) { return webview_umount; }
 static bool ksu_is_allow_uid(uid_t uid) { (void)uid; return allowed; }
 static bool ksu_is_unshare_mnt_enabled(void) { return unshare_mnt; }
+static pid_t task_tgid_vnr(struct task_struct *t) { (void)t; return 12345; }
+static pid_t task_pid_vnr(struct task_struct *t) { (void)t; return 12345; }
 static bool sumh_fake_mi_active(void) { return fake_mi_active; }
 static int sumh_fake_mi_generation(void) { return 7; }
 static void sumh_mount_proxy_read(void) {}
@@ -161,13 +166,15 @@ static void select_name(struct file *file, const char *name) {
                                    "sumh_policy_current_is_isolated",
                                    "sumh_policy_current_is_mount_view_target"))
     bodies += "".join(extract("kernel/sumh/hooks/sumh_proc_read_hooks.c", name)
-                      for name in ("sumh_proc_proxy_kind_for_file",
+                      for name in ("sumh_proc_file_tgid",
+                                   "sumh_proc_proxy_kind_for_file",
                                    "sumh_mount_proxy_install_file"))
     body = r"""
 int main(void) {
     struct super_block sb = { PROC_SUPER_MAGIC };
     struct inode inode = { &sb };
-    struct dentry dentry;
+    struct dentry pid_dir = { { "12345", 5 }, NULL };
+    struct dentry dentry = { { NULL, 0 }, &pid_dir };
     struct file_operations original = {
         .read = original_callback, .read_iter = original_callback,
         .splice_read = original_callback, .llseek = original_callback,
@@ -265,8 +272,35 @@ int main(void) {
         CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_MAPS);
         sumh_feature_enabled_mask = SUMH_FEATURE_MOUNT_HIDE;
         CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_NONE);
+        /* Per-app detach (unshare) alone must still route SPOOF readers to
+         * the maps proxy for identity reconciliation. */
+        unshare_mnt = 1;
+        CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_MAPS);
+        unshare_mnt = 0;
         sumh_feature_enabled_mask |= SUMH_FEATURE_MAPS_SPOOF;
     }
+
+    /* The installer arms reconciliation only for the reader's own maps
+     * view; a foreign proc pid directory must leave it disabled. */
+    umount_app = 1;
+    unshare_mnt = 1;
+    select_name(&file, "maps");
+    kind = sumh_proc_proxy_kind_for_file(&file, &scope);
+    CHECK(kind == SUMH_PROC_PROXY_MAPS && scope == SUMH_POLICY_SCOPE_SPOOF);
+    CHECK(sumh_mount_proxy_install_file(&file, kind, scope) == 0);
+    CHECK(allocated.maps_reconcile && allocated.maps_install_tgid == 12345);
+    file.f_op = &original;
+    file.f_mode = FMODE_LSEEK | FMODE_PREAD;
+    pid_dir.d_name = (struct qstr){ "999", 3 };
+    CHECK(sumh_mount_proxy_install_file(&file, kind, scope) == 0);
+    CHECK(!allocated.maps_reconcile && allocated.maps_install_tgid == 12345);
+    file.f_op = &original;
+    file.f_mode = FMODE_LSEEK | FMODE_PREAD;
+    pid_dir.d_name = (struct qstr){ "12345", 5 };
+    unshare_mnt = 0;
+    /* The fake world never releases these proxies; reset the live counter
+     * so the MOUNTINFO installer checks below see only their own install. */
+    sumh_proxy_live = 0;
 
     /* Exercise the real installer too: routing a VIEW app is insufficient
      * if installation still rejects its content scope. */

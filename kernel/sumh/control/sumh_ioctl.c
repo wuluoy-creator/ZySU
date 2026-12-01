@@ -53,6 +53,8 @@
 #include "sumh_fop_override.h"
 #include "sumh_sop_shadow.h"
 #include "sumh_fake_mountinfo.h"
+#include "feature/kernel_umount.h"
+#include "runtime/ksud_boot.h"
 #include "sumh_kernel_build.h"
 #include "infra/mount_policy.h"
 
@@ -1086,6 +1088,18 @@ static SUMH_NOCFI int sumh_dispatch_cmd(unsigned int cmd, void __user *arg)
 		else
 			n = scnprintf(kbuf + written, buf_size - written,
 				      "maps: none\n");
+		written += n;
+		if (ksu_is_unshare_mnt_enabled())
+			n = scnprintf(kbuf + written, buf_size - written,
+				      "maps reconcile: %s (self-read identity "
+				      "re-resolution"
+				      " for detached namespaces)\n",
+				      ksu_module_mounted ? "armed"
+							 : "idle (no module "
+							   "mounts)");
+		else
+			n = scnprintf(kbuf + written, buf_size - written,
+				      "maps reconcile: none\n");
 		written += n;
 		if (sumh_statfs_view_available())
 			n = scnprintf(kbuf + written, buf_size - written,

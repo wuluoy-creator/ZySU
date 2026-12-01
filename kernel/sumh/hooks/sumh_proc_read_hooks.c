@@ -7,6 +7,7 @@
 #include <linux/vmalloc.h>
 #include <linux/file.h>
 #include <linux/fs.h>
+#include <linux/limits.h>
 #include <linux/path.h>
 #include <linux/uaccess.h>
 #include <linux/cred.h>
@@ -24,6 +25,7 @@
 #include <linux/namei.h>
 #include <linux/pid.h>
 #include <linux/poll.h>
+#include <linux/sched.h>
 #include <uapi/linux/magic.h>
 #include "sumh_runtime.h"
 #include "sumh_store.h"
@@ -34,13 +36,15 @@
 #include "sumh_vnode.h"
 #include "feature/kernel_umount.h"
 #include "policy/allowlist.h"
+#include "runtime/ksud_boot.h"
 
 #define SUMH_PROC_FILTER_BUF 65536
 #define SUMH_PROC_STREAM_MEMORY_BUDGET (16 * 1024 * 1024)
 #define SUMH_PROC_STREAM_ALLOCATION (SUMH_PROC_FILTER_BUF + 1)
 #define SUMH_PROC_STREAM_MAX (1024 * 1024)
 
-static int sumh_filter_maps_lines(const char *src, size_t len, char *dst,
+static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,
+				  const char *src, size_t len, char *dst,
 				  size_t dst_size, size_t *written,
 				  bool *changed, bool *valid,
 				  enum sumh_policy_scope scope);
@@ -76,6 +80,13 @@ struct sumh_mount_file_proxy {
 	struct file_operations proxy_fops;
 	enum sumh_proc_proxy_kind kind;
 	enum sumh_policy_scope scope;
+	/* /proc/pid/maps identity reconciliation: the reader's namespace may
+	 * have detached module mounts after the zygote established mappings,
+	 * so inherited (dev, ino) pairs go stale. Only a process's own maps
+	 * view is reconciled, because resolution runs in the reader's
+	 * namespace and matches the target only for self reads. */
+	bool maps_reconcile;
+	pid_t maps_install_tgid;
 	fmode_t orig_f_mode;
 	struct list_head node;
 	atomic_t state;
@@ -117,6 +128,39 @@ static int sumh_mount_proxy_install_file(struct file *file,
 static SUMH_NOCFI int sumh_mount_proxy_release(struct inode *inode,
 					       struct file *file);
 
+/* The opened /proc/<pid>/maps dentry's parent is the pid directory. During
+ * path resolution "self" and "thread-self" are already expanded to the
+ * numeric directory, so the parent name is normally the task pid string. */
+static pid_t sumh_proc_file_tgid(struct file *file)
+{
+	struct dentry *parent;
+	const unsigned char *name;
+	unsigned int len;
+	unsigned int i;
+	pid_t pid;
+
+	if (!file || !file->f_path.dentry)
+		return -1;
+	parent = READ_ONCE(file->f_path.dentry->d_parent);
+	if (!parent)
+		return -1;
+	name = parent->d_name.name;
+	len = parent->d_name.len;
+	if (len == 4 && !memcmp(name, "self", 4))
+		return task_tgid_vnr(current);
+	if (len == 11 && !memcmp(name, "thread-self", 11))
+		return task_tgid_vnr(current);
+	if (!len || len > 10)
+		return -1;
+	pid = 0;
+	for (i = 0; i < len; i++) {
+		if (name[i] < '0' || name[i] > '9')
+			return -1;
+		pid = pid * 10 + (name[i] - '0');
+	}
+	return pid;
+}
+
 static enum sumh_proc_proxy_kind
 sumh_proc_proxy_kind_for_file(struct file *file,
 			      enum sumh_policy_scope *scope_out)
@@ -145,7 +189,13 @@ sumh_proc_proxy_kind_for_file(struct file *file,
 	    !memcmp(name->name, "mountinfo", 9) &&
 	    sumh_policy_uid_should_umount(__kuid_val(task_uid(current))))
 		return SUMH_PROC_PROXY_MOUNTINFO_GROUPS;
-	if ((spoof && (sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF)) &&
+	/* Per-app mount detachment (unshare) leaves zygote-inherited
+	 * mappings carrying the pre-detach identity. Proxy the maps stream
+	 * for those readers even without explicit MAPS_SPOOF rules so the
+	 * identity reconciliation can keep maps consistent with stat(). */
+	if (spoof &&
+	    ((sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF) ||
+	     ksu_is_unshare_mnt_enabled()) &&
 	    ((name->len == 4 && !memcmp(name->name, "maps", 4)) ||
 	     (name->len == 5 && !memcmp(name->name, "smaps", 5)) ||
 	     (name->len == 12 && !memcmp(name->name, "smaps_rollup", 12))))
@@ -215,8 +265,10 @@ static bool sumh_mount_proxy_filter_active(struct sumh_mount_file_proxy *proxy)
 	if (!READ_ONCE(sumh_enabled) || scope != proxy->scope)
 		goto invalidate;
 	if (proxy->kind == SUMH_PROC_PROXY_MAPS)
-		active = scope == SUMH_POLICY_SCOPE_SPOOF &&
-			 (sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF);
+		active =
+		    scope == SUMH_POLICY_SCOPE_SPOOF &&
+		    ((sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF) ||
+		     ksu_is_unshare_mnt_enabled());
 	if (active)
 		return true;
 
@@ -406,7 +458,8 @@ static ssize_t sumh_mount_proxy_stream_fill(struct sumh_mount_file_proxy *proxy,
 					maps_changed = false;
 					maps_valid = true;
 					ret = sumh_filter_maps_lines(
-					    proxy->stream_raw, complete_len,
+					    proxy, proxy->stream_raw,
+					    complete_len,
 					    proxy->stream_filtered,
 					    proxy->stream_filtered_capacity,
 					    &new_len, &maps_changed,
@@ -974,6 +1027,17 @@ static int sumh_mount_proxy_install_file(struct file *file,
 	 * processes. Borrowing another task's table breaks mount-ID lookups.
 	 */
 	proxy->scope = scope;
+	if (kind == SUMH_PROC_PROXY_MAPS) {
+		pid_t maps_pid = sumh_proc_file_tgid(file);
+
+		proxy->maps_install_tgid = task_tgid_vnr(current);
+		/* Identity reconciliation needs the reader's own namespace:
+		 * only accept files for the opener itself. Cross-process maps
+		 * reads keep the unfiltered (or explicit-rule) view. */
+		proxy->maps_reconcile = ksu_is_unshare_mnt_enabled() &&
+					(maps_pid == proxy->maps_install_tgid ||
+					 maps_pid == task_pid_vnr(current));
+	}
 	proxy->orig_f_mode = READ_ONCE(file->f_mode);
 	proxy->proxy_fops = *orig_fops;
 	/* Pin module text and proxy storage through VFS dispatch and ->release.
@@ -1140,7 +1204,8 @@ static bool sumh_maps_line_looks_like_header(const char *line, size_t line_len)
 	return i > 0 && i < line_len && line[i] == '-';
 }
 
-static int sumh_filter_maps_lines(const char *src, size_t len, char *dst,
+static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,
+				  const char *src, size_t len, char *dst,
 				  size_t dst_size, size_t *written,
 				  bool *changed, bool *valid,
 				  enum sumh_policy_scope scope)
@@ -1228,6 +1293,48 @@ static int sumh_filter_maps_lines(const char *src, size_t len, char *dst,
 				have_replacement_path = true;
 			}
 			mutex_unlock(&sumh_maps_mutex);
+		}
+
+		/* Identity reconciliation: for a reader whose mount namespace
+		 * had module mounts detached (per-app umount), mappings
+		 * inherited from the zygote still carry the pre-detach
+		 * (dev, ino) pair while stat(path) resolves the original
+		 * file. Re-resolve the mapping path in the reader's own
+		 * namespace and publish that identity, so /proc/self/maps
+		 * agrees with stat() instead of leaking the mount view.
+		 * Explicit rules above take precedence. */
+		if (spoof && !have_replacement_path && proxy->maps_reconcile &&
+		    task_tgid_vnr(current) == proxy->maps_install_tgid &&
+		    ksu_module_mounted && original_path_len > 0 &&
+		    src[pathname_offset] == '/' &&
+		    original_path_len < PATH_MAX) {
+			char *pathbuf = replacement_path;
+			char *allocated = NULL;
+			struct path rpath;
+			struct inode *rinode;
+
+			if (original_path_len >= sizeof(replacement_path)) {
+				allocated =
+				    kmalloc(original_path_len + 1, GFP_KERNEL);
+				if (!allocated)
+					goto reconcile_skip;
+				pathbuf = allocated;
+			}
+			memcpy(pathbuf, src + pathname_offset,
+			       original_path_len);
+			pathbuf[original_path_len] = '\0';
+			if (!kern_path(pathbuf, LOOKUP_FOLLOW, &rpath)) {
+				rinode = d_inode(rpath.dentry);
+				if (rinode && rinode->i_sb) {
+					spoof_ino =
+					    (unsigned long)rinode->i_ino;
+					spoof_dev =
+					    (unsigned long)rinode->i_sb->s_dev;
+				}
+				path_put(&rpath);
+			}
+		reconcile_skip:
+			kfree(allocated);
 		}
 
 		if (have_replacement_path) {
