@@ -43,12 +43,6 @@
 #define SUMH_PROC_STREAM_ALLOCATION (SUMH_PROC_FILTER_BUF + 1)
 #define SUMH_PROC_STREAM_MAX (1024 * 1024)
 
-static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,
-				  const char *src, size_t len, char *dst,
-				  size_t dst_size, size_t *written,
-				  bool *changed, bool *valid,
-				  enum sumh_policy_scope scope);
-
 enum sumh_proc_proxy_kind {
 	SUMH_PROC_PROXY_NONE = 0,
 	SUMH_PROC_PROXY_MOUNTINFO,
@@ -109,6 +103,12 @@ struct sumh_mount_file_proxy {
 	int mountinfo_error;
 	struct sumh_mi_snapshot *mountinfo_snapshot;
 };
+
+static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,
+				  const char *src, size_t len, char *dst,
+				  size_t dst_size, size_t *written,
+				  bool *changed, bool *valid,
+				  enum sumh_policy_scope scope);
 
 static LIST_HEAD(sumh_proxy_list);
 static DEFINE_SPINLOCK(sumh_proxy_list_lock);
