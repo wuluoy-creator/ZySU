@@ -67,6 +67,7 @@ import com.zying.zysu.superkey.encodeSuperKey
 import com.zying.zysu.ui.component.DialogHandle
 import com.zying.zysu.ui.component.SuperDropdown
 import com.zying.zysu.ui.component.YukiIcon
+import com.zying.zysu.ui.component.YukiPageScaffold
 import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
@@ -405,14 +406,13 @@ fun InstallScreen(
         )
     }
 
-    Scaffold(
+    YukiPageScaffold(
         topBar = {
             TopBar(
                 onBack = { navigator.popBackStack() },
                 scrollBehavior = scrollBehavior
             )
         },
-        contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme.copy(
@@ -421,11 +421,11 @@ fun InstallScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding)
+                    .fillMaxSize()
                     .imePadding()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .verticalScroll(rememberScrollState())
+                    .padding(innerPadding)
                     .padding(top = 12.dp)
             ) {
             SelectInstallMethod(

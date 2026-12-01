@@ -47,7 +47,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,6 +75,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zying.zysu.R
@@ -92,6 +94,8 @@ import com.zying.zysu.ui.component.HomeCardIcon
 import com.zying.zysu.ui.component.DownloadProgressDialog
 import com.zying.zysu.ui.component.YukiAlertDialog
 import com.zying.zysu.ui.component.YukiIcon
+import com.zying.zysu.ui.component.YukiPageMaxContentWidth
+import com.zying.zysu.ui.component.YukiPageScaffold
 import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
 import com.zying.zysu.ui.component.YukiSwitch
@@ -297,6 +301,27 @@ private fun RepositoryTopAppBar(
     )
 }
 
+@Composable
+private fun repositoryListPadding(insets: PaddingValues, bottomPadding: Dp = 20.dp): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(
+        start = insets.calculateStartPadding(direction) + 20.dp,
+        top = insets.calculateTopPadding() + 20.dp,
+        end = insets.calculateEndPadding(direction) + 20.dp,
+        bottom = insets.calculateBottomPadding() + bottomPadding,
+    )
+}
+
+@Composable
+private fun RepositoryHeaderControls(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.widthIn(max = YukiPageMaxContentWidth)
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        content = content,
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Destination<RootGraph>
 @Composable
@@ -323,79 +348,75 @@ internal fun ModuleRepositoryPage(navigator: DestinationsNavigator) {
         if (catalog.isEmpty()) viewModel.refreshAll()
     }
 
-    Scaffold(
+    YukiPageScaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            SearchAppBar(
-                title = {
-                    YukiTopBarTitle(
-                        stringResource(R.string.module_repositories),
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                SearchAppBar(
+                    title = { YukiTopBarTitle(stringResource(R.string.module_repositories)) },
+                    searchText = viewModel.search,
+                    onSearchTextChange = { viewModel.search = it },
+                    onClearClick = { viewModel.search = "" },
+                    onBackClick = navigator::popBackStack,
+                    dropdownContent = {
+                        RepositoryIconButton(onClick = viewModel::refreshAll) {
+                            YukiIcon(Icons.Outlined.Refresh, stringResource(R.string.refresh))
+                        }
+                        RepositoryIconButton(onClick = { navigator.navigate(RepositorySourcesScreenDestination) }) {
+                            YukiIcon(Icons.Outlined.Storage, stringResource(R.string.repository_sources))
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+                RepositoryHeaderControls {
+                    if (viewModel.isRefreshing) {
+                        RepositoryLinearProgress(Modifier.fillMaxWidth())
+                    }
+                    SourceFilterRow(
+                        sources = sources.filter(RepositorySource::enabled),
+                        selectedSourceId = viewModel.selectedSourceId,
+                        onSelect = { viewModel.selectedSourceId = it },
                     )
-                },
-                searchText = viewModel.search,
-                onSearchTextChange = { viewModel.search = it },
-                onClearClick = { viewModel.search = "" },
-                onBackClick = navigator::popBackStack,
-                dropdownContent = {
-                    RepositoryIconButton(onClick = viewModel::refreshAll) {
-                        YukiIcon(Icons.Outlined.Refresh, stringResource(R.string.refresh))
-                    }
-                    RepositoryIconButton(onClick = { navigator.navigate(RepositorySourcesScreenDestination) }) {
-                        YukiIcon(Icons.Outlined.Storage, stringResource(R.string.repository_sources))
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
+                }
+            }
         },
         contentWindowInsets = WindowInsets.safeDrawing.only(
             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
         ),
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-        ) {
-            if (viewModel.isRefreshing) {
-                RepositoryLinearProgress(Modifier.fillMaxWidth())
-            }
-            SourceFilterRow(
-                sources = sources.filter(RepositorySource::enabled),
-                selectedSourceId = viewModel.selectedSourceId,
-                onSelect = { viewModel.selectedSourceId = it },
-            )
-            if (modules.isEmpty() && viewModel.isRefreshing) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (modules.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                if (viewModel.isRefreshing) {
                     RepositoryLoadingIndicator()
+                } else {
+                    EmptyRepositoryState(onManageSources = {
+                        navigator.navigate(RepositorySourcesScreenDestination)
+                    })
                 }
-            } else if (modules.isEmpty()) {
-                EmptyRepositoryState(onManageSources = {
-                    navigator.navigate(RepositorySourcesScreenDestination)
-                })
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(modules, key = { "${it.sourceId}:${it.moduleId}" }) { module ->
-                        RepositoryModuleCard(
-                            module = module,
-                            source = sources.firstOrNull { it.id == module.sourceId },
-                            duplicateCount = moduleCounts[module.moduleId] ?: 0,
-                            installed = viewModel.installedModules[module.moduleId],
-                            binding = bindings[module.moduleId],
-                            compatibilityStatus = viewModel.compatibility(module).status,
-                            onClick = {
-                                navigator.navigate(
-                                    ModuleRepositoryDetailScreenDestination(
-                                        sourceId = module.sourceId,
-                                        moduleId = module.moduleId,
-                                    )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = repositoryListPadding(innerPadding),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(modules, key = { "${it.sourceId}:${it.moduleId}" }) { module ->
+                    RepositoryModuleCard(
+                        module = module,
+                        source = sources.firstOrNull { it.id == module.sourceId },
+                        duplicateCount = moduleCounts[module.moduleId] ?: 0,
+                        installed = viewModel.installedModules[module.moduleId],
+                        binding = bindings[module.moduleId],
+                        compatibilityStatus = viewModel.compatibility(module).status,
+                        onClick = {
+                            navigator.navigate(
+                                ModuleRepositoryDetailScreenDestination(
+                                    sourceId = module.sourceId,
+                                    moduleId = module.moduleId,
                                 )
-                            },
-                        )
-                    }
+                            )
+                        },
+                    )
                 }
             }
         }
@@ -575,28 +596,57 @@ fun RepositorySourcesScreen(navigator: DestinationsNavigator) {
         }
     }
 
-    Scaffold(
+    val sectionRefreshing = if (section == RepositorySourcesSection.SOURCES) {
+        viewModel.isRefreshing
+    } else {
+        viewModel.isRefreshingMmrlDirectory
+    }
+
+    YukiPageScaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            RepositoryTopAppBar(
-                title = {
-                    YukiTopBarTitle(
-                        stringResource(R.string.repository_sources),
-                    )
-                },
-                onBack = navigator::popBackStack,
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    RepositoryIconButton(
-                        onClick = if (section == RepositorySourcesSection.SOURCES) {
-                            viewModel::refreshAll
-                        } else {
-                            viewModel::refreshMmrlDirectory
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                RepositoryTopAppBar(
+                    title = { YukiTopBarTitle(stringResource(R.string.repository_sources)) },
+                    onBack = navigator::popBackStack,
+                    scrollBehavior = scrollBehavior,
+                    actions = {
+                        RepositoryIconButton(
+                            onClick = if (section == RepositorySourcesSection.SOURCES) {
+                                viewModel::refreshAll
+                            } else {
+                                viewModel::refreshMmrlDirectory
+                            },
+                        ) {
+                            YukiIcon(Icons.Outlined.Refresh, stringResource(R.string.refresh))
+                        }
+                    },
+                )
+                RepositoryHeaderControls {
+                    if (sectionRefreshing) RepositoryLinearProgress(Modifier.fillMaxWidth())
+                    RepositorySourcesSectionRow(
+                        section = section,
+                        onSectionChange = {
+                            section = it
+                            mmrlAddError = null
                         },
-                    ) {
-                        YukiIcon(Icons.Outlined.Refresh, stringResource(R.string.refresh))
+                    )
+                    if (section == RepositorySourcesSection.MMRL) {
+                        OutlinedTextField(
+                            value = mmrlSearch,
+                            onValueChange = { mmrlSearch = it },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            label = { Text(stringResource(R.string.repository_mmrl_search)) },
+                            leadingIcon = { YukiIcon(Icons.Outlined.Search, null) },
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            ),
+                        )
                     }
-                },
-            )
+                }
+            }
         },
         floatingActionButton = {
             if (section == RepositorySourcesSection.SOURCES) {
@@ -612,61 +662,42 @@ fun RepositorySourcesScreen(navigator: DestinationsNavigator) {
             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
         ),
     ) { innerPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-        ) {
-            val sectionRefreshing = if (section == RepositorySourcesSection.SOURCES) {
-                viewModel.isRefreshing
-            } else {
-                viewModel.isRefreshingMmrlDirectory
-            }
-            if (sectionRefreshing) RepositoryLinearProgress(Modifier.fillMaxWidth())
-            RepositorySourcesSectionRow(
-                section = section,
-                onSectionChange = {
-                    section = it
-                    mmrlAddError = null
-                },
-            )
-            if (section == RepositorySourcesSection.SOURCES) {
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(sources, key = RepositorySource::id) { source ->
-                        RepositorySourceCard(
-                            source = source,
-                            moduleCount = viewModel.moduleCount(source.id),
-                            onEnabledChange = { viewModel.setSourceEnabled(source.id, it) },
-                            onRefresh = { viewModel.refreshSource(source.id) },
-                            onMoveUp = { viewModel.moveSource(source.id, -1) },
-                            onMoveDown = { viewModel.moveSource(source.id, 1) },
-                            onDelete = { deleteSource = source },
-                        )
-                    }
+        if (section == RepositorySourcesSection.SOURCES) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = repositoryListPadding(innerPadding, bottomPadding = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(sources, key = RepositorySource::id) { source ->
+                    RepositorySourceCard(
+                        source = source,
+                        moduleCount = viewModel.moduleCount(source.id),
+                        onEnabledChange = { viewModel.setSourceEnabled(source.id, it) },
+                        onRefresh = { viewModel.refreshSource(source.id) },
+                        onMoveUp = { viewModel.moveSource(source.id, -1) },
+                        onMoveDown = { viewModel.moveSource(source.id, 1) },
+                        onDelete = { deleteSource = source },
+                    )
                 }
-            } else {
-                MmrlDirectorySection(
-                    state = mmrlDirectory,
-                    search = mmrlSearch,
-                    onSearchChange = { mmrlSearch = it },
-                    isRefreshing = viewModel.isRefreshingMmrlDirectory,
-                    isAddingSource = viewModel.isAddingSource,
-                    addingUrl = viewModel.addingMmrlRepositoryUrl,
-                    addError = mmrlAddError,
-                    sourceForUrl = viewModel::sourceForUrl,
-                    onAdd = { entry ->
-                        mmrlAddError = null
-                        viewModel.addMmrlRepository(entry) { result ->
-                            mmrlAddError = result.exceptionOrNull()?.message
-                        }
-                    },
-                    onRetry = viewModel::refreshMmrlDirectory,
-                )
             }
+        } else {
+            MmrlDirectorySection(
+                state = mmrlDirectory,
+                search = mmrlSearch,
+                isRefreshing = sectionRefreshing,
+                isAddingSource = viewModel.isAddingSource,
+                addingUrl = viewModel.addingMmrlRepositoryUrl,
+                addError = mmrlAddError,
+                contentPadding = innerPadding,
+                sourceForUrl = viewModel::sourceForUrl,
+                onAdd = { entry ->
+                    mmrlAddError = null
+                    viewModel.addMmrlRepository(entry) { result ->
+                        mmrlAddError = result.exceptionOrNull()?.message
+                    }
+                },
+                onRetry = viewModel::refreshMmrlDirectory,
+            )
         }
     }
 
@@ -732,11 +763,11 @@ private fun RepositorySourcesSectionRow(
 private fun MmrlDirectorySection(
     state: MmrlRepositoryDirectoryState,
     search: String,
-    onSearchChange: (String) -> Unit,
     isRefreshing: Boolean,
     isAddingSource: Boolean,
     addingUrl: String?,
     addError: String?,
+    contentPadding: PaddingValues,
     sourceForUrl: (String) -> RepositorySource?,
     onAdd: (MmrlRepositoryDirectoryEntry) -> Unit,
     onRetry: () -> Unit,
@@ -752,96 +783,83 @@ private fun MmrlDirectorySection(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = search,
-            onValueChange = onSearchChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            label = { Text(stringResource(R.string.repository_mmrl_search)) },
-            leadingIcon = { YukiIcon(Icons.Outlined.Search, null) },
-            singleLine = true,
-        )
-
-        if (state.entries.isEmpty() && isRefreshing) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                RepositoryLoadingIndicator()
-            }
-            return@Column
+    if (state.entries.isEmpty() && isRefreshing) {
+        Box(Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
+            RepositoryLoadingIndicator()
         }
+        return
+    }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = repositoryListPadding(contentPadding),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            RepositoryNotice(
+                title = stringResource(R.string.repository_mmrl_directory),
+                message = pluralStringResource(
+                    R.plurals.repository_mmrl_directory_description,
+                    state.entries.size,
+                    state.entries.size,
+                ),
+                error = false,
+            )
+        }
+        state.lastSyncAt?.let { syncTime ->
             item {
-                RepositoryNotice(
-                    title = stringResource(R.string.repository_mmrl_directory),
-                    message = pluralStringResource(
-                        R.plurals.repository_mmrl_directory_description,
-                        state.entries.size,
-                        state.entries.size,
+                Text(
+                    stringResource(
+                        R.string.repository_last_sync,
+                        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                            .format(Date(syncTime)),
                     ),
-                    error = false,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            state.lastSyncAt?.let { syncTime ->
-                item {
-                    Text(
-                        stringResource(
-                            R.string.repository_last_sync,
-                            DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-                                .format(Date(syncTime)),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            val error = addError ?: state.lastError
-            if (error != null) {
-                item {
-                    RepositoryCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        }
+        val error = addError ?: state.lastError
+        if (error != null) {
+            item {
+                RepositoryCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(
-                            Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(error, style = MaterialTheme.typography.bodyMedium)
-                            if (state.entries.isEmpty()) {
-                                RepositoryTextButton(onClick = onRetry) {
-                                    Text(stringResource(R.string.repository_retry))
-                                }
+                        Text(error, style = MaterialTheme.typography.bodyMedium)
+                        if (state.entries.isEmpty()) {
+                            RepositoryTextButton(onClick = onRetry) {
+                                Text(stringResource(R.string.repository_retry))
                             }
                         }
                     }
                 }
             }
-            if (visibleEntries.isEmpty() && state.entries.isNotEmpty()) {
-                item {
-                    Text(
-                        stringResource(R.string.repository_mmrl_no_results),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            items(visibleEntries, key = MmrlRepositoryDirectoryEntry::url) { entry ->
-                MmrlDirectoryRepositoryCard(
-                    entry = entry,
-                    addedSource = sourceForUrl(entry.url),
-                    isAdding = addingUrl == entry.url,
-                    addEnabled = !isAddingSource,
-                    onAdd = { onAdd(entry) },
-                    onOpen = { uriHandler.openUri(entry.url) },
+        }
+        if (visibleEntries.isEmpty() && state.entries.isNotEmpty()) {
+            item {
+                Text(
+                    stringResource(R.string.repository_mmrl_no_results),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        items(visibleEntries, key = MmrlRepositoryDirectoryEntry::url) { entry ->
+            MmrlDirectoryRepositoryCard(
+                entry = entry,
+                addedSource = sourceForUrl(entry.url),
+                isAdding = addingUrl == entry.url,
+                addEnabled = !isAddingSource,
+                onAdd = { onAdd(entry) },
+                onOpen = { uriHandler.openUri(entry.url) },
+            )
         }
     }
 }
@@ -1128,7 +1146,8 @@ fun ModuleRepositoryDetailScreen(
         viewModel.loadModuleDetails(sourceId, moduleId)
     }
 
-    Scaffold(
+    YukiPageScaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             RepositoryTopAppBar(
                 title = {
@@ -1148,7 +1167,7 @@ fun ModuleRepositoryDetailScreen(
             Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.repository_module_missing))
             }
-            return@Scaffold
+            return@YukiPageScaffold
         }
         val moduleCompatibility = checkNotNull(compatibility)
         val alternatives = catalog.filter { it.moduleId == moduleId && it.sourceId != sourceId }
@@ -1168,11 +1187,8 @@ fun ModuleRepositoryDetailScreen(
         }
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(20.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = repositoryListPadding(innerPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {

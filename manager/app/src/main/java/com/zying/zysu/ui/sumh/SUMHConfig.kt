@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +54,7 @@ import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.component.YukiAlertDialog
 import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
+import com.zying.zysu.ui.component.yukiTopFade
 import com.zying.zysu.ui.screen.WorkspaceOperationGuard
 import com.zying.zysu.ui.screen.WorkspaceTabs
 import com.zying.zysu.ui.theme.isExpressiveUi
@@ -477,6 +479,8 @@ internal fun LogsTab(
             }
         }
 
+        val consoleColor = Color(0xFF1E1E1E)
+        val fadeHeight = 24.dp
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -484,7 +488,7 @@ internal fun LogsTab(
             shape = sumhCardShape(),
             border = getCardBorder(),
             colors = CardDefaults.cardColors(
-                containerColor = Color(0xFF1E1E1E)
+                containerColor = consoleColor,
             )
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -499,6 +503,16 @@ internal fun LogsTab(
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = FontFamily.Monospace,
                     fontSize = if (isExpressiveUi) 12.sp else 11.sp
+                )
+
+                Box(
+                    Modifier.align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(fadeHeight)
+                        .graphicsLayer {
+                            alpha = (scrollState.value / fadeHeight.toPx()).coerceIn(0f, 1f)
+                        }
+                        .yukiTopFade(consoleColor),
                 )
 
                 SnackbarHost(

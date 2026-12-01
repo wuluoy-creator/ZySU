@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -265,96 +265,92 @@ internal fun LogViewerPage(
         loadPage(0, true)
     }
 
-    Scaffold(
+    YukiPageScaffold(
         topBar = {
-            Column {
-            LogViewerTopBar(
-                scrollBehavior = scrollBehavior,
-                onBackClick = if (showBack) ({ navigator.navigateUp() }) else null,
-                searchQuery = searchQuery,
-                onSearchQueryChange = { searchQuery = it },
-                onRefresh = onManualRefresh,
-                canManageLogs = currentLogPath.isNotBlank(),
-                manageLogsTitle = currentManageTitle,
-                onClearLogs = {
-                    scope.launch {
-                        if (currentLogPath.isBlank()) return@launch
-                        val result = confirmDialog.awaitConfirm(
-                            title = currentManageTitle,
-                            content = currentManageConfirmMessage
-                        )
-                        if (result == ConfirmResult.Confirmed) {
-                            loadingDialog.withLoading {
-                                when (currentCleanAction) {
-                                    SulogLogSourceCleanAction.Clear -> clearLogs(currentLogPath)
-                                    SulogLogSourceCleanAction.Delete -> deleteLogs(currentLogPath)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                LogViewerTopBar(
+                    scrollBehavior = scrollBehavior,
+                    onBackClick = if (showBack) ({ navigator.navigateUp() }) else null,
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = { searchQuery = it },
+                    onRefresh = onManualRefresh,
+                    canManageLogs = currentLogPath.isNotBlank(),
+                    manageLogsTitle = currentManageTitle,
+                    onClearLogs = {
+                        scope.launch {
+                            if (currentLogPath.isBlank()) return@launch
+                            val result = confirmDialog.awaitConfirm(
+                                title = currentManageTitle,
+                                content = currentManageConfirmMessage
+                            )
+                            if (result == ConfirmResult.Confirmed) {
+                                loadingDialog.withLoading {
+                                    when (currentCleanAction) {
+                                        SulogLogSourceCleanAction.Clear -> clearLogs(currentLogPath)
+                                        SulogLogSourceCleanAction.Delete -> deleteLogs(currentLogPath)
+                                    }
+                                    loadPage(0, true)
                                 }
-                                loadPage(0, true)
+                                snackBarHost.showSnackbar(currentManageSuccessMessage)
                             }
-                            snackBarHost.showSnackbar(currentManageSuccessMessage)
                         }
                     }
-                }
-            )
+                )
                 sectionNavigation()
+                LogControlPanel(
+                    filterType = filterType,
+                    onFilterTypeSelected = { filterType = it },
+                    logCount = filteredEntries.size,
+                    totalCount = logEntries.size,
+                    pageInfo = pageInfo,
+                    logSources = logSources,
+                    currentLogPath = currentLogPath,
+                    onLogSourceSelected = { path ->
+                        currentLogPath = path
+                        loadPage(0, true)
+                    },
+                    excludedSubTypes = excludedSubTypes,
+                    onExcludeToggle = { excl ->
+                        excludedSubTypes = if (excl in excludedSubTypes)
+                            excludedSubTypes - excl
+                        else
+                            excludedSubTypes + excl
+                    },
+                    modifier = Modifier.widthIn(max = YukiPageMaxContentWidth)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                )
             }
         },
-        contentWindowInsets = WindowInsets.safeDrawing
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
-                .padding(paddingValues)
-                .consumeWindowInsets(paddingValues)
+                .fillMaxSize()
                 .imePadding()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
         ) {
-            LogControlPanel(
-                filterType = filterType,
-                onFilterTypeSelected = { filterType = it },
-                logCount = filteredEntries.size,
-                totalCount = logEntries.size,
-                pageInfo = pageInfo,
-                logSources = logSources,
-                currentLogPath = currentLogPath,
-                onLogSourceSelected = { path ->
-                    currentLogPath = path
-                    loadPage(0, true)
-                },
-                excludedSubTypes = excludedSubTypes,
-                onExcludeToggle = { excl ->
-                    excludedSubTypes = if (excl in excludedSubTypes)
-                        excludedSubTypes - excl
-                    else
-                        excludedSubTypes + excl
-                }
-            )
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                if (isLoading && logEntries.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
+            if (filteredEntries.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(paddingValues),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isLoading && logEntries.isEmpty()) {
                         CircularProgressIndicator()
+                    } else {
+                        EmptyLogState(
+                            hasLogs = logEntries.isNotEmpty(),
+                            onRefresh = onManualRefresh,
+                        )
                     }
-                } else if (filteredEntries.isEmpty()) {
-                    EmptyLogState(
-                        hasLogs = logEntries.isNotEmpty(),
-                        onRefresh = onManualRefresh
-                    )
-                } else {
-                    LogList(
-                        entries = filteredEntries,
-                        pageInfo = pageInfo,
-                        isLoading = isLoading,
-                        onLoadMore = loadNextPage,
-                        modifier = Modifier.fillMaxSize()
-                    )
                 }
+            } else {
+                LogList(
+                    entries = filteredEntries,
+                    pageInfo = pageInfo,
+                    isLoading = isLoading,
+                    onLoadMore = loadNextPage,
+                    pagePadding = paddingValues,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
     }
@@ -372,7 +368,8 @@ private fun LogControlPanel(
     currentLogPath: String,
     onLogSourceSelected: (String) -> Unit,
     excludedSubTypes: Set<LogExclType>,
-    onExcludeToggle: (LogExclType) -> Unit
+    onExcludeToggle: (LogExclType) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var fileSelectorExpanded by rememberSaveable { mutableStateOf(false) }
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
@@ -410,7 +407,7 @@ private fun LogControlPanel(
     }
 
     YukiPanel(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = SPACING_LARGE, vertical = SPACING_MEDIUM),
     ) {
@@ -746,15 +743,22 @@ private fun LogList(
     pageInfo: LogPageInfo,
     isLoading: Boolean,
     onLoadMore: () -> Unit,
-    modifier: Modifier = Modifier
+    pagePadding: PaddingValues,
+    modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val layoutDirection = LocalLayoutDirection.current
 
     LazyColumn(
         state = listState,
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = SPACING_LARGE, vertical = SPACING_MEDIUM)
+        contentPadding = PaddingValues(
+            start = pagePadding.calculateStartPadding(layoutDirection) + SPACING_LARGE,
+            top = pagePadding.calculateTopPadding() + SPACING_MEDIUM,
+            end = pagePadding.calculateEndPadding(layoutDirection) + SPACING_LARGE,
+            bottom = pagePadding.calculateBottomPadding() + SPACING_MEDIUM,
+        ),
     ) {
         items(entries) { entry ->
             LogEntryCard(entry = entry)

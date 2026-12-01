@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ import com.ramcosta.composedestinations.result.getOr
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.YukiIcon
 import com.zying.zysu.ui.component.YukiIconBadge
+import com.zying.zysu.ui.component.YukiPageScaffold
 import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
@@ -77,7 +79,7 @@ fun AppProfileTemplateScreen(
         }
     }
 
-    Scaffold(
+    YukiPageScaffold(
         topBar = {
             val context = LocalContext.current
             val clipboardManager = context.getSystemService<ClipboardManager>()
@@ -139,11 +141,12 @@ fun AppProfileTemplateScreen(
                 contentColor = MaterialTheme.colorScheme.onPrimary
             )
         },
-        contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
+        val layoutDirection = LocalLayoutDirection.current
         YukiPullToRefreshBox(
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             isRefreshing = viewModel.isRefreshing,
+            indicatorTopPadding = innerPadding.calculateTopPadding(),
             onRefresh = {
                 scope.launch { viewModel.fetchTemplates() }
             }
@@ -153,7 +156,12 @@ fun AppProfileTemplateScreen(
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp)
+                contentPadding = PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
+                    top = innerPadding.calculateTopPadding() + 8.dp,
+                    end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 96.dp,
+                ),
             ) {
                 items(
                     items = viewModel.templateList,

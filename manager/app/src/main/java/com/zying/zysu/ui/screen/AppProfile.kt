@@ -47,6 +47,7 @@ import com.zying.zysu.Natives
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.SwitchItem
 import com.zying.zysu.ui.component.YukiIcon
+import com.zying.zysu.ui.component.YukiPageScaffold
 import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
@@ -107,7 +108,7 @@ fun AppProfileScreen(
         mutableStateOf(initialProfile)
     }
 
-    Scaffold(
+    YukiPageScaffold(
         topBar = {
             TopBar(
                 title = if (isSharedUid) "UID ${appInfo.uid}" else appInfo.label,
@@ -119,9 +120,9 @@ fun AppProfileScreen(
     ) { paddingValues ->
         AppProfileInner(
             modifier = Modifier
-                .padding(paddingValues)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(paddingValues),
             packageName = appInfo.packageName,
             appLabel = appInfo.label,
             uid = appInfo.uid,

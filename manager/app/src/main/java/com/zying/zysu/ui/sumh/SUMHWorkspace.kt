@@ -1,5 +1,6 @@
 package com.zying.zysu.ui.sumh
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +16,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -53,6 +55,7 @@ fun SUMHWorkspace(
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
     refreshKey: Int = 0,
     externalSaving: Boolean = false,
+    pagePadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -63,6 +66,18 @@ fun SUMHWorkspace(
     val horizontalPadding = PaddingValues(
         start = contentPadding.calculateStartPadding(layoutDirection),
         end = contentPadding.calculateEndPadding(layoutDirection),
+    )
+    val headerHeight = pagePadding.calculateTopPadding()
+    val scrollTopInset = when (section) {
+        // The log console and the legacy runtime tools own their own layout.
+        SUMHSection.Logs, SUMHSection.Runtime, SUMHSection.Diagnostics -> 0.dp
+        else -> headerHeight
+    }
+    val scrollPadding = PaddingValues(
+        start = contentPadding.calculateStartPadding(layoutDirection),
+        top = contentPadding.calculateTopPadding() + scrollTopInset,
+        end = contentPadding.calculateEndPadding(layoutDirection),
+        bottom = contentPadding.calculateBottomPadding(),
     )
     val sectionState = rememberSaveableStateHolder()
     var isLoading by remember { mutableStateOf(false) }
@@ -235,33 +250,46 @@ fun SUMHWorkspace(
         }
     }
 
-    Box(if (inlineContent) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
-        Column(if (inlineContent) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
-            if (loadError != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontalPadding),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = loadError.orEmpty(),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    IconButton(onClick = ::loadData, enabled = !isLoading && !saving) {
-                        YukiIcon(Icons.Filled.Refresh, stringResource(R.string.sumh_rules_refresh))
+    val workspaceSize = if (inlineContent) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
+    Box(
+        workspaceSize.padding(
+            start = pagePadding.calculateStartPadding(layoutDirection),
+            end = pagePadding.calculateEndPadding(layoutDirection),
+            bottom = pagePadding.calculateBottomPadding(),
+        ),
+    ) {
+        Column(workspaceSize.padding(top = headerHeight - scrollTopInset)) {
+            // Keep feedback visible below the tabs while the body can keep scrolling behind them.
+            Column(Modifier.offset(y = scrollTopInset).zIndex(1f)) {
+                if (loadError != null) {
+                    val errorBackground = if (scrollTopInset > 0.dp) {
+                        Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    } else Modifier
+                    Row(
+                        modifier = Modifier.fillMaxWidth().then(errorBackground).padding(horizontalPadding),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = loadError.orEmpty(),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        IconButton(onClick = ::loadData, enabled = !isLoading && !saving) {
+                            YukiIcon(Icons.Filled.Refresh, stringResource(R.string.sumh_rules_refresh))
+                        }
                     }
                 }
-            }
-            if (isLoading || saving || rulesRefreshing || logLoading || logClearing) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (isLoading || saving || rulesRefreshing || logLoading || logClearing) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
             }
             Box(if (inlineContent) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth()) {
                 sectionState.SaveableStateProvider(section.name) {
                     if (!dataReady && section != SUMHSection.Logs && section != SUMHSection.Rules) {
                         if (!inlineContent) Column(
-                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(scrollPadding),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             CompositionLocalProvider(LocalSnackbarHost provides snackbar) { settingsHeader() }
@@ -271,7 +299,7 @@ fun SUMHWorkspace(
                         SUMHSection.Status -> StatusTab(
                             status, version, system, ::loadData,
                             scrollable = !inlineContent,
-                            contentPadding = contentPadding,
+                            contentPadding = scrollPadding,
                             refreshEnabled = !isLoading && !saving,
                             loading = isLoading,
                             loadError = loadError,
@@ -289,7 +317,7 @@ fun SUMHWorkspace(
                             section = section,
                             scrollable = !inlineContent,
                             header = { CompositionLocalProvider(LocalSnackbarHost provides snackbar) { settingsHeader() } },
-                            contentPadding = contentPadding,
+                            contentPadding = scrollPadding,
                             headingActions = {
                                 IconButton(onClick = ::loadData, enabled = !isLoading && !saving) {
                                     YukiIcon(Icons.Filled.Refresh, stringResource(R.string.sumh_rules_refresh))
@@ -303,7 +331,7 @@ fun SUMHWorkspace(
                                 if (userRulesSaving && !working) userRulesRefresh++
                                 userRulesSaving = working
                             }, kernelAvailable = status == Controller.SUMHStatus.AVAILABLE,
-                            contentPadding = contentPadding,
+                            contentPadding = scrollPadding,
                         )
                         SUMHSection.Runtime, SUMHSection.Diagnostics -> RulesTab(
                             activeRules = rules,

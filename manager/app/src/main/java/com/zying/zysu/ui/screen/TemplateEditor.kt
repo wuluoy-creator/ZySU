@@ -32,6 +32,7 @@ import com.ramcosta.composedestinations.result.ResultBackNavigator
 import com.zying.zysu.Natives
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.YukiIcon
+import com.zying.zysu.ui.component.YukiPageScaffold
 import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
@@ -78,7 +79,7 @@ fun TemplateEditorScreen(
     }
     val titleSummary = "${initialTemplate.id}$author$readOnlyHint"
 
-    Scaffold(
+    YukiPageScaffold(
         topBar = {
             val saveTemplateFailed = stringResource(id = R.string.app_profile_template_save_failed)
             val context = LocalContext.current
@@ -108,7 +109,6 @@ fun TemplateEditorScreen(
                 scrollBehavior = scrollBehavior
             )
         },
-        contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme.copy(
@@ -117,12 +117,11 @@ fun TemplateEditorScreen(
         ) {
             YukiPanel(
                 modifier = Modifier
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding)
                     .imePadding()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
                     .verticalScroll(rememberScrollState())
+                    .padding(innerPadding)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
                     .pointerInteropFilter {
                         // disable click and ripple if readOnly
                         readOnly

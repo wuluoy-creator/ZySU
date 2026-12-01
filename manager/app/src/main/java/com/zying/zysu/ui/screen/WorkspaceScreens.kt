@@ -34,6 +34,7 @@ import com.zying.zysu.R
 import com.zying.zysu.ui.component.KsuIsValid
 import com.zying.zysu.ui.component.LiquidGlassSurface
 import com.zying.zysu.ui.component.YukiIcon
+import com.zying.zysu.ui.component.YukiPageScaffold
 import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
 import com.zying.zysu.ui.component.YukiPanel
@@ -106,7 +107,7 @@ internal fun WorkspaceTabs(
     }
 }
 
-/** A single inset owner for embedded pages; content always receives a bounded viewport. */
+/** The header and tabs float above the page's scroll viewport. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WorkspaceScaffold(
@@ -115,9 +116,9 @@ private fun WorkspaceScaffold(
     showBack: Boolean = true,
     navigationEnabled: Boolean = true,
     tabs: @Composable () -> Unit = {},
-    content: @Composable () -> Unit,
+    content: @Composable (PaddingValues) -> Unit,
 ) {
-    Scaffold(
+    YukiPageScaffold(
         topBar = {
             Column {
                 YukiTopAppBar(
@@ -131,10 +132,8 @@ private fun WorkspaceScaffold(
                 tabs()
             }
         },
-        contentWindowInsets = WindowInsets.safeDrawing,
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) { content() }
-    }
+        content = content,
+    )
 }
 
 @Composable
@@ -145,8 +144,8 @@ internal fun AuthorizationWorkspace(navigator: DestinationsNavigator) {
 @Destination<RootGraph>
 @Composable
 fun AuthorizationPoliciesScreen(navigator: DestinationsNavigator) {
-    WorkspaceScaffold(stringResource(R.string.nav_policies), navigator) {
-        AuthorizationSettingsContent(navigator)
+    WorkspaceScaffold(stringResource(R.string.nav_policies), navigator) { padding ->
+        AuthorizationSettingsContent(navigator, contentPadding = padding)
     }
 }
 
@@ -157,8 +156,8 @@ fun AuthorizationRecordsScreen(navigator: DestinationsNavigator) {
         if (rememberAuthorizationLogsEnabled()) {
             LogViewerPage(navigator)
         } else {
-            WorkspaceScaffold(stringResource(R.string.nav_records), navigator) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            WorkspaceScaffold(stringResource(R.string.nav_records), navigator) { padding ->
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp)) {
                     YukiPanel {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             YukiIconBadge(Icons.Outlined.History)
@@ -180,9 +179,9 @@ fun AuthorizationRecordsScreen(navigator: DestinationsNavigator) {
 fun KernelPolicyScreen(navigator: DestinationsNavigator, initialPage: Int = 0) {
     var saving by remember { mutableStateOf(false) }
     WorkspaceOperationGuard(saving, KernelPolicyScreenDestination.route)
-    WorkspaceScaffold(stringResource(R.string.nav_kernel_policy), navigator, navigationEnabled = !saving) {
+    WorkspaceScaffold(stringResource(R.string.nav_kernel_policy), navigator, navigationEnabled = !saving) { padding ->
         KsuIsValid {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
                 FeatureControlContent(onSavingChanged = { saving = it }, scrollable = false)
                 MoreSettingsContent(PreferenceCategory.Advanced, scrollable = false)
                 Box(Modifier.padding(horizontal = 16.dp)) {
@@ -219,12 +218,13 @@ fun MountIsolationScreen(navigator: DestinationsNavigator) {
     WorkspaceOperationGuard(saving, MountIsolationScreenDestination.route)
     WorkspaceScaffold(stringResource(R.string.settings_category_mount_isolation), navigator, navigationEnabled = !saving, tabs = {
         SUMHTabs(section, enabled = !saving, sections = sections) { selected = sections.indexOf(it) }
-    }) {
+    }) { padding ->
         KsuIsValid {
             SUMHWorkspace(
                 section = section,
                 onSavingChanged = { sumhSaving = it },
                 externalSaving = isolationSaving,
+                pagePadding = padding,
                 settingsHeader = {
                     if (section == SUMHSection.Isolation) isolationHeader(!sumhSaving)
                 },
@@ -253,10 +253,10 @@ fun DiagnosticsScreen(navigator: DestinationsNavigator) {
     }
     WorkspaceScaffold(stringResource(R.string.nav_diagnostics), navigator, navigationEnabled = !saving, tabs = {
         if (labels.size > 1) WorkspaceTabs(labels, currentPage.coerceAtMost(labels.lastIndex), { selected = it }, enabled = !saving)
-    }) {
+    }) { padding ->
         pages.SaveableStateProvider(currentPage) {
         when (currentPage) {
-            0 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            0 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(bottom = 16.dp)) {
                 val logsEnabled = if (rootAvailable) rememberAuthorizationLogsEnabled() else false
                 DiagnosticExportActions(additionalActions = if (rootAvailable) {
                     {
@@ -286,8 +286,8 @@ fun DiagnosticsScreen(navigator: DestinationsNavigator) {
                     )
                 }
             }
-            1 -> KsuIsValid { SUMHWorkspace(SUMHSection.Logs) }
-            else -> MoreSettingsContent(PreferenceCategory.WebUI)
+            1 -> KsuIsValid { SUMHWorkspace(SUMHSection.Logs, pagePadding = padding) }
+            else -> MoreSettingsContent(PreferenceCategory.WebUI, contentPadding = padding)
         }
         }
     }

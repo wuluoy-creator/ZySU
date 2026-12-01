@@ -11,12 +11,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+
+internal val YukiPageMaxContentWidth = 840.dp
+
+internal fun Modifier.yukiTopFade(color: Color): Modifier = background(
+    Brush.verticalGradient(
+        0f to color,
+        0.3f to color.copy(alpha = 0.92f),
+        1f to color.copy(alpha = 0f),
+    ),
+)
 
 /**
  * Floating headers share the scroll viewport. Callers apply [PaddingValues] inside their
@@ -43,15 +54,7 @@ internal fun YukiPageScaffold(
                 // Empty header space must not activate a row scrolling underneath it.
                 // Child buttons consume their taps before this fallback detector.
                 Box(Modifier.pointerInput(Unit) { detectTapGestures(onTap = {}) }) {
-                    Box(
-                        Modifier.matchParentSize().background(
-                            Brush.verticalGradient(
-                                0f to fadeColor,
-                                0.3f to fadeColor.copy(alpha = 0.92f),
-                                1f to fadeColor.copy(alpha = 0f),
-                            ),
-                        ),
-                    )
+                    Box(Modifier.matchParentSize().yukiTopFade(fadeColor))
                     topBar()
                 }
             }
@@ -70,7 +73,7 @@ internal fun YukiPageScaffold(
                 },
         ) {
             val direction = LocalLayoutDirection.current
-            val gutter = ((maxWidth - 840.dp) / 2).coerceAtLeast(0.dp)
+            val gutter = ((maxWidth - YukiPageMaxContentWidth) / 2).coerceAtLeast(0.dp)
             content(PaddingValues(
                 start = padding.calculateStartPadding(direction) + gutter,
                 top = padding.calculateTopPadding(),

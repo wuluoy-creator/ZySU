@@ -212,11 +212,14 @@ private fun SettingsWorkspaceIndex(
 
 /** Embedded by the authorization workspace; owns its existing policies and dialogs. */
 @Composable
-fun AuthorizationSettingsContent(navigator: DestinationsNavigator) {
+fun AuthorizationSettingsContent(
+    navigator: DestinationsNavigator,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val snackBarHost = LocalSnackbarHost.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(bottom = 16.dp)) {
         KsuIsValid {
             SettingsGroupCard(stringResource(R.string.settings_authorization_defaults)) {
                 SettingItem(
