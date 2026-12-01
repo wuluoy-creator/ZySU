@@ -38,6 +38,9 @@ import com.zying.zysu.ui.theme.getCardColors
 import com.zying.zysu.ui.theme.getCardElevation
 import com.zying.zysu.ui.theme.getCardShape
 
+internal val HomeMaxWidth = 1000.dp
+internal val HomeHorizontalPadding = 20.dp
+
 /** The status and two service slots form each layout; the complete facts card stays below them. */
 @Composable
 internal fun HomeLayoutContent(
@@ -175,9 +178,8 @@ internal fun HomeMainStatusCard(
         modifier = modifier.fillMaxWidth().testTag("home-status-card").clip(shape).then(actionModifier).border(getCardBorder(), shape),
         shape = shape, colors = getCardColors(MaterialTheme.colorScheme.surfaceContainerLow), elevation = getCardElevation(),
     ) {
-        Box(Modifier.fillMaxWidth().then(if (fillTileHeight) Modifier.fillMaxHeight() else Modifier)
-            .testTag("home-status-${style.id}"), propagateMinConstraints = true) {
-            HomeMainCardArtwork(Modifier.matchParentSize())
+        HomeMainCardArtwork(Modifier.fillMaxWidth().then(if (fillTileHeight) Modifier.fillMaxHeight() else Modifier)
+            .testTag("home-status-${style.id}")) {
             HomeServiceCardContent(
                 title = stringResource(R.string.app_name),
                 description = stringResource(R.string.home_layout_kernel_module),

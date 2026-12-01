@@ -280,9 +280,10 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                     .verticalScroll(scrollState)
                     .padding(innerPadding)
                     .wrapContentWidth(Alignment.CenterHorizontally)
-                    .widthIn(max = 1000.dp)
+                    .widthIn(max = HomeMaxWidth)
                     .padding(bottom = LocalBottomBarPadding.current)
-                    .padding(top = 16.dp, start = 20.dp, end = 20.dp),
+                    .padding(horizontal = HomeHorizontalPadding)
+                    .padding(top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (viewModel.isCoreDataLoaded || hasLoadedCore) {

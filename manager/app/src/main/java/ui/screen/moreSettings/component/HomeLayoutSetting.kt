@@ -30,16 +30,8 @@ import com.zying.zysu.ui.screen.home.HomeLayoutStyle
 internal fun HomeLayoutSetting() {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
-    var selected by remember(preferences) { mutableStateOf(HomeLayoutStyle.fromValue(preferences.getString("home_layout", null))) }
+    val selected = rememberHomeLayout(preferences)
     var showPicker by rememberSaveable { mutableStateOf(false) }
-    DisposableEffect(preferences) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "home_layout" || key == null) selected = HomeLayoutStyle.fromValue(preferences.getString("home_layout", null))
-        }
-        preferences.registerOnSharedPreferenceChangeListener(listener)
-        selected = HomeLayoutStyle.fromValue(preferences.getString("home_layout", null))
-        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
     SettingItem(
         icon = Icons.Default.Dashboard,
         title = stringResource(R.string.appearance_home_layout),
@@ -56,7 +48,6 @@ internal fun HomeLayoutSetting() {
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(bottom = 16.dp))
                     HomeLayoutChoices(selected) {
-                        selected = it
                         preferences.edit { putString("home_layout", it.id) }
                         showPicker = false
                     }
@@ -67,6 +58,20 @@ internal fun HomeLayoutSetting() {
             },
         )
     }
+}
+
+@Composable
+internal fun rememberHomeLayout(preferences: SharedPreferences): HomeLayoutStyle {
+    var layout by remember(preferences) { mutableStateOf(HomeLayoutStyle.fromValue(preferences.getString("home_layout", null))) }
+    DisposableEffect(preferences) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "home_layout" || key == null) layout = HomeLayoutStyle.fromValue(preferences.getString("home_layout", null))
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        layout = HomeLayoutStyle.fromValue(preferences.getString("home_layout", null))
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return layout
 }
 
 internal fun homeLayoutTitle(style: HomeLayoutStyle): Int = when (style) {

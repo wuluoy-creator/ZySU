@@ -1,5 +1,6 @@
 package ui.screen.moreSettings.component
 
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -12,18 +13,31 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.BuildConfig
 import com.zying.zysu.R
+import com.zying.zysu.integrity.KsudIntegrityStatus
+import com.zying.zysu.ui.component.HomeCardArtworkEditor
+import com.zying.zysu.ui.component.KsudStatusCard
+import com.zying.zysu.ui.component.LocalHomeCardArtworkEditor
 import com.zying.zysu.ui.component.LocalHomeCardArtworkPreview
 import com.zying.zysu.ui.screen.home.*
+import com.zying.zysu.ui.sumh.SUMHStatusSummaryCard
+import com.zying.zysu.ui.sumh.util.SUMHUiAdapter
 import com.zying.zysu.ui.theme.ArtworkImportResult
 import com.zying.zysu.ui.theme.HomeCardArtworkStore
+import com.zying.zysu.ui.theme.HomeCardArtworkTransform
 import com.zying.zysu.ui.theme.rememberHomeCardArtwork
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -55,23 +69,30 @@ internal fun HomeCardArtworkSetting() {
         subtitle = stringResource(R.string.home_card_artwork_summary), onClick = { expanded = true },
     )
     if (expanded) {
-        var scale by remember(artwork.scale) { mutableFloatStateOf(artwork.scale) }
+        val preferences = remember(context) { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+        val layout = rememberHomeLayout(preferences)
+        val showVersion = !preferences.getBoolean("is_hide_version", false)
+        val homeWidth = homePreviewWidth()
+        var transform by remember(artwork.file, artwork.transform) { mutableStateOf(artwork.transform) }
         var overlayOpacity by remember(artwork.overlayOpacity) { mutableFloatStateOf(artwork.overlayOpacity) }
-        val scaleTitle = stringResource(R.string.home_card_artwork_scale)
         val overlayTitle = stringResource(R.string.home_card_artwork_overlay)
+        val editor = if (artwork.file != null && !busy) HomeCardArtworkEditor(
+            onChange = { transform = it },
+            onCommit = { HomeCardArtworkStore.setTransform(context, it) },
+        ) else null
         AlertDialog(
             onDismissRequest = { if (!busy) expanded = false },
             title = { Text(stringResource(R.string.home_card_artwork_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CompositionLocalProvider(LocalHomeCardArtworkPreview provides artwork.copy(scale = scale, overlayOpacity = overlayOpacity)) {
-                        HomeMainStatusCard(
-                            style = HomeLayoutStyle.Circle,
-                            status = HomeStatusPresentation(
-                                title = stringResource(R.string.home_working), installed = true,
-                                version = HomeFact("preview", stringResource(R.string.home_layout_kernel_module), homeReleaseLabel(BuildConfig.VERSION_NAME)),
-                            ),
-                        )
+                    if (artwork.file != null) {
+                        Text(stringResource(R.string.home_card_artwork_gestures), style = MaterialTheme.typography.bodySmall)
+                    }
+                    CompositionLocalProvider(
+                        LocalHomeCardArtworkPreview provides artwork.withTransform(transform).copy(overlayOpacity = overlayOpacity),
+                        LocalHomeCardArtworkEditor provides editor,
+                    ) {
+                        HomeCardArtworkPreview(layout, homeWidth, showVersion)
                     }
                     Text(stringResource(R.string.home_card_artwork_help), style = MaterialTheme.typography.bodySmall)
                     if (artwork.file != null) {
@@ -80,17 +101,12 @@ internal fun HomeCardArtworkSetting() {
                                 FilterChip(selected = artwork.crop == crop, enabled = !busy,
                                     onClick = { HomeCardArtworkStore.setCrop(context, crop) }, label = { Text(stringResource(label)) })
                             }
-                        }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(scaleTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                            Text(stringResource(R.string.appearance_percentage, (scale * 100).roundToInt()), style = MaterialTheme.typography.labelLarge)
-                        }
-                        Slider(value = scale, onValueChange = { scale = it }, enabled = !busy,
-                            valueRange = HomeCardArtworkStore.MIN_SCALE..HomeCardArtworkStore.MAX_SCALE,
-                            onValueChangeFinished = { HomeCardArtworkStore.setScale(context, scale) },
-                            modifier = Modifier.testTag("home-artwork-scale").semantics { contentDescription = scaleTitle })
-                        TextButton(enabled = !busy, onClick = { scale = 1f; HomeCardArtworkStore.setScale(context, 1f) }) {
-                            Text(stringResource(R.string.home_card_artwork_reset))
+                            TextButton(enabled = !busy, onClick = {
+                                transform = HomeCardArtworkTransform()
+                                HomeCardArtworkStore.setTransform(context, transform)
+                            }) {
+                                Text(stringResource(R.string.home_card_artwork_reset))
+                            }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(overlayTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
@@ -123,5 +139,63 @@ internal fun HomeCardArtworkSetting() {
             },
             confirmButton = { TextButton(enabled = !busy, onClick = { expanded = false }) { Text(stringResource(R.string.home_card_artwork_close)) } },
         )
+    }
+}
+
+@Composable
+private fun homePreviewWidth(): Int {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val windowWidth = LocalWindowInfo.current.containerSize.width
+    val insets = WindowInsets.safeDrawing
+    val safeWidth = windowWidth - insets.getLeft(density, direction) - insets.getRight(density, direction)
+    return with(density) { minOf(safeWidth, HomeMaxWidth.roundToPx()) - 2 * HomeHorizontalPadding.roundToPx() }
+}
+
+@Composable
+private fun HomeCardArtworkPreview(style: HomeLayoutStyle, homeWidth: Int, showVersion: Boolean) {
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            val version = if (showVersion) {
+                HomeFact("preview", stringResource(R.string.home_layout_kernel_module), homeReleaseLabel(BuildConfig.VERSION_NAME))
+            } else null
+            HomeLayoutContent(
+                style = style,
+                state = HomeLayoutState(
+                    status = HomeStatusPresentation(
+                        title = stringResource(R.string.home_working), installed = true, version = version,
+                    ),
+                ),
+                daemon = { modifier ->
+                    KsudStatusCard(
+                        bundledVersion = BuildConfig.KSUD_BUNDLED_VERSION,
+                        installedVersion = BuildConfig.KSUD_BUNDLED_VERSION,
+                        integrity = KsudIntegrityStatus.MATCH,
+                        loading = false, syncing = false, syncResult = null, syncUnavailableReason = null,
+                        onSync = {}, modifier = modifier,
+                    )
+                },
+                kernel = { modifier ->
+                    SUMHStatusSummaryCard(
+                        status = SUMHUiAdapter.SUMHStatus.AVAILABLE, version = "1", systemInfo = null,
+                        onRefresh = {}, modifier = modifier,
+                    )
+                },
+            )
+        },
+    ) { measurables, constraints ->
+        // Use the same breakpoints and image proportions as Home before fitting the dialog.
+        val previewWidth = constraints.maxWidth
+        val layoutWidth = maxOf(homeWidth, previewWidth)
+        val placeable = measurables.single().measure(Constraints.fixedWidth(layoutWidth))
+        val scale = previewWidth.toFloat() / layoutWidth
+        layout(previewWidth, (placeable.height * scale).roundToInt()) {
+            placeable.placeWithLayer(0, 0) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0f)
+            }
+        }
     }
 }

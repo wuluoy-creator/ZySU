@@ -54,12 +54,14 @@ class HomeCardArtworkStoreTest {
         val source = image("old.png")
         HomeCardArtworkStore.import(context, Uri.fromFile(source))
         val old = assertNotNull(HomeCardArtworkStore.read(context).file)
+        HomeCardArtworkStore.setTransform(context, HomeCardArtworkTransform(3f, 0.25f, -0.3f))
         HomeCardArtworkStore.setOverlayOpacity(context, 0.35f)
         val replacement = image("new.png", false)
         assertEquals(ArtworkImportResult.Success, HomeCardArtworkStore.import(context, Uri.fromFile(replacement)))
         val current = assertNotNull(HomeCardArtworkStore.read(context).file)
         assertNotEquals(old, current)
         assertFalse(old.exists())
+        assertEquals(HomeCardArtworkTransform(), HomeCardArtworkStore.read(context).transform)
         assertEquals(0.35f, HomeCardArtworkStore.read(context).overlayOpacity)
         assertTrue(HomeCardArtworkStore.clear(context))
         assertFalse(current.exists())
@@ -71,7 +73,7 @@ class HomeCardArtworkStoreTest {
 
     @Test fun malformedAndOversizedImportsPreservePreviousImageAndTransform() = runBlocking {
         HomeCardArtworkStore.import(context, Uri.fromFile(image("valid.png")))
-        HomeCardArtworkStore.setScale(context, 1.75f)
+        HomeCardArtworkStore.setTransform(context, HomeCardArtworkTransform(1.75f, -0.1f, 0.4f))
         HomeCardArtworkStore.setCrop(context, true)
         HomeCardArtworkStore.setOverlayOpacity(context, 0f)
         val previous = HomeCardArtworkStore.read(context)
@@ -86,18 +88,29 @@ class HomeCardArtworkStoreTest {
     }
 
     @Test fun scaleModeAndMissingFileFallbackSurviveNewReads() {
-        HomeCardArtworkStore.setScale(context, 2.25f)
+        HomeCardArtworkStore.preferences(context).edit().putFloat("scale", 2.25f).apply()
         HomeCardArtworkStore.setCrop(context, true)
-        assertEquals(2.25f, HomeCardArtworkStore.read(context).scale)
+        assertEquals(HomeCardArtworkTransform(2.25f), HomeCardArtworkStore.read(context).transform)
         assertTrue(HomeCardArtworkStore.read(context).crop)
-        HomeCardArtworkStore.setScale(context, Float.NaN)
-        assertEquals(1f, HomeCardArtworkStore.read(context).scale)
-        HomeCardArtworkStore.setScale(context, 900f)
-        assertEquals(3f, HomeCardArtworkStore.read(context).scale)
         HomeCardArtworkStore.preferences(context).edit().putString("filename", "../outside.png").commit()
         assertNull(HomeCardArtworkStore.read(context).file)
         HomeCardArtworkStore.preferences(context).edit().putString("filename", "artwork-deadbeef.img").commit()
         assertNull(HomeCardArtworkStore.read(context).file)
+    }
+
+    @Test fun transformRetainsValidValuesAndSanitizesOffsetsAndZoom() {
+        val transform = HomeCardArtworkTransform(0.25f, 0.125f, -0.375f)
+        HomeCardArtworkStore.setTransform(context, transform)
+        assertEquals(transform, HomeCardArtworkStore.read(context).transform)
+
+        HomeCardArtworkStore.setTransform(context, HomeCardArtworkTransform(12f, -1f, 1f))
+        assertEquals(HomeCardArtworkTransform(8f, -0.5f, 0.5f), HomeCardArtworkStore.read(context).transform)
+        HomeCardArtworkStore.setTransform(context, HomeCardArtworkTransform(-2f, Float.NaN, Float.NEGATIVE_INFINITY))
+        assertEquals(HomeCardArtworkTransform(0.25f), HomeCardArtworkStore.read(context).transform)
+
+        HomeCardArtworkStore.preferences(context).edit()
+            .putFloat("scale", Float.POSITIVE_INFINITY).putFloat("offset_x", 0.75f).putFloat("offset_y", Float.NaN).apply()
+        assertEquals(HomeCardArtworkTransform(1f, 0.5f), HomeCardArtworkStore.read(context).transform)
     }
 
     @Test fun overlayOpacityRetainsExactEndpointsAndValidatesPersistedValues() {
@@ -117,7 +130,7 @@ class HomeCardArtworkStoreTest {
 
     @Test fun failedCommitRestoresSelectionForReplacementAndRemoval() = runBlocking {
         HomeCardArtworkStore.import(context, Uri.fromFile(image("working.png")))
-        HomeCardArtworkStore.setScale(context, 1.8f)
+        HomeCardArtworkStore.setTransform(context, HomeCardArtworkTransform(1.8f, -0.3f, 0.2f))
         HomeCardArtworkStore.setCrop(context, true)
         HomeCardArtworkStore.setOverlayOpacity(context, 0.45f)
         val previous = HomeCardArtworkStore.read(context)
