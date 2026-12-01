@@ -212,8 +212,10 @@ int main(void) {
     CHECK(alloc_calls == 1 && free_calls == 1 && clean());
     CHECK(!strcmp(input, "u:r:t:s0:c1"));
 
-    /* Unknown backup symbols fail before MLS; no SID may be published. */
-    static const char *const missing_events[] = {"uUrRtT", "uUrRtT", "uUrRt"};
+    /* Unknown backup symbols fail before MLS; no SID may be published.
+     * The native parser stops at the first unknown field, so ours must too:
+     * only the lookups up to the failing one may be observable. */
+    static const char *const missing_events[] = {"u", "uUr", "uUrRt"};
     for (int component = 0; component < 3; component++) {
         reset(); missing[0][component] = 1;
         sid = live_sid = 999; live_rc = 999;

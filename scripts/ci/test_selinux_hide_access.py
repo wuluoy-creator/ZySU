@@ -36,6 +36,13 @@ typedef unsigned int gfp_t;
 struct file { int unused; };
 struct selinux_policy { int unused; };
 struct av_decision { u32 allowed, auditallow, auditdeny, seqno, flags; };
+struct selinux_kernel_status { u32 version, sequence, enforcing, policyload, deny_unknown; };
+struct page { struct selinux_kernel_status status; };
+static struct page status_page = {{0, 0, 1, 7, 0}};
+static struct page *fake_status;
+#define smp_load_acquire(p) (*(p))
+#define READ_ONCE(v) (v)
+static void *page_address(struct page *page) { return &page->status; }
 static struct file request_file;
 static struct selinux_policy backup, *backup_sepolicy = &backup;
 static int fake_state;
@@ -46,6 +53,7 @@ static char original_request[SIMPLE_TRANSACTION_LIMIT + 2];
 static size_t request_size;
 static int errors, orig_calls, perm_calls, scan_calls, parse_calls, compute_calls, format_calls;
 static int perm_error, scan_result, context_errors[2];
+static u32 expected_seqno;
 static const char *expected_contexts[2], *expected_class_text;
 static u16 expected_class;
 
@@ -114,7 +122,7 @@ static int scnprintf(char *buf, size_t size, const char *format,
 {
     if (buf != request || size != SIMPLE_TRANSACTION_LIMIT || compute_calls != 1 ||
         strcmp(format, "%x %x %x %x %u %x") || allowed != 1 || decided != 0xffffffff ||
-        auditallow != 2 || auditdeny != 3 || seqno != 1 || flags != 4)
+        auditallow != 2 || auditdeny != 3 || seqno != expected_seqno || flags != 4)
         errors++;
     format_calls++;
     memcpy(buf, "response", 9);
@@ -130,6 +138,10 @@ static void reset(const char *text, size_t size) {
     scan_result = 1; expected_class = 7;
     expected_contexts[0] = "u:r:s:s0"; expected_contexts[1] = "u:r:t:s0";
     expected_class_text = "7";
+    /* The access seqno mirrors the fake status page's policyload. */
+    fake_status = &status_page;
+    status_page.status.policyload = 7;
+    expected_seqno = 7;
     uid.val = 10000;
 }
 static bool intact(void) {
@@ -164,6 +176,12 @@ int main(void) {
     CHECK(my_write_access(&request_file, request, request_size) == 8);
     CHECK(parse_calls == 2 && compute_calls == 1 && format_calls == 1);
     CHECK(!strcmp(request, "response") && guarded() && !errors);
+
+    /* Without a published fake page the seqno falls back to 1. */
+    reset(valid, sizeof(valid) - 1);
+    fake_status = NULL; expected_seqno = 1;
+    CHECK(my_write_access(&request_file, request, request_size) == 8);
+    CHECK(parse_calls == 2 && format_calls == 1 && !errors && guarded());
 
     /* All six kernel whitespace characters separate tokens; repeated space
      * before the numeric field must still reach sscanf unchanged. */

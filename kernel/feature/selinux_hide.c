@@ -6,12 +6,18 @@
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
 #include "selinux/sepolicy.h"
+#include "selinux/selinux.h"
+#include <linux/audit.h>
+#include <linux/capability.h>
 #include <linux/cred.h>
 #include <linux/ctype.h>
 #include <linux/cpu.h>
+#include <linux/dcache.h>
+#include <linux/err.h>
 #include <linux/fs.h>
 #include <linux/init.h>
 #include <linux/jump_label.h>
+#include <linux/lsm_audit.h>
 #include <linux/memory.h>
 #include <linux/mm.h>
 #include <linux/moduleparam.h>
@@ -20,8 +26,11 @@
 #include <linux/ptrace.h>
 #include <linux/rcupdate.h>
 #include <linux/sched/signal.h>
+#include <linux/security.h>
 #include <linux/string.h>
 #include <linux/uaccess.h>
+#include <linux/user_namespace.h>
+#include <linux/xattr.h>
 #include <asm-generic/errno-base.h>
 #include <net/genetlink.h>
 // security/selinux/include/security.h
@@ -63,6 +72,13 @@ typedef ssize_t (*write_op_fn)(struct file *, char *, size_t);
 
 static write_op_fn *selinux_write_op;
 
+/*
+ * Fake status page, published by initialize_fake_status() further below.
+ * my_write_access() mirrors its policyload so the access seqno and the
+ * status mmap cannot be cross-checked to reveal extra policy loads.
+ */
+static struct page *fake_status;
+
 static int security_context_to_sid_live(const char *scontext, u32 scontext_len,
 					u32 *sid);
 static int security_context_to_sid_with_policy(struct selinux_policy *policy,
@@ -93,14 +109,36 @@ static struct selinux_state fake_state;
 static write_op_fn *context_write, *access_write;
 static write_op_fn orig_context_write, orig_access_write;
 
+/* Resolved via kallsyms: android17 GKI (6.18.32+) no longer exports these.
+ * A NULL pointer disables the dependent hide path and defers to the native
+ * hook instead of failing the whole feature. */
+static int (*cap_capable_fn)(const struct cred *cred,
+			     struct user_namespace *targ_ns, int cap,
+			     unsigned int opts) = NULL;
+static void (*audit_log_n_untrustedstring_fn)(struct audit_buffer *ab,
+					      const char *string,
+					      size_t len) = NULL;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
+static int (*security_validate_transition_fn)(u32 oldsid, u32 newsid,
+					      u32 tasksid, u16 tclass) = NULL;
+#else
+static int (*security_validate_transition_fn)(struct selinux_state *state,
+					      u32 oldsid, u32 newsid,
+					      u32 tasksid, u16 tclass) = NULL;
+#endif
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
 #define ksu_avc_has_perm(...) avc_has_perm(__VA_ARGS__)
 #define ksu_security_bounded_transition(...)                                   \
 	security_bounded_transition(__VA_ARGS__)
+#define ksu_security_validate_transition(...)                                  \
+	security_validate_transition_fn(__VA_ARGS__)
 #else
 #define ksu_avc_has_perm(...) avc_has_perm(&selinux_state, __VA_ARGS__)
 #define ksu_security_bounded_transition(...)                                   \
 	security_bounded_transition(&selinux_state, __VA_ARGS__)
+#define ksu_security_validate_transition(...)                                  \
+	security_validate_transition_fn(&selinux_state, __VA_ARGS__)
 #endif
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
@@ -216,9 +254,18 @@ static ssize_t my_write_access(struct file *file, char *buf, size_t size)
 	security_compute_av_user(&fake_state, ssid, tsid, tclass, &avd);
 #endif // #if LINUX_VERSION_CODE >= KERNEL_VERSIO...
 
-	// Stock reads 1; a loader load_policy may have bumped the backup before
-	// we load.
-	avd.seqno = 1;
+	/*
+	 * Stock reports the live policy generation both here and in the status
+	 * page (policyload). Mirror the fake status page so both interfaces
+	 * agree; fall back to 1 when the page is not available yet.
+	 */
+	{
+		struct page *page = smp_load_acquire(&fake_status);
+		const struct selinux_kernel_status *status =
+		    page ? page_address(page) : NULL;
+
+		avd.seqno = status ? READ_ONCE(status->policyload) : 1;
+	}
 	length = scnprintf(buf, SIMPLE_TRANSACTION_LIMIT, "%x %x %x %x %u %x",
 			   avd.allowed, 0xffffffff, avd.auditallow,
 			   avd.auditdeny, avd.seqno, avd.flags);
@@ -331,10 +378,166 @@ call_orig:
 								   size);
 }
 
+/*
+ * App zygote can relabel its own netlink sockets through the
+ * selinux_check_access() grant, so fsetxattr(security.selinux) must also
+ * validate the requested context against the backup policy: accepting a
+ * KSU-added type would reveal its existence through the return value.
+ * Mirrors selinux_inode_setxattr() with the hide applied after the native
+ * relabelfrom check.
+ */
+static int (*inode_doinit_with_dentry_fn)(struct inode *inode,
+					  struct dentry *dentry);
+static struct ksu_lsm_hook selinux_inode_setxattr_hook;
+typedef typeof(((union security_list_options *)0)
+		   ->inode_setxattr) inode_setxattr_fn;
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+static int __nocfi my_inode_setxattr(struct mnt_idmap *idmap,
+				     struct dentry *dentry, const char *name,
+				     const void *value, size_t size, int flags)
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
+static int __nocfi my_inode_setxattr(struct user_namespace *mnt_userns,
+				     struct dentry *dentry, const char *name,
+				     const void *value, size_t size, int flags)
+#else
+static int __nocfi my_inode_setxattr(struct dentry *dentry, const char *name,
+				     const void *value, size_t size, int flags)
+#endif
+{
+	struct inode *inode = d_backing_inode(dentry);
+	struct inode_security_struct *isec;
+	struct superblock_security_struct *sbsec;
+	struct common_audit_data ad;
+	u32 sid = current_sid(), newsid, backup_sid;
+	int rc, backup_rc;
+
+	if (likely(current_uid().val < 10000) ||
+	    strcmp(name, XATTR_NAME_SELINUX))
+		goto call_orig;
+
+	/* Keep native force parsing for callers with CAP_MAC_ADMIN. */
+	if (!cap_capable_fn || !cap_capable_fn(current_cred(), &init_user_ns,
+					       CAP_MAC_ADMIN, CAP_OPT_NOAUDIT))
+		goto call_orig;
+
+	sbsec = ksu_selinux_superblock(inode->i_sb);
+	if (!(sbsec->flags & SBLABEL_MNT))
+		return -EOPNOTSUPP;
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+	if (!inode_owner_or_capable(idmap, inode))
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
+	if (!inode_owner_or_capable(mnt_userns, inode))
+#else
+	if (!inode_owner_or_capable(inode))
+#endif
+		return -EPERM;
+
+	isec = ksu_selinux_inode(inode);
+	if (IS_ERR_OR_NULL(isec))
+		return isec ? PTR_ERR(isec) : -EINVAL;
+	/* Match backing_inode_security: keep old label if reload fails. */
+	if (READ_ONCE(isec->initialized) != LABEL_INITIALIZED)
+		inode_doinit_with_dentry_fn(inode, dentry);
+
+	ad.type = LSM_AUDIT_DATA_DENTRY;
+	ad.u.dentry = dentry;
+	rc = ksu_avc_has_perm(sid, isec->sid, isec->sclass, FILE__RELABELFROM,
+			      &ad);
+	if (rc)
+		return rc;
+
+	/* Keep context parsing after the native relabelfrom check. */
+	rc = security_context_to_sid_live(value, size, &newsid);
+	if (rc == -EAGAIN) {
+		backup_rc = security_context_to_sid_with_policy(
+		    backup_sepolicy, value, size, &backup_sid, SECSID_NULL,
+		    GFP_KERNEL, &newsid, &rc);
+		rc = backup_rc ?: rc;
+	}
+
+	if (rc == -EINVAL) {
+		struct audit_buffer *ab;
+		size_t audit_size = value ? size : 0;
+
+		if (!audit_log_n_untrustedstring_fn)
+			goto call_orig;
+
+		/* Strip only the final NUL so embedded NUL bytes remain in
+		 * the audit log. */
+		if (audit_size && ((const char *)value)[audit_size - 1] == '\0')
+			audit_size--;
+		ab = audit_log_start(audit_context(), GFP_ATOMIC,
+				     AUDIT_SELINUX_ERR);
+		if (ab) {
+			audit_log_format(ab, "op=setxattr invalid_context=");
+			audit_log_n_untrustedstring_fn(ab, value, audit_size);
+			audit_log_end(ab);
+		}
+	}
+	if (rc)
+		return rc;
+
+	rc = ksu_avc_has_perm(sid, newsid, isec->sclass, FILE__RELABELTO, &ad);
+	if (rc)
+		return rc;
+	if (!security_validate_transition_fn)
+		goto call_orig;
+	rc = ksu_security_validate_transition(isec->sid, newsid, sid,
+					      isec->sclass);
+	if (rc)
+		return rc;
+	return ksu_avc_has_perm(newsid, sbsec->sid, SECCLASS_FILESYSTEM,
+				FILESYSTEM__ASSOCIATE, &ad);
+
+call_orig:
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+	return ((inode_setxattr_fn)selinux_inode_setxattr_hook.original)(
+	    idmap, dentry, name, value, size, flags);
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
+	return ((inode_setxattr_fn)selinux_inode_setxattr_hook.original)(
+	    mnt_userns, dentry, name, value, size, flags);
+#else
+	return ((inode_setxattr_fn)selinux_inode_setxattr_hook.original)(
+	    dentry, name, value, size, flags);
+#endif
+}
+
+static struct ksu_lsm_hook selinux_inode_setxattr_hook = KSU_LSM_HOOK_INIT(
+    inode_setxattr, "selinux_inode_setxattr", my_inode_setxattr, 0);
+
+static int selinux_hide_init_setxattr(void)
+{
+	int ret;
+
+	ret = ksu_selinux_superblock_init();
+	if (ret)
+		return ret;
+
+	inode_doinit_with_dentry_fn =
+	    ksu_resolve_symbol_for_functable_hook("inode_doinit_with_dentry");
+	/* Resolve the original before anything is patched so a missing hook
+	 * cannot leave a half-installed state behind. ksu_lsm_hook() reuses
+	 * the stored value. */
+	selinux_inode_setxattr_hook.original =
+	    ksu_resolve_symbol_for_functable_hook("selinux_inode_setxattr");
+	if (!inode_doinit_with_dentry_fn ||
+	    !selinux_inode_setxattr_hook.original)
+		return -ENOENT;
+	return 0;
+}
+
 static DEFINE_MUTEX(selinux_hide_mutex);
 static bool ksu_selinux_hide_enabled __read_mostly = false;
 static bool ksu_selinux_hide_running __read_mostly = false;
 static int ksu_selinux_hide_last_error;
+/*
+ * Once callbacks can observe the backup policy it must not be dropped, even
+ * after the feature is disabled again: unhooking does not flush in-flight
+ * hook executions on other CPUs.
+ */
+static bool ksu_selinux_hide_keep_backup __read_mostly = false;
 
 static DEFINE_STATIC_KEY_FALSE(fake_status_initialize_key);
 static struct page *fake_status;
@@ -439,6 +642,11 @@ static int ksu_selinux_hide_enable()
 		       "reboot to retry!\n");
 		return -EAGAIN;
 	}
+	ret = selinux_hide_init_setxattr();
+	if (ret) {
+		pr_err("selinux_hide: init: setxattr helpers err: %d\n", ret);
+		return ret;
+	}
 	selinux_write_op = (write_op_fn *)find_kernel_symbol_exact("write_op");
 	if (!selinux_write_op) {
 		pr_err("selinux_hide: no write_op found!\n");
@@ -462,11 +670,30 @@ static int ksu_selinux_hide_enable()
 	fake_state.policy = backup_sepolicy;
 #endif // #if LINUX_VERSION_CODE >= KERNEL_VERSIO...
 
+	cap_capable_fn = (void *)find_kernel_symbol_exact("cap_capable");
+	if (!cap_capable_fn) {
+		pr_warn("cap_capable not found, setxattr hide degraded!\n");
+	}
+	audit_log_n_untrustedstring_fn =
+	    (void *)find_kernel_symbol_exact("audit_log_n_untrustedstring");
+	if (!audit_log_n_untrustedstring_fn) {
+		pr_warn("audit_log_n_untrustedstring not found, setxattr "
+			"hide degraded!\n");
+	}
+	security_validate_transition_fn =
+	    (void *)find_kernel_symbol_exact("security_validate_transition");
+	if (!security_validate_transition_fn) {
+		pr_warn("security_validate_transition not found, setxattr "
+			"hide degraded!\n");
+	}
+
 	context_write = &selinux_write_op[SEL_CONTEXT];
 	pr_info("selinux_hide: context_write: 0x%lx [%pSb]\n",
 		(unsigned long)*context_write, *context_write);
 	write_op_fn my = my_write_context;
 	orig_context_write = *context_write;
+	/* Retain the backup once callbacks can observe it. */
+	ksu_selinux_hide_keep_backup = true;
 	ret = ksu_patch_text(context_write, &my, sizeof(my),
 			     KSU_PATCH_TEXT_FLUSH_DCACHE);
 	if (ret) {
@@ -495,6 +722,14 @@ static int ksu_selinux_hide_enable()
 		goto unhook;
 	}
 
+	ret = ksu_lsm_hook(&selinux_inode_setxattr_hook);
+	if (ret) {
+		pr_err("selinux_hide: init: selinux_inode_setxattr_hook err: "
+		       "%d\n",
+		       ret);
+		goto unhook;
+	}
+
 	return 0;
 
 unhook:
@@ -505,6 +740,7 @@ unhook:
 static void ksu_selinux_hide_unhook()
 {
 	int ret;
+	ksu_lsm_unhook(&selinux_inode_setxattr_hook);
 	if (orig_context_write) {
 		ret = ksu_patch_text(context_write, &orig_context_write,
 				     sizeof(orig_context_write),
@@ -715,7 +951,7 @@ void ksu_selinux_hide_exit(void)
 void ksu_selinux_hide_drop_backup_if_unused(void)
 {
 	mutex_lock(&selinux_hide_mutex);
-	if (!ksu_selinux_hide_running && backup_sepolicy) {
+	if (!ksu_selinux_hide_keep_backup && backup_sepolicy) {
 		pr_info("selinux_hide is not enabled - drop backup_sepolicy\n");
 		sidtab_destroy(backup_sepolicy->sidtab);
 		kfree(backup_sepolicy->sidtab);
@@ -740,7 +976,7 @@ string_to_context_struct(struct policydb *pol, struct policydb *live_pol,
 	struct type_datum *typdatum, *live_typdatum;
 	struct user_datum *usrdatum, *live_usrdatum;
 	char *scontextp, *p, oldc;
-	bool backup_valid = true, live_valid = true;
+	bool live_valid = true;
 	int rc = -EINVAL, type_is_original;
 
 	context_init(ctx);
@@ -756,11 +992,12 @@ string_to_context_struct(struct policydb *pol, struct policydb *live_pol,
 		goto out;
 	*p++ = 0;
 	usrdatum = symtab_search(&pol->p_users, scontextp);
+	/* Match the native early return for an unknown user: scanning the
+	 * remaining fields would add time based on their length. */
+	if (!usrdatum)
+		goto out;
+	ctx->user = usrdatum->value;
 	live_usrdatum = symtab_search(&live_pol->p_users, scontextp);
-	if (usrdatum)
-		ctx->user = usrdatum->value;
-	else
-		backup_valid = false;
 	if (live_usrdatum)
 		live_ctx->user = live_usrdatum->value;
 	else
@@ -774,11 +1011,11 @@ string_to_context_struct(struct policydb *pol, struct policydb *live_pol,
 		goto out;
 	*p++ = 0;
 	role = symtab_search(&pol->p_roles, scontextp);
+	/* Same early return for an unknown role as the native parser. */
+	if (!role)
+		goto out;
+	ctx->role = role->value;
 	live_role = symtab_search(&live_pol->p_roles, scontextp);
-	if (role)
-		ctx->role = role->value;
-	else
-		backup_valid = false;
 	if (live_role)
 		live_ctx->role = live_role->value;
 	else
@@ -791,27 +1028,22 @@ string_to_context_struct(struct policydb *pol, struct policydb *live_pol,
 	oldc = *p;
 	*p++ = 0;
 	typdatum = symtab_search(&pol->p_types, scontextp);
-	if (!typdatum || typdatum->attribute) {
-		backup_valid = false;
-	} else {
-		ctx->type = typdatum->value;
-		type_is_original = ksu_type_is_original(
-		    live_pol, policy_generation, typdatum->value);
-		if (type_is_original < 0) {
-			live_typdatum =
-			    symtab_search(&live_pol->p_types, scontextp);
-			if (live_typdatum && !live_typdatum->attribute)
-				live_ctx->type = live_typdatum->value;
-			else
-				live_valid = false;
-		} else if (type_is_original) {
-			live_ctx->type = typdatum->value;
-		} else {
-			live_valid = false;
-		}
-	}
-	if (!backup_valid)
+	if (!typdatum || typdatum->attribute)
 		goto out;
+	ctx->type = typdatum->value;
+	type_is_original =
+	    ksu_type_is_original(live_pol, policy_generation, typdatum->value);
+	if (type_is_original < 0) {
+		live_typdatum = symtab_search(&live_pol->p_types, scontextp);
+		if (live_typdatum && !live_typdatum->attribute)
+			live_ctx->type = live_typdatum->value;
+		else
+			live_valid = false;
+	} else if (type_is_original) {
+		live_ctx->type = typdatum->value;
+	} else {
+		live_valid = false;
+	}
 
 	rc = mls_context_to_sid(pol, oldc, p, ctx, sidtabp, def_sid);
 	if (live_valid) {

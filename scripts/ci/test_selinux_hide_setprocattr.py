@@ -18,12 +18,14 @@ from test_sumh_vfs_helpers import COMMON, ROOT, function, run_test
 def setprocattr_source(minor):
     version = f"#define LINUX_VERSION_CODE KERNEL_VERSION(6, {minor}, 0)\n"
     version += "#define KERNEL_VERSION(a, b, c) (((a) << 16) | ((b) << 8) | (c))\n"
+    # The compat slice below declares kallsyms-resolved function pointers
+    # before the preamble, so the scalar types it uses must come first.
+    basetypes = ("typedef unsigned int u32;\ntypedef unsigned short u16;\n"
+                 "typedef int gfp_t;\nstruct selinux_state { int unused; };\n")
     source = (ROOT / "kernel/feature/selinux_hide.c").read_text(encoding="utf-8")
     start = source.index("#if LINUX_VERSION_CODE", source.index("static write_op_fn orig_context_write"))
     compat = source[start:source.index("static ssize_t my_write_context", start)]
     preamble = r"""
-typedef unsigned int u32;
-typedef int gfp_t;
 #define __nocfi
 #define likely(x) (x)
 #define SECSID_NULL 0
@@ -50,7 +52,6 @@ static struct { u32 val; } uid;
 static u32 current_sid(void) { return task.cred->security.sid; }
 struct selinux_policy { int unused; };
 static struct selinux_policy backup, *backup_sepolicy = &backup;
-struct selinux_state { int unused; };
 static struct selinux_state selinux_state;
 static int set_error, dyn_error, ptrace_error, bounds_error;
 static int parse_error, live_error, prepare_fails, single_threaded;
@@ -236,7 +237,7 @@ int main(void) {
     return 0;
 }
 """
-    return COMMON + version + compat + preamble + handlers + body
+    return COMMON + version + basetypes + compat + preamble + handlers + body
 
 
 if __name__ == "__main__":
