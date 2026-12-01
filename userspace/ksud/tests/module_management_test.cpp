@@ -462,8 +462,8 @@ void test_config_list_and_mutations() {
     assert(config_operations == (std::vector{"unlink " + temporary}));
     unlink_error = EACCES;
     assert(module_config_handle({"clear", "-t"}) == 1);
-    assert(config_error == "cannot clear configuration " + temporary + " " +
-                               std::to_string(EACCES));
+    assert(config_error ==
+           "cannot clear configuration " + temporary + " " + std::to_string(EACCES));
 }
 }  // namespace fixture
 

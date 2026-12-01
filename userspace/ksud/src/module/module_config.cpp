@@ -25,7 +25,7 @@ std::string get_config_dir(const std::string& module_id) {
 }
 
 template <typename Fn>
-void for_each_config_entry(std::string_view content, Fn&& visit) {
+void for_each_config_entry(std::string_view content, const Fn& visit) {
     for_each_line(content, [&visit](std::string_view line) {
         const size_t eq = line.find('=');
         if (eq != std::string_view::npos) {
@@ -148,7 +148,7 @@ int module_config_handle(const std::vector<std::string>& args) {
     }
 
     const bool set_entry = cmd == "set" && args.size() > 2;
-    if (!set_entry && !(cmd == "delete" && args.size() > 1)) {
+    if (!set_entry && (cmd != "delete" || args.size() <= 1)) {
         terminal::errorf("Unknown config command: %s\n", cmd.c_str());
         return 1;
     }
