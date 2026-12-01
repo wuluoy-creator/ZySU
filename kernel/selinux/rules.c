@@ -191,8 +191,8 @@ void apply_kernelsu_rules(void)
 				if (!strncmp(node->key, "untrusted_app",
 					     strlen("untrusted_app")))
 					ksu_dontaudit(db, node->key,
-						      KERNEL_SU_DOMAIN,
-						      "dir", "getattr");
+						      KERNEL_SU_DOMAIN, "dir",
+						      "getattr");
 			}
 		}
 	}
