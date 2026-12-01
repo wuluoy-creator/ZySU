@@ -144,7 +144,7 @@ static pid_t sumh_proc_file_tgid(struct file *file)
 	parent = READ_ONCE(file->f_path.dentry->d_parent);
 	if (!parent)
 		return -1;
-	name = parent->d_name.name;
+	name = (const unsigned char *)parent->d_name.name;
 	len = parent->d_name.len;
 	if (len == 4 && !memcmp(name, "self", 4))
 		return task_tgid_vnr(current);

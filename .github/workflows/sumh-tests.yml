@@ -115,6 +115,7 @@ jobs:
           python3 scripts/ci/test_sumh_kernel_build.py --cc clang
           python3 scripts/ci/test_sumh_rules.py --cc clang
           python3 scripts/ci/test_sumh_maps.py --cc clang
+          python3 scripts/ci/test_sumh_maps_reconcile.py --cc clang
           python3 scripts/ci/test_sumh_kstat.py --cc clang
       - name: Userspace client, configuration, CLI and restoration
         run: python3 userspace/ksud/tests/run_sumh_host_tests.py --cxx g++
