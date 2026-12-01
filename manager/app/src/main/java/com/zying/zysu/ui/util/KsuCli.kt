@@ -885,12 +885,12 @@ fun downloadBoot(
 fun restartAdbd(): Boolean =
     withRootShell { ShellUtils.fastCmdResult(it, "setprop ctl.restart adbd") }
 
-fun reboot(reason: String = ""): Unit = withRootShell { shell ->
+fun reboot(reason: String = ""): Boolean = withRootShell { shell ->
     if (reason == "recovery") {
         // KEYCODE_POWER = 26, hide incorrect "Factory data reset" message
         ShellUtils.fastCmd(shell, "/system/bin/input keyevent 26")
     }
-    ShellUtils.fastCmd(shell, "/system/bin/svc power reboot $reason || /system/bin/reboot $reason")
+    ShellUtils.fastCmdResult(shell, "/system/bin/svc power reboot $reason || /system/bin/reboot $reason")
 }
 
 fun rootAvailable(): Boolean = withRootShell { it.isRoot }

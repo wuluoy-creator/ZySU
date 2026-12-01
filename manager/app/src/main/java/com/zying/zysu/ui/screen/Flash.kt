@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.outlined.Warning
@@ -27,10 +28,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.ComponentActivity
 import com.ramcosta.composedestinations.annotation.Destination
@@ -52,7 +56,9 @@ import com.zying.zysu.ui.theme.getCardBorder
 import com.zying.zysu.ui.util.*
 import com.zying.zysu.ui.util.module.ModuleUtils
 import com.zying.zysu.ui.viewmodel.ModuleViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
@@ -132,7 +138,9 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
     var text by rememberSaveable { mutableStateOf("") }
     var tempText: String
     val logContent = remember { StringBuilder() }
-    var showFloatAction by rememberSaveable { mutableStateOf(false) }
+    var rebootRequired by rememberSaveable { mutableStateOf(false) }
+    var rebootPending by remember { mutableStateOf(false) }
+    var moduleAdvancePending by remember { mutableStateOf(false) }
     var hasFlashCompleted by rememberSaveable { mutableStateOf(false) }
     var hasExecuted by rememberSaveable { mutableStateOf(false) }
     var hasUpdateExecuted by rememberSaveable { mutableStateOf(false) }
@@ -149,33 +157,12 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
     val checkLogString = stringResource(R.string.check_log)
     val logSavedString = stringResource(R.string.log_saved)
     val installingModuleString = stringResource(R.string.installing_module)
+    val operationFailed = stringResource(R.string.operation_failed)
+    val hasNextModule = flashIt is FlashIt.FlashModules && flashIt.currentIndex < flashIt.uris.lastIndex
+    val batchRebootRequired = flashIt is FlashIt.FlashModules && flashIt.rebootRequired
 
     // ????????
     val currentStatus = moduleInstallStatus.value
-
-    // ????
-    LaunchedEffect(flashIt) {
-        when (flashIt) {
-            is FlashIt.FlashModules -> {
-                if (flashIt.currentIndex == 0) {
-                    moduleInstallStatus.value = ModuleInstallStatus(
-                        totalModules = flashIt.uris.size,
-                        currentModule = 1
-                    )
-                    hasFlashCompleted = false
-                    hasExecuted = false
-                }
-            }
-            is FlashIt.FlashModuleUpdate -> {
-                hasUpdateCompleted = false
-                hasUpdateExecuted = false
-            }
-            else -> {
-                hasFlashCompleted = false
-                hasExecuted = false
-            }
-        }
-    }
 
     // ????????
     LaunchedEffect(flashIt) {
@@ -210,12 +197,7 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
                 }
                 if (showReboot) {
                     text += "\n\n\n"
-                    showFloatAction = true
-
-                    // ????????????????????
-                    if (isExternalInstall) {
-                        return@flashModuleUpdate
-                    }
+                    rebootRequired = true
                 }
                 hasUpdateCompleted = true
             }, onStdout = {
@@ -241,6 +223,12 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
         }
 
         hasExecuted = true
+        if (flashIt is FlashIt.FlashModules && flashIt.currentIndex == 0) {
+            moduleInstallStatus.value = ModuleInstallStatus(
+                totalModules = flashIt.uris.size,
+                currentModule = 1,
+            )
+        }
 
         withContext(Dispatchers.IO) {
             setFlashingStatus(FlashingStatus.FLASHING)
@@ -261,6 +249,7 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
             }
 
             flashIt(flashIt, onFinish = { showReboot, code ->
+                moduleAdvancePending = hasNextModule
                 if (code != 0) {
                     text += "$errorCodeString $code.\n$checkLogString\n"
                     setFlashingStatus(FlashingStatus.FAILED)
@@ -323,18 +312,22 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
                 }
                 if (showReboot) {
                     text += "\n\n\n"
-                    showFloatAction = true
+                    rebootRequired = true
                 }
 
                 hasFlashCompleted = true
-
-                if (flashIt is FlashIt.FlashModules && flashIt.currentIndex < flashIt.uris.size - 1) {
-                    val nextFlashIt = flashIt.copy(
-                        currentIndex = flashIt.currentIndex + 1
+                if (flashIt is FlashIt.FlashModules && hasNextModule) {
+                    val nextFlash = flashIt.copy(
+                        currentIndex = flashIt.currentIndex + 1,
+                        rebootRequired = batchRebootRequired || rebootRequired,
                     )
                     scope.launch {
-                        kotlinx.coroutines.delay(500)
-                        navigator.navigate(FlashScreenDestination(nextFlashIt))
+                        try {
+                            delay(500)
+                            navigator.navigate(FlashScreenDestination(nextFlash))
+                        } finally {
+                            moduleAdvancePending = false
+                        }
                     }
                 }
             }, onStdout = {
@@ -352,23 +345,20 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
         }
     }
 
-    val onBack: () -> Unit = {
-        val canGoBack = when (flashIt) {
-            is FlashIt.FlashModuleUpdate -> currentFlashingStatus.value != FlashingStatus.FLASHING
-            else -> currentFlashingStatus.value != FlashingStatus.FLASHING
-        }
-
-        if (canGoBack) {
+    val completed = if (flashIt is FlashIt.FlashModuleUpdate) hasUpdateCompleted else hasFlashCompleted
+    val showCompletionAction = completed && !hasNextModule
+    val offerReboot = batchRebootRequired || rebootRequired
+    val actionLabel = stringResource(if (offerReboot) R.string.reboot else R.string.close)
+    val onBack: () -> Unit = dropUnlessResumed {
+        if (!moduleAdvancePending && currentFlashingStatus.value != FlashingStatus.FLASHING) {
             if (isExternalInstall) {
                 (context as? ComponentActivity)?.finish()
             } else {
+                viewModel.markNeedRefresh()
+                viewModel.fetchModuleList()
                 if (flashIt is FlashIt.FlashModules || flashIt is FlashIt.FlashModuleUpdate) {
-                    viewModel.markNeedRefresh()
-                    viewModel.fetchModuleList()
                     navigator.navigate(ModuleScreenDestination)
                 } else {
-                    viewModel.markNeedRefresh()
-                    viewModel.fetchModuleList()
                     navigator.popBackStack()
                 }
             }
@@ -401,34 +391,50 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
             )
         },
         floatingActionButton = {
-            if (showFloatAction) {
+            if (showCompletionAction) {
                 ExtendedFloatingActionButton(
                     onClick = {
+                        if (!offerReboot) {
+                            onBack()
+                            return@ExtendedFloatingActionButton
+                        }
+                        if (rebootPending) return@ExtendedFloatingActionButton
+                        rebootPending = true
                         scope.launch {
-                            withContext(Dispatchers.IO) {
-                                reboot()
+                            val accepted = try {
+                                withContext(Dispatchers.IO) { reboot() }
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Exception) {
+                                Log.w("FlashScreen", "Failed to request reboot", error)
+                                false
+                            }
+                            if (!accepted) {
+                                rebootPending = false
+                                snackBarHost.showSnackbar(operationFailed)
                             }
                         }
                     },
+                    modifier = Modifier.semantics { if (rebootPending) disabled() },
                     icon = {
-                        YukiIcon(
-                            Icons.Filled.Refresh,
-                            contentDescription = stringResource(
-                                id = R.string.reboot
+                        if (rebootPending) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp,
                             )
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = stringResource(
-                                id = R.string.reboot
+                        } else {
+                            YukiIcon(
+                                if (offerReboot) Icons.Filled.Refresh else Icons.Filled.Close,
+                                contentDescription = actionLabel,
                             )
-                        )
+                        }
                     },
+                    text = { Text(actionLabel) },
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    expanded = true
+                    expanded = !rebootPending,
                 )
             }
         },
@@ -804,7 +810,11 @@ sealed class FlashIt : Parcelable {
         val repositoryVersionCode: Long? = null,
         val repositoryVersionName: String? = null,
     ) : FlashIt()
-    data class FlashModules(val uris: List<Uri>, val currentIndex: Int = 0) : FlashIt()
+    data class FlashModules(
+        val uris: List<Uri>,
+        val currentIndex: Int = 0,
+        val rebootRequired: Boolean = false,
+    ) : FlashIt()
     data class FlashModuleUpdate(val uri: Uri) : FlashIt() // ????
     data class FlashAk3(
         val zipPath: String,

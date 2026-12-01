@@ -7,12 +7,33 @@
 
 #include <dirent.h>
 #include <unistd.h>
+#include <optional>
+#include <string_view>
 
 namespace ksud {
+namespace {
+
+bool is_profile_name(std::string_view name) {
+    return !name.empty() && name != "." && name != ".." &&
+           name.find_first_of("/\r\n") == std::string_view::npos &&
+           name.find('\0') == std::string_view::npos;
+}
+
+std::optional<std::string> profile_path(const char* directory, std::string_view name) {
+    if (!is_profile_name(name)) {
+        terminal::errorf("Invalid profile name\n");
+        return std::nullopt;
+    }
+    return std::string(directory).append(name);
+}
+
+}  // namespace
 
 int profile_get_sepolicy(const std::string& package) {
-    const std::string path = std::string(PROFILE_SELINUX_DIR) + package;
-    auto content = read_file(path);
+    const auto path = profile_path(PROFILE_SELINUX_DIR, package);
+    if (!path)
+        return 1;
+    auto content = read_file(*path);
     if (content) {
         printf("%s", content->c_str());
         return 0;
@@ -23,10 +44,11 @@ int profile_get_sepolicy(const std::string& package) {
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) package then policy
 int profile_set_sepolicy(const std::string& package, const std::string& policy) {
-    ensure_dir_exists(PROFILE_SELINUX_DIR);
-    const std::string path = std::string(PROFILE_SELINUX_DIR) + package;
+    const auto path = profile_path(PROFILE_SELINUX_DIR, package);
+    if (!path)
+        return 1;
 
-    if (!write_file(path, policy)) {
+    if (!ensure_dir_exists(PROFILE_SELINUX_DIR) || !write_file(*path, policy)) {
         LOGE("Failed to write sepolicy profile");
         return 1;
     }
@@ -35,8 +57,10 @@ int profile_set_sepolicy(const std::string& package, const std::string& policy) 
 }
 
 int profile_get_template(const std::string& id) {
-    const std::string path = std::string(PROFILE_TEMPLATE_DIR) + id;
-    auto content = read_file(path);
+    const auto path = profile_path(PROFILE_TEMPLATE_DIR, id);
+    if (!path)
+        return 1;
+    auto content = read_file(*path);
     if (content) {
         printf("%s", content->c_str());
         return 0;
@@ -47,10 +71,11 @@ int profile_get_template(const std::string& id) {
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) id then template content
 int profile_set_template(const std::string& id, const std::string& template_str) {
-    ensure_dir_exists(PROFILE_TEMPLATE_DIR);
-    const std::string path = std::string(PROFILE_TEMPLATE_DIR) + id;
+    const auto path = profile_path(PROFILE_TEMPLATE_DIR, id);
+    if (!path)
+        return 1;
 
-    if (!write_file(path, template_str)) {
+    if (!ensure_dir_exists(PROFILE_TEMPLATE_DIR) || !write_file(*path, template_str)) {
         LOGE("Failed to write template");
         return 1;
     }
@@ -59,8 +84,10 @@ int profile_set_template(const std::string& id, const std::string& template_str)
 }
 
 int profile_delete_template(const std::string& id) {
-    const std::string path = std::string(PROFILE_TEMPLATE_DIR) + id;
-    if (unlink(path.c_str()) != 0) {
+    const auto path = profile_path(PROFILE_TEMPLATE_DIR, id);
+    if (!path)
+        return 1;
+    if (unlink(path->c_str()) != 0) {
         LOGE("Failed to delete template %s", id.c_str());
         return 1;
     }
@@ -76,7 +103,7 @@ int profile_list_templates() {
 
     struct dirent* entry;
     while ((entry = readdir(dir)) != nullptr) {
-        if (entry->d_name[0] == '.')
+        if (entry->d_name[0] == '.' || !is_profile_name(entry->d_name))
             continue;
         printf("%s\n", entry->d_name);
     }

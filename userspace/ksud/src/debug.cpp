@@ -110,8 +110,13 @@ int debug_insmod(const std::string& module, const std::vector<std::string>& para
 
     // Late loading does not run post-fs-data. A forced logger still needs its
     // userspace reader once the new kernel feature is available.
-    if (is_feature_forced(KSU_FEATURE_SULOG))
-        ensure_sulogd_running_if_enabled();
+    if (is_feature_forced(KSU_FEATURE_SULOG)) {
+        if (is_late_load() && !switch_mnt_ns(1)) {
+            LOGW("Failed to enter init mount namespace for the late-load su logger");
+        } else {
+            ensure_sulogd_running_if_enabled();
+        }
+    }
 
     printf("Loaded kernel module: %s\n", resolved_path.c_str());
     return 0;

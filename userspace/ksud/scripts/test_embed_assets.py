@@ -132,7 +132,13 @@ class EmbedAssetsTest(unittest.TestCase):
             )
 
             script = extract_array(source, "asset_installer_sh")
-            self.assertEqual(b"#!/bin/sh\necho ok\n", zlib.decompress(script))
+            script_contents = b"#!/bin/sh\necho ok\n"
+            self.assertEqual(script_contents, zlib.decompress(script))
+            self.assertEqual(
+                hashlib.sha256(script_contents).digest(),
+                extract_array(source, "asset_installer_sh_sha256"),
+            )
+            self.assertIn("AssetCodec::Zlib, 0, 0, asset_installer_sh_sha256}", source)
 
             corrupted = bytearray(packed)
             corrupted[len(corrupted) // 2] ^= 0x80

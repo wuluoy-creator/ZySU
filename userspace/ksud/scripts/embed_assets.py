@@ -12,7 +12,8 @@ from pathlib import Path
 LKM_SUFFIX = "_kernelsu.ko"
 LKM_XZ_PRESET = 6
 # Restrict embedding so stale binaries in a reused assets directory stay out.
-RUNTIME_ASSETS = {"installer.sh", "shellrc.sh", "ksuinit"}
+RUNTIME_SCRIPTS = {"installer.sh", "shellrc.sh"}
+RUNTIME_ASSETS = RUNTIME_SCRIPTS | {"ksuinit"}
 
 
 def to_c_identifier(name: str) -> str:
@@ -94,6 +95,9 @@ def main() -> None:
                     "identifier": identifier,
                     "data": compressed,
                     "size": len(data),
+                    "sha256": hashlib.sha256(data).digest()
+                    if filepath.name in RUNTIME_SCRIPTS
+                    else None,
                 }
             )
 
@@ -122,6 +126,7 @@ def main() -> None:
 #include <fcntl.h>
 #include <map>
 #include <mbedtls/sha256.h>
+#include <string_view>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
@@ -137,6 +142,8 @@ namespace ksud {
         array_name = f'asset_{asset["identifier"]}'
         output.append(f'// Asset: {asset["name"]}')
         output.append(byte_array(array_name, asset["data"]))
+        if asset["sha256"] is not None:
+            output.append(byte_array(f"{array_name}_sha256", asset["sha256"]))
         output.append("")
 
     if lkm_assets:
@@ -177,9 +184,10 @@ struct AssetEntry {
         if filename in ordinary_by_name:
             asset = ordinary_by_name[filename]
             identifier = asset["identifier"]
+            digest = f"asset_{identifier}_sha256" if asset["sha256"] is not None else "nullptr"
             output.append(
                 f'    {{"{escaped}", asset_{identifier}, sizeof(asset_{identifier}), '
-                f'{asset["size"]}, AssetCodec::Zlib, 0, 0, nullptr}},'
+                f'{asset["size"]}, AssetCodec::Zlib, 0, 0, {digest}}},'
             )
         else:
             asset = lkm_by_name[filename]
@@ -337,19 +345,32 @@ int ensure_binaries(bool ignore_if_exist) {
         return 1;
     }
 
-    for (const auto& name : list_assets()) {
-        // These payloads are extracted only by their dedicated install paths.
-        if (name == "ksuinit" || name.find("_kernelsu.ko") != std::string::npos) {
+    constexpr mode_t executable_mode = 0755;
+    for (const auto& entry : asset_registry) {
+        if (entry.name == nullptr) break;
+        // LKMs and ksuinit are extracted only by their dedicated install paths.
+        if (entry.codec == AssetCodec::SolidXz || std::string_view(entry.name) == "ksuinit") {
             continue;
         }
 
-        const std::string dest = std::string(BINARY_DIR) + name;
-        (void)ignore_if_exist;
-        if (!copy_asset_to_file(name, dest)) {
-            LOGE("Failed to extract binary: %s", name.c_str());
+        const std::string dest = std::string(BINARY_DIR) + entry.name;
+        struct stat st{};
+        if (ignore_if_exist && lstat(dest.c_str(), &st) == 0 && S_ISREG(st.st_mode) &&
+            (st.st_mode & 07777) == executable_mode &&
+            static_cast<uintmax_t>(st.st_size) == entry.original_size &&
+            file_sha256_matches(dest, entry.sha256)) {
+            continue;
+        }
+
+        // The small runtime scripts can be unpacked in memory and replaced atomically.
+        std::string contents(entry.original_size, '\0');
+        uLongf size = contents.size();
+        if (uncompress(reinterpret_cast<Bytef*>(contents.data()), &size, entry.data, entry.size) !=
+                Z_OK ||
+            size != contents.size() || !write_file_atomic(dest, contents, executable_mode)) {
+            LOGE("Failed to extract runtime asset: %s", entry.name);
             return 1;
         }
-        chmod(dest.c_str(), 0755);
     }
 
     // Remove standalone su clients left by older compatibility modes.

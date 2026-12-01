@@ -139,6 +139,8 @@ void apply_kernelsu_rules(void)
 	ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "file", "read");
 	ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "file", "open");
 	ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "file", "getattr");
+	/* Some logd builds check the peer process before forwarding logs. */
+	ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "process", "getattr");
 
 	// dumpsys
 	ksu_allow(db, ALL, KERNEL_SU_DOMAIN, "fd", "use");

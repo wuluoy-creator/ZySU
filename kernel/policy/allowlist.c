@@ -273,13 +273,13 @@ bool ksu_set_app_profile(struct app_profile *profile, bool persist)
 
 	kref_init(&np->ref);
 	memcpy(&np->profile, profile, sizeof(*profile));
-	if (profile->allow_su) {
+	if (persist && profile->allow_su) {
 		pr_info("set root profile, key: %s, uid: %d, gid: %d, context: "
 			"%s\n",
 			profile->key, profile->curr_uid,
 			profile->rp_config.profile.gid,
 			profile->rp_config.profile.selinux_domain);
-	} else {
+	} else if (persist) {
 		pr_info(
 		    "set app profile, key: %s, uid: %d, umount modules: %d\n",
 		    profile->key, profile->curr_uid,
@@ -701,9 +701,6 @@ void ksu_load_allow_list(void)
 		}
 
 		migrate_profile(version, &profile);
-
-		pr_info("load_allow_uid, name: %s, uid: %d, allow: %d\n",
-			profile.key, profile.curr_uid, profile.allow_su);
 		ksu_set_app_profile(&profile, false);
 	}
 

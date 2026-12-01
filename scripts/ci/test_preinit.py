@@ -154,7 +154,10 @@ int main(void) {
 
 def symbols_source():
     text = (ROOT / "kernel/infra/symbol_resolver.c").read_text(encoding="utf-8")
-    methods = text[text.index("struct ksu_batch_entry"):text.index("void __init ksu_init_symbol_resolver")]
+    exact_start = text.index("static int ksu_first_match_cb")
+    exact_end = text.index("\n#if LINUX_VERSION_CODE", exact_start)
+    exact_methods = text[exact_start:exact_end]
+    batch_methods = text[text.index("struct ksu_batch_entry"):text.index("void __init ksu_init_symbol_resolver")]
     preamble = r'''
 typedef unsigned int u32;
 #define __nocfi
@@ -194,15 +197,25 @@ static int walk(int (*cb)(void*,const char*,unsigned long),void *ctx) {
 static int indexed(int (*cb)(void*,unsigned long),const char *name,void *ctx) {
     for(size_t i=0;i<sizeof(symbols)/sizeof(symbols[0]);i++) if(!strcmp(name,symbols[i].name)) {int ret=cb(ctx,symbols[i].addr);if(ret)return ret;}return 0;
 }
+static unsigned long kallsyms_lookup_name(const char *name) {
+    for (size_t i = 0; i < sizeof(symbols) / sizeof(symbols[0]); i++) {
+        if (!strcmp(name, symbols[i].name))
+            return symbols[i].addr;
+    }
+    return 0;
+}
 static int (*kallsyms_on_each_symbol_fn)(int (*)(void*,const char*,unsigned long),void*)=walk;
 static int (*kallsyms_on_each_match_symbol_fn)(int (*)(void*,unsigned long),const char*,void*)=indexed;
 '''
     body = r'''
 int main(void) {
     const char *names[]={"beta", "dup", "alpha", "dup", "missing", NULL, "zero"}; unsigned long out[7];
+    CHECK(find_kernel_symbol_exact("dup") == 100);
+    CHECK(find_kernel_symbol_exact("missing") == 0);
     CHECK(ksu_lookup_kernel_symbols(names,out,7)==4);
     CHECK(out[0]==400 && out[1]==100 && out[2]==300 && out[3]==100 && !out[4] && !out[5] && !out[6]);
     used=0;kallsyms_on_each_match_symbol_fn=NULL;
+    CHECK(find_kernel_symbol_exact("dup") == 100);
     CHECK(ksu_lookup_kernel_symbols(names,out,7)==4 && out[1]==100);
     used=0;kallsyms_on_each_symbol_fn=NULL;kallsyms_on_each_match_symbol_fn=indexed;
     CHECK(ksu_lookup_kernel_symbols(names,out,7)==2 && out[1]==100 && !out[0]);
@@ -211,7 +224,7 @@ int main(void) {
     return 0;
 }
 '''
-    return COMMON + STRINGS + preamble + methods + body
+    return COMMON + STRINGS + preamble + exact_methods + batch_methods + body
 
 
 def arch_source(version):

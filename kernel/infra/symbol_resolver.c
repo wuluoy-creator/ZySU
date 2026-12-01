@@ -36,10 +36,11 @@ struct ksu_lookup_symbol_ctx {
 	void *match;
 };
 
-static int find_kernel_symbol_exact_cb(void *data, unsigned long addr)
+// Match kallsyms_lookup_name(): keep the first address for duplicate names.
+static int ksu_first_match_cb(void *data, unsigned long addr)
 {
 	*(unsigned long *)data = addr;
-	return 0;
+	return 1;
 }
 
 unsigned long __nocfi find_kernel_symbol_exact(const char *symbol_name)
@@ -50,7 +51,7 @@ unsigned long __nocfi find_kernel_symbol_exact(const char *symbol_name)
 		return 0;
 
 	if (kallsyms_on_each_match_symbol_fn) {
-		kallsyms_on_each_match_symbol_fn(find_kernel_symbol_exact_cb,
+		kallsyms_on_each_match_symbol_fn(ksu_first_match_cb,
 						 symbol_name, &addr);
 		if (addr)
 			return addr;
@@ -212,13 +213,6 @@ static int ksu_batch_cb(void *data, const char *name, struct module *mod,
 	return ksu_batch_match(data, name, addr);
 }
 #endif
-
-// Equal names are ordered by address, i.e. kallsyms order: keep the first.
-static int ksu_first_match_cb(void *data, unsigned long addr)
-{
-	*(unsigned long *)data = addr;
-	return 1;
-}
 
 // Indexed per-name lookups, which also strip ".llvm." where the kernel does.
 static __nocfi int ksu_batch_lookup_indexed(struct ksu_batch_ctx *ctx)
