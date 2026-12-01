@@ -36,6 +36,7 @@ typedef unsigned int u32;
 #define AVTAB_ALLOWED 0x0001
 #define AVTAB_AUDITALLOW 0x0002
 #define AVTAB_AUDITDENY 0x0004
+#define AVTAB_AV (AVTAB_ALLOWED | AVTAB_AUDITALLOW | AVTAB_AUDITDENY)
 #define AVTAB_XPERMS_ALLOWED 0x0100
 #define AVTAB_XPERMS_AUDITALLOW 0x0200
 #define AVTAB_XPERMS_DONTAUDIT 0x0400
@@ -58,6 +59,7 @@ struct hashtab { struct hashtab_node **htable; u32 size; };
 struct symtab { struct hashtab table; };
 struct policydb { struct avtab te_avtab; size_t len; struct symtab p_types, p_classes; };
 struct type_datum { u32 value; bool attribute; };
+struct perm_datum { u32 value; };
 struct class_datum { u32 value; };
 #define ksu_hashtab_for_each(table, node) \
     for (u32 slot = 0; slot < (table).size; slot++) \
@@ -232,6 +234,79 @@ int main(void) {
             + implementation("add_xperm_rule_raw") + body)
 
 
+def dontaudit_source():
+    text = (ROOT / SOURCE).read_text(encoding="utf-8")
+    macros = "\n".join(line for line in text.splitlines()
+                       if re.match(r"#define strip_av\(", line))
+    body = r"""
+static struct avtab_node *lookup(struct policydb *db, int effect) {
+    struct avtab_key key = { 1, 2, 3, effect };
+    return avtab_search_node(&db->te_avtab, &key);
+}
+int main(void) {
+    struct policydb db;
+    struct type_datum src = {1, false}, tgt = {2, false};
+    struct class_datum cls = {3};
+    struct perm_datum getattr = {1}, read = {2};
+    reset(&db);
+
+    /* Adding a dontaudit must materialize an AVTAB_AUDITDENY node even when
+     * the loaded policy has no matching entry. New nodes start fully audited
+     * (~0U), so clearing the requested bit silences only that permission. */
+    add_rule_raw(&db, &src, &tgt, &cls, &getattr, AVTAB_AUDITDENY, true);
+    struct avtab_node *node = lookup(&db, AVTAB_AUDITDENY);
+    CHECK(node != NULL);
+    CHECK(node->key.source_type == 1 && node->key.target_type == 2);
+    CHECK(node->key.target_class == 3 && node->key.specified == AVTAB_AUDITDENY);
+    CHECK(node->datum.u.data == (~0U & ~(1U << (getattr.value - 1))));
+    CHECK(node->datum.u.data & (1U << (read.value - 1)));
+    CHECK(db.te_avtab.nel == 1 && db.len > 0);
+    CHECK(!is_redundant_avtab_node(node));
+
+    size_t len = db.len;
+    add_rule_raw(&db, &src, &tgt, &cls, &read, AVTAB_AUDITDENY, true);
+    CHECK(node->datum.u.data == (~0U & ~(1U << (getattr.value - 1)) &
+                                  ~(1U << (read.value - 1))));
+    CHECK(db.te_avtab.nel == 1 && db.len == len);
+
+    /* Reapplying the same dontaudit is idempotent and keeps the node. */
+    add_rule_raw(&db, &src, &tgt, &cls, &getattr, AVTAB_AUDITDENY, true);
+    CHECK(node->datum.u.data == (~0U & ~(1U << (getattr.value - 1)) &
+                                  ~(1U << (read.value - 1))));
+    CHECK(db.te_avtab.nel == 1 && db.len == len);
+    CHECK(!is_redundant_avtab_node(node));
+
+    /* Deny updates still never create AVTAB_ALLOWED entries. */
+    add_rule_raw(&db, &src, &tgt, &cls, &getattr, AVTAB_ALLOWED, true);
+    CHECK(lookup(&db, AVTAB_ALLOWED) == NULL);
+    CHECK(db.te_avtab.nel == 1 && db.len == len);
+
+    /* An allow rule creates a separate entry and leaves dontaudit intact. */
+    add_rule_raw(&db, &src, &tgt, &cls, &read, AVTAB_ALLOWED, false);
+    struct avtab_node *allowed = lookup(&db, AVTAB_ALLOWED);
+    CHECK(allowed && allowed != node);
+    CHECK(allowed->datum.u.data == (1U << (read.value - 1)));
+    CHECK(node->datum.u.data == (~0U & ~(1U << (getattr.value - 1)) &
+                                  ~(1U << (read.value - 1))));
+    CHECK(db.te_avtab.nel == 2);
+
+    /* A pre-existing stock dontaudit node is still cleared correctly. */
+    reset(&db);
+    struct avtab_node stock = { {1, 2, 3, AVTAB_AUDITDENY}, {~0U}, NULL };
+    db.te_avtab.htable[0] = &stock;
+    db.te_avtab.nel = 1;
+    add_rule_raw(&db, &src, &tgt, &cls, &getattr, AVTAB_AUDITDENY, true);
+    CHECK(stock.datum.u.data == (~0U & ~(1U << (getattr.value - 1))));
+    CHECK(db.te_avtab.nel == 1);
+    return 0;
+}
+"""
+    return (COMMON + AVTAB + macros + "\n" + implementation("get_avtab_node")
+            + implementation("is_redundant_avtab_node")
+            + implementation("remove_avtab_node")
+            + implementation("add_rule_raw") + body)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cc", default=os.environ.get("CC") or shutil.which("clang") or shutil.which("cc"))
@@ -241,3 +316,4 @@ if __name__ == "__main__":
     compiler = shutil.which(args.cc) or str(Path(args.cc).resolve())
     run_test(compiler, "sepolicy-avtab-removal", removal_source())
     run_test(compiler, "sepolicy-xperm-merge", xperm_source())
+    run_test(compiler, "sepolicy-avtab-dontaudit", dontaudit_source())

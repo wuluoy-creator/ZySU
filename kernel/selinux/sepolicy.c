@@ -316,11 +316,16 @@ static void add_rule_raw(struct policydb *db, struct type_datum *src,
 		key.target_class = cls->value;
 		key.specified = effect;
 
-		if (invert) {
+		if (invert && effect != AVTAB_AUDITDENY) {
+			/* Deny rules remove allow bits; never create new
+			 * entries when the target node does not exist. */
 			node = avtab_search_node(&db->te_avtab, &key);
 			if (!node)
 				return;
 		} else {
+			/* Adding a dontaudit must create the AVTAB_AUDITDENY
+			 * node if missing; new nodes start fully audited
+			 * (~0U), so clearing the bit below silences it. */
 			node = get_avtab_node(db, &key, NULL);
 			if (!node)
 				return;
