@@ -42,7 +42,7 @@ std::optional<std::string> read_file_context(const fs::path& path) {
 }
 
 template <typename Restore>
-bool restore_tree(const fs::path& dir, Restore&& restore) {
+bool restore_tree(const fs::path& dir, const Restore& restore) {
     std::error_code ec;
     if (!fs::exists(dir, ec))
         return !ec;
