@@ -176,7 +176,26 @@ void apply_kernelsu_rules(void)
 	ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "sigkill");
 
 	// https://android-review.googlesource.com/c/platform/system/logging/+/3725346
-	ksu_dontaudit(db, "untrusted_app", KERNEL_SU_DOMAIN, "dir", "getattr");
+	// Root detectors probe /proc of su processes and harvest the avc
+	// denials. Some policies keep "untrusted_app" as a legacy type while
+	// the per-SDK app domains sit under the "untrusted_app_all" attribute;
+	// silence auditing for every untrusted_app variant by name. Access
+	// stays denied, only the audit log is suppressed.
+	{
+		struct hashtab_node *node;
+		int i;
+
+		for (i = 0; i < db->p_types.table.size; ++i) {
+			for (node = db->p_types.table.htable[i]; node;
+			     node = node->next) {
+				if (!strncmp(node->key, "untrusted_app",
+					     strlen("untrusted_app")))
+					ksu_dontaudit(db, node->key,
+						      KERNEL_SU_DOMAIN,
+						      "dir", "getattr");
+			}
+		}
+	}
 	rcu_assign_pointer(selinux_state.policy, pol);
 	synchronize_rcu();
 	ksu_destroy_sepolicy(old_pol);
