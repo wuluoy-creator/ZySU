@@ -77,10 +77,8 @@ import com.zying.zysu.ui.component.rememberConfirmDialog
 import com.zying.zysu.ui.component.rememberCustomDialog
 import com.zying.zysu.ui.component.rememberLoadingDialog
 import com.zying.zysu.ui.component.performClickHapticFeedback
-import com.zying.zysu.ui.theme.CardConfig
 import com.zying.zysu.ui.theme.CardConfig.cardAlpha
 import com.zying.zysu.ui.theme.ExpressiveListGroupMinHeight
-import com.zying.zysu.ui.theme.CardConfig.cardElevation
 import com.zying.zysu.ui.theme.ThemeConfig
 import com.zying.zysu.ui.theme.ThemeColors
 import com.zying.zysu.ui.theme.ThemeManager
@@ -977,11 +975,13 @@ fun InstallScreen(
 @Composable
 private fun InstallMethodSectionSurface(
     modifier: Modifier = Modifier,
-    colors: CardColors = CardDefaults.elevatedCardColors(),
-    elevation: CardElevation = CardDefaults.elevatedCardElevation(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = modifier, content = content)
+    // Shares the card material with the other install sections so the LKM
+    // method group never floats on the raw page background.
+    YukiPanel(modifier = modifier) {
+        Column(Modifier.padding(vertical = 4.dp), content = content)
+    }
 }
 
 @Composable
@@ -1152,39 +1152,27 @@ private fun SelectInstallMethod(
     ) {
         // LKM installation and patching methods.
             InstallMethodSectionSurface(
-                colors = getCardColors(MaterialTheme.colorScheme.surfaceVariant),
-                elevation = getCardElevation(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp)
             ) {
-                MaterialTheme(
-                    colorScheme = MaterialTheme.colorScheme.copy(
-                        surface = if (CardConfig.isCustomBackgroundEnabled) {
-                            Color.Transparent
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        }
-                    )
-                ) {
-                    ListItem(
-                        leadingContent = {
-                            YukiIcon(
-                                Icons.Filled.AutoAwesome,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        },
-                        content = {
-                            Text(
-                                stringResource(R.string.Lkm_install_methods),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    )
-                }
+                ListItem(
+                    leadingContent = {
+                        YukiIcon(
+                            Icons.Filled.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    content = {
+                        Text(
+                            stringResource(R.string.Lkm_install_methods),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                )
 
                 Column(
                     modifier = Modifier
@@ -1200,7 +1188,7 @@ private fun SelectInstallMethod(
                                 color = if (option.javaClass == selectedOption?.javaClass)
                                     MaterialTheme.colorScheme.secondaryContainer.copy(alpha = cardAlpha)
                                 else
-                                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = cardAlpha),
+                                    Color.Transparent,
                                 shape = optionShape,
                                 border = getCardBorder(),
                                 modifier = Modifier
