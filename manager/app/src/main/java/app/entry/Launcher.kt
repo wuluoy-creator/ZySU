@@ -125,11 +125,13 @@ class Launcher : ComponentActivity() {
             }
 
             setContent {
-                KernelSUTheme {
+                val predictiveBackEnabled by rememberPredictiveBackEnabled()
+                // Predictive pages carry their own wallpaper so the sampled background
+                // moves with each page; the root layer is only needed in standard mode.
+                KernelSUTheme(showBackground = !predictiveBackEnabled) {
                     val navController = rememberNavController()
                     val snackBarHostState = rememberSnackbarController()
                     val navigationLeaveGuard = remember { NavigationLeaveGuard() }
-                    val predictiveBackEnabled by rememberPredictiveBackEnabled()
                     val currentDestination = navController.currentBackStackEntryAsState().value?.destination
 
                     val bottomBarRoutes = remember {
@@ -232,14 +234,9 @@ class Launcher : ComponentActivity() {
                             ) {
                                 predictiveBackSurfaces(NavGraphs.root) { route, contentModifier, content ->
                                     val predictive = LocalPredictiveBackEnabled.current
-                                    FloatingNavigationScaffold(
-                                        showBottomBar = predictive && route in bottomBarRoutes,
-                                        containerColor = if (predictive) MaterialTheme.colorScheme.surface else Color.Transparent,
-                                        snackbarHost = {
-                                            if (predictive) SnackbarHost(hostState = snackBarHostState.hostState)
-                                        },
-                                        bottomBar = { BottomBar(navController) },
-                                    ) {
+                                    if (!predictive) {
+                                        // The outer scaffold already owns the dock, snackbar and
+                                        // content insets; standard pages keep one plain layer.
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -247,6 +244,24 @@ class Launcher : ComponentActivity() {
                                             contentAlignment = Alignment.TopCenter,
                                         ) {
                                             Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) { content() }
+                                        }
+                                    } else {
+                                        FloatingNavigationScaffold(
+                                            showBottomBar = route in bottomBarRoutes,
+                                            containerColor = MaterialTheme.colorScheme.surface,
+                                            snackbarHost = {
+                                                SnackbarHost(hostState = snackBarHostState.hostState)
+                                            },
+                                            bottomBar = { BottomBar(navController) },
+                                        ) {
+                                            Box(
+                                                Modifier.fillMaxSize()
+                                                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                                                    .then(contentModifier),
+                                                contentAlignment = Alignment.TopCenter,
+                                            ) {
+                                                Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) { content() }
+                                            }
                                         }
                                     }
                                 }

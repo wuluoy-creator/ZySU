@@ -209,17 +209,27 @@ private class PredictiveBackNavHostEngine(
             LocalNavigationEventDispatcherOwner provides dispatcherOwner,
         ) {
             Box(modifier) {
-                // Keep NavHost's back stack and lifecycle clock, but give the whole page one transform.
+                // Standard mode animates whole pages with the host NavHost; the gesture
+                // engine takes over page transforms when predictive back is enabled.
+                val standardTransitions = !predictiveBackEnabled.value
                 androidx.navigation.compose.NavHost(
                     navController = navController,
                     startDestination = start.route,
                     modifier = Modifier.fillMaxSize(),
                     route = route,
                     contentAlignment = Alignment.Center,
-                    enterTransition = { EnterTransition.None },
-                    exitTransition = { ExitTransition.None },
-                    popEnterTransition = { EnterTransition.None },
-                    popExitTransition = { ExitTransition.None },
+                    enterTransition = {
+                        if (standardTransitions) standardPageEnter(bottomBarRoutes) else EnterTransition.None
+                    },
+                    exitTransition = {
+                        if (standardTransitions) standardPageExit(bottomBarRoutes) else ExitTransition.None
+                    },
+                    popEnterTransition = {
+                        if (standardTransitions) standardPagePopEnter(bottomBarRoutes) else EnterTransition.None
+                    },
+                    popExitTransition = {
+                        if (standardTransitions) standardPagePopExit(bottomBarRoutes) else ExitTransition.None
+                    },
                     predictivePopEnterTransition = { EnterTransition.None },
                     predictivePopExitTransition = { ExitTransition.None },
                     builder = builder,
@@ -282,6 +292,13 @@ internal fun NavigationPage(
 ) {
     val motion = LocalNavigationMotion.current
     val predictiveBackEnabled = LocalPredictiveBackEnabled.current
+
+    // Standard mode: the host NavHost animates whole pages; pages themselves stay in place.
+    if (!predictiveBackEnabled) {
+        content(Modifier)
+        return
+    }
+
     val navigation = motion.navigation
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val gesture = motion.gesture?.takeIf { it.outgoingId == entryId || it.incomingId == entryId }
@@ -297,14 +314,13 @@ internal fun NavigationPage(
         entryId,
         entering = if (state == EnterExitState.PreEnter) 1f else 0f,
         leaving = if (state == EnterExitState.PostExit) 1f else 0f,
-        predictiveBackEnabled = predictiveBackEnabled,
     )
     val offset by transition.animateIntOffset(
         transitionSpec = { PageSlideAnimation },
         label = "page slide",
     ) { IntOffset((targetTransform(it).offset * pageWidth).roundToInt(), 0) }
     val opacity by transition.animateFloat(
-        transitionSpec = { navigation.fadeAnimation(entryId, predictiveBackEnabled) },
+        transitionSpec = { PageFadeAnimation },
         label = "page opacity",
     ) { targetTransform(it).alpha }
     val scale by transition.animateFloat(
@@ -366,13 +382,9 @@ internal fun NavigationPage(
             .onGloballyPositioned {
                 screenShape = ScreenShape.fromInsets(view.rootWindowInsets)
             }
-            .then(if (predictiveBackEnabled) animatedModifier else Modifier),
+            .then(animatedModifier),
     ) {
-        if (predictiveBackEnabled) {
-            // Keep the sampled wallpaper and floating bar in the same moving page coordinates.
-            WallpaperSurface(background = { BackgroundLayer() }) { content(Modifier) }
-        } else {
-            content(animatedModifier)
-        }
+        // Keep the sampled wallpaper and floating bar in the same moving page coordinates.
+        WallpaperSurface(background = { BackgroundLayer() }) { content(Modifier) }
     }
 }
