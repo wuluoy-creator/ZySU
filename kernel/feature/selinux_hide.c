@@ -507,13 +507,12 @@ call_orig:
 static struct ksu_lsm_hook selinux_inode_setxattr_hook = KSU_LSM_HOOK_INIT(
     inode_setxattr, "selinux_inode_setxattr", my_inode_setxattr, 0);
 
+static int selinux_hide_superblock_error __ro_after_init;
+
 static int selinux_hide_init_setxattr(void)
 {
-	int ret;
-
-	ret = ksu_selinux_superblock_init();
-	if (ret)
-		return ret;
+	if (selinux_hide_superblock_error)
+		return selinux_hide_superblock_error;
 
 	inode_doinit_with_dentry_fn =
 	    ksu_resolve_symbol_for_functable_hook("inode_doinit_with_dentry");
@@ -914,6 +913,9 @@ static void hook_selinux_status_open(void)
 
 void __init ksu_selinux_hide_init(void)
 {
+	/* The blob offset becomes read-only when module init returns. */
+	selinux_hide_superblock_error = ksu_selinux_superblock_init();
+
 	if (ksu_register_feature_handler(&selinux_hide_handler)) {
 		pr_err("Failed to register selinux_hide feature handler\n");
 	}

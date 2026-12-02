@@ -52,6 +52,10 @@ def setxattr_source(minor):
             "static int selinux_hide_init_setxattr")]
     init_impl = function("kernel/feature/selinux_hide.c",
                          "static int selinux_hide_init_setxattr")
+    # The runtime hook consumes the result of the init-only BTF probe.
+    module_init = function("kernel/feature/selinux_hide.c",
+                           "void __init ksu_selinux_hide_init")
+    assert "selinux_hide_superblock_error = ksu_selinux_superblock_init();" in module_init
     typedef = "typedef int (*inode_setxattr_fn)(%s);" % hook_params
 
     basetypes = r"""
@@ -65,6 +69,7 @@ struct selinux_state { int unused; };
 
     preamble = (r"""
 #define __nocfi
+#define __ro_after_init
 #define likely(x) (x)
 #define READ_ONCE(v) (v)
 #define IS_ERR(x) ((unsigned long)(x) >= (unsigned long)-4095)
@@ -291,9 +296,8 @@ static int inode_owner_or_capable(
     return owner_ok;
 }
 
-static int superblock_init_error, resolve_doinit, resolve_original;
+static int resolve_doinit, resolve_original;
 static int orig_calls;
-static int ksu_selinux_superblock_init(void) { return superblock_init_error; }
 static int original_impl(""" + hook_params + r""");
 static void *ksu_resolve_symbol_for_functable_hook(const char *name)
 {
@@ -324,7 +328,7 @@ static void reset(void)
     perm_calls[0] = perm_calls[1] = perm_calls[2] = 0;
     relabelto_last_tsid = 0;
     owner_ok = 1; owner_calls = 0;
-    superblock_init_error = 0; resolve_doinit = 1; resolve_original = 1;
+    selinux_hide_superblock_error = 0; resolve_doinit = 1; resolve_original = 1;
     orig_calls = 0;
     inode_obj.i_sb = &sb_obj;
     inode_obj.security = &isec_obj;
@@ -461,7 +465,7 @@ int main(void)
     CHECK(selinux_hide_init_setxattr() == 0);
     CHECK(selinux_inode_setxattr_hook.original == original_impl);
     CHECK(inode_doinit_with_dentry_fn == inode_doinit_impl && !bad_call);
-    reset(); superblock_init_error = -ENOMEM;
+    reset(); selinux_hide_superblock_error = -ENOMEM;
     CHECK(selinux_hide_init_setxattr() == -ENOMEM && !bad_call);
     reset(); resolve_doinit = 0;
     CHECK(selinux_hide_init_setxattr() == -ENOENT && !bad_call);

@@ -47,7 +47,7 @@ fail:
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 13, 0)
 static u32 superblock_blob_offset __ro_after_init;
 
-int ksu_selinux_superblock_init(void)
+int __init ksu_selinux_superblock_init(void)
 {
 	struct ksu_btf_field field;
 	s32 offset;
