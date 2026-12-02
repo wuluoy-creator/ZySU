@@ -193,6 +193,15 @@ bool inject_superkey_to_lkm(const std::string& lkm_path, const std::string& supe
     bool found = false;
     for (size_t i = 0; i + SUPERKEY_BLOCK_LEN <= size; i++) {
         if (memcmp(&content[i], magic_bytes.data(), magic_bytes.size()) == 0) {
+            // The 8-byte magic alone is a weak marker; it could coincide with
+            // unrelated bytes elsewhere in the binary and a write there would
+            // corrupt the module. Only accept matches whose flags field is a
+            // known SuperKey state: the unpatched sentinel or a patched mode.
+            uint64_t flags_field = 0;
+            memcpy(&flags_field, &content[i + 32], sizeof(flags_field));
+            if (flags_field != ~0ULL && flags_field > SUPERKEY_VERIFICATION_KEY_ONLY) {
+                continue;
+            }
             memcpy(&content[i + 8], salt.data(), salt.size());
             memcpy(&content[i + 24], &hash, sizeof(hash));
             memcpy(&content[i + 32], &flags, sizeof(flags));

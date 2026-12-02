@@ -168,6 +168,7 @@ static uid_t authenticated_manager_uid = KSU_INVALID_UID;
 static int superkey_lock, superkey_spin_depth, superkey_spin_errors;
 static int password_failures, mark_refreshes;
 static unsigned long jiffies;
+static unsigned long superkey_package_refresh_jiffies;
 static bool superkey_set, superkey_bypassed;
 #define ksu_signature_bypass superkey_bypassed
 static uid_t test_current_uid;
@@ -349,6 +350,7 @@ static ssize_t kernel_read(struct file *file, void *out, size_t size, loff_t *po
         "static bool track_throne_locked",
         "void track_throne(bool",
         "bool ksu_is_manager_package_uid",
+        "bool ksu_is_manager_package_pinned",
         "bool ksu_is_manager_auth_candidate",
         "bool ksu_refresh_manager_package",
     ))
@@ -393,6 +395,7 @@ static void init_fixture(void) {
     superkey_set = superkey_bypassed = false;
     password_failures = mark_refreshes = 0;
     jiffies = 1;
+    superkey_package_refresh_jiffies = 0;
     memset(superkey_auth_limits, 0, sizeof(superkey_auth_limits));
     reset_counts();
 }

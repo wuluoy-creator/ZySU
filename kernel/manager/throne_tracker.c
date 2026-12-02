@@ -539,6 +539,11 @@ bool ksu_is_manager_package_uid(uid_t uid)
 	return appid != KSU_INVALID_UID && uid % PER_USER_RANGE == appid;
 }
 
+bool ksu_is_manager_package_pinned(void)
+{
+	return READ_ONCE(ksu_manager_package_appid) != KSU_INVALID_UID;
+}
+
 bool ksu_is_manager_auth_candidate(uid_t uid)
 {
 #ifdef CONFIG_KSU_SUPERKEY

@@ -334,7 +334,15 @@ static int ksu_handle_prctl_superkey(int option, unsigned long arg2)
 
 	if (option != KSU_PRCTL_SUPERKEY_AUTH)
 		return 0;
-	if (!superkey_is_set() ||
+	if (!superkey_is_set())
+		return 0;
+	/* The manager package appid is pinned by an asynchronous throne scan.
+	 * It can still be unknown when the manager's first post-boot prctl
+	 * authentication arrives, because scans scheduled at module init run
+	 * before /data is mounted. Let the task-work path refresh the mapping
+	 * instead of silently dropping the attempt; superkey_authenticate()
+	 * still fails closed when the caller is not the manager package. */
+	if (ksu_is_manager_package_pinned() &&
 	    !ksu_is_manager_package_uid(current_uid().val))
 		return 0;
 

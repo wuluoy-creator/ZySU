@@ -93,6 +93,9 @@ static u64 ksu_superkey_verification_mode __read_mostly = 0;
 
 static uid_t authenticated_manager_uid = -1;
 static DEFINE_SPINLOCK(superkey_lock);
+/* Bounds packages.list refreshes triggered while the manager package appid is
+ * still unknown after boot (see superkey_authenticate). */
+static unsigned long superkey_package_refresh_jiffies;
 struct superkey_auth_limit {
 	uid_t uid;
 	unsigned long expires;
@@ -204,7 +207,22 @@ int superkey_authenticate(const char *key)
 
 	/* All transports share this gate; foreign packages cannot consume the
 	 * manager's quota or cause package scans and password hashing. */
-	if (!superkey_is_set() || !ksu_is_manager_package_uid(uid))
+	if (!superkey_is_set())
+		return -EACCES;
+	/* The manager package appid is pinned by an asynchronous throne scan.
+	 * Scans scheduled at module init can run before /data is mounted, so
+	 * the manager's first post-boot authentication may arrive while the
+	 * appid is still unknown. Refresh the mapping here instead of failing
+	 * closed; without this the automatic post-reboot login is lost until a
+	 * manual retry. The refresh is bounded to once per second and a caller
+	 * that is not the manager package still cannot authenticate. */
+	if (!ksu_is_manager_package_uid(uid) &&
+	    !ksu_is_manager_package_pinned() &&
+	    time_after_eq(jiffies, superkey_package_refresh_jiffies + HZ)) {
+		superkey_package_refresh_jiffies = jiffies;
+		track_throne(true);
+	}
+	if (!ksu_is_manager_package_uid(uid))
 		return -EACCES;
 	if (!superkey_auth_allowed(uid))
 		return -EAGAIN;

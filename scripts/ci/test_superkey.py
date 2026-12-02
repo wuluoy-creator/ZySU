@@ -293,6 +293,61 @@ int main(void) {
     return COMMON + preamble + production + body
 
 
+def boot_race_source():
+    return harness(superkey=True) + r"""
+int main(void) {
+    /* Boot race: the throne scan that pins the manager package appid is
+     * asynchronous and can miss the moment the manager's first post-boot
+     * authentication arrives. authenticate() must refresh the mapping itself
+     * instead of failing closed and losing the automatic login. */
+    init_fixture();
+    superkey_set = superkey_bypassed = true;
+    test_current_uid = 110001;
+    CHECK(ksu_manager_package_appid == KSU_INVALID_UID);
+    jiffies += HZ;
+    CHECK(superkey_authenticate("correct-key") == 0);
+    CHECK(ksu_manager_package_appid == 10001 && superkey_is_manager());
+    CHECK(mark_refreshes == 1 && !password_failures);
+
+    /* A failed refresh (packages.list unreadable) fails closed; once the file
+     * becomes readable the retry succeeds without manual intervention. */
+    init_fixture();
+    superkey_set = superkey_bypassed = true;
+    list_open_error = 1;
+    test_current_uid = 110001;
+    jiffies += HZ;
+    CHECK(superkey_authenticate("correct-key") == -EACCES);
+    CHECK(ksu_manager_package_appid == KSU_INVALID_UID);
+    list_open_error = 0;
+    jiffies += HZ;
+    CHECK(superkey_authenticate("correct-key") == 0);
+    CHECK(ksu_manager_package_appid == 10001 && superkey_is_manager());
+
+    /* Requests from other packages cannot authenticate even when the refresh
+     * they triggered pins the mapping. */
+    init_fixture();
+    superkey_set = superkey_bypassed = true;
+    test_current_uid = 10002;
+    jiffies += HZ;
+    CHECK(superkey_authenticate("correct-key") == -EACCES);
+    CHECK(ksu_manager_package_appid == 10001 && !superkey_is_manager());
+    CHECK(!password_failures);
+
+    /* A pinned mapping never triggers another refresh from a wrong package. */
+    mark_refreshes = 0;
+    test_current_uid = 10002;
+    CHECK(superkey_authenticate("correct-key") == -EACCES);
+    CHECK(mark_refreshes == 0);
+    test_current_uid = 10003;
+    CHECK(superkey_authenticate("correct-key") == -EACCES);
+    CHECK(mark_refreshes == 0);
+    CHECK(!live_allocations && !allocation_errors && !creds_depth && !lock_depth && !bad_lock);
+    CHECK(!superkey_spin_depth && !superkey_spin_errors);
+    return 0;
+}
+"""
+
+
 def native_transport_source():
     preamble = r"""
 typedef unsigned long long uint64_t;
@@ -425,5 +480,6 @@ if __name__ == "__main__":
     run_test(compiler, "superkey-configuration", configuration_source())
     run_test(compiler, "superkey-signature-policy", signature_policy_source())
     run_test(compiler, "superkey-rate-limit", rate_limit_source())
+    run_test(compiler, "superkey-boot-race", boot_race_source())
     run_test(compiler, "superkey-first-login-tracepoint", tracepoint_source())
     run_test(compiler, "superkey-native-single-attempt", native_transport_source())
