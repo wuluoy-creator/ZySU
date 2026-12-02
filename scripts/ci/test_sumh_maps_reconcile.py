@@ -385,7 +385,8 @@ int main(void) {
                       &changed, SUMH_POLICY_SCOPE_SPOOF));
     CHECK(!memcmp(output, line_boot, strlen(line_boot) + 1) && !path_calls);
 
-    /* No module mounts at install time: reconciliation stays unarmed. */
+    /* A proxy whose reconciliation is not armed passes lines through
+     * unchanged (install-time arming no longer depends on mount state). */
     proxy.maps_reconcile = false;
     proxy.maps_install_tgid = 17;
     ksu_module_mounted = false;

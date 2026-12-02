@@ -325,16 +325,16 @@ int main(void) {
     CHECK(!allocated.filter_invalidated);
     file.f_op = &original;
     file.f_mode = FMODE_LSEEK | FMODE_PREAD;
-    /* An unarmed SPOOF proxy (no detach, no module mounts, no maps-spoof
-     * feature) invalidates instead of filtering. The kind selector no
-     * longer routes such readers, so install the proxy directly. */
+    /* A SPOOF proxy without its feature gates is armed for self-reads but
+     * invalidates instead of filtering. The kind selector no longer
+     * routes such readers, so install the proxy directly. */
     umount_app = 1;
     ksu_module_mounted = 0;
     sumh_feature_enabled_mask = SUMH_FEATURE_MOUNT_HIDE;
     CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_NONE);
     CHECK(sumh_mount_proxy_install_file(&file, SUMH_PROC_PROXY_MAPS,
                                         SUMH_POLICY_SCOPE_SPOOF) == 0);
-    CHECK(!allocated.maps_reconcile && allocated.maps_install_tgid == 12345);
+    CHECK(allocated.maps_reconcile && allocated.maps_install_tgid == 12345);
     CHECK(!sumh_mount_proxy_filter_active(&allocated));
     CHECK(allocated.filter_invalidated == 1);
     file.f_op = &original;

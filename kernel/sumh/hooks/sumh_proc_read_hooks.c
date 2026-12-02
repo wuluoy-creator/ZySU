@@ -1041,14 +1041,11 @@ static int sumh_mount_proxy_install_file(struct file *file,
 		proxy->maps_install_tgid = task_tgid_vnr(current);
 		/* Identity reconciliation needs the reader's own namespace:
 		 * only accept files for the opener itself. Cross-process maps
-		 * reads keep the unfiltered (or explicit-rule) view. View
-		 * readers always reconcile; spoof readers only need it for
-		 * per-app detach or module-mount divergence. */
-		proxy->maps_reconcile =
-		    (scope != SUMH_POLICY_SCOPE_SPOOF ||
-		     ksu_is_unshare_mnt_enabled() || ksu_module_mounted) &&
-		    (maps_pid == proxy->maps_install_tgid ||
-		     maps_pid == task_pid_vnr(current));
+		 * reads keep the unfiltered (or explicit-rule) view. Arming
+		 * never depends on the one-shot module-mount event; the
+		 * read-time activation gate decides whether filtering runs. */
+		proxy->maps_reconcile = maps_pid == proxy->maps_install_tgid ||
+					maps_pid == task_pid_vnr(current);
 	}
 	proxy->orig_f_mode = READ_ONCE(file->f_mode);
 	proxy->proxy_fops = *orig_fops;
