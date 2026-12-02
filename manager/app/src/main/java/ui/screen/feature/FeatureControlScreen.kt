@@ -1,13 +1,13 @@
 package ui.screen.feature
 
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -18,26 +18,19 @@ import androidx.compose.ui.unit.dp
 import com.zying.zysu.Natives
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.KsuIsValid
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
 import com.zying.zysu.ui.util.LocalSnackbarHost
 import com.zying.zysu.ui.util.getFeatureStatus
 import com.zying.zysu.ui.util.getFeatureValue
 import com.zying.zysu.ui.util.restartAdbd
 import com.zying.zysu.ui.util.setFeatureValue
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ui.screen.moreSettings.component.MoreSettingsItemPosition
-import ui.screen.moreSettings.component.SettingsCard
-import ui.screen.moreSettings.component.SwitchSettingItem
+import com.itos.coui.layout.Group
+import com.zying.zysu.ui.component.ToggleRow
 
 internal object FeatureControlState {
     var suLogEnabled by mutableStateOf<Boolean?>(null)
@@ -108,16 +101,12 @@ private fun CoroutineScope.persistFeature(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
-fun FeatureControlScreen(navigator: DestinationsNavigator) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
+fun FeatureControlScreen(navigator: ManagerNavigator) {
+    Page(
         topBar = {
-            FeatureControlTopBar(onBack = { navigator.popBackStack() }, scrollBehavior = scrollBehavior)
+            FeatureControlTopBar(onBack = { navigator.popBackStack() }, )
         },
-        contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             FeatureControlContent()
@@ -180,15 +169,15 @@ fun FeatureControlContent(
             .padding(top = 8.dp)
     ) {
         KsuIsValid {
-            SettingsCard {
+            Group {
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_SELINUX_HIDE,
-                    icon = Icons.Filled.Security,
+                    icon = AppGlyph.Security,
                     title = stringResource(R.string.settings_selinux_hide),
                     summary = stringResource(R.string.settings_selinux_hide_summary),
                     runtimeSummary = selinuxHideRuntimeSummary,
                     state = selinuxHide,
-                    groupPosition = MoreSettingsItemPosition.First,
+
                     onChange = { enabled ->
                         scope.persistFeature(
                             state = selinuxHide,
@@ -203,7 +192,7 @@ fun FeatureControlContent(
 
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_WEBVIEW_ZYGOTE_UMOUNT,
-                    icon = Icons.Filled.Language,
+                    icon = AppGlyph.Language,
                     title = stringResource(R.string.settings_webview_zygote_umount),
                     summary = stringResource(R.string.settings_webview_zygote_umount_summary),
                     state = webViewZygoteUmount,
@@ -221,7 +210,7 @@ fun FeatureControlContent(
 
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_SHELL_SU_ADB_ONLY,
-                    icon = Icons.Filled.Security,
+                    icon = AppGlyph.Security,
                     title = stringResource(R.string.settings_shell_su_adb_only),
                     summary = stringResource(R.string.settings_shell_su_adb_only_summary),
                     state = shellSuAdbOnly,
@@ -238,11 +227,11 @@ fun FeatureControlContent(
 
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_ADB_ROOT,
-                    icon = Icons.Filled.DeveloperMode,
+                    icon = AppGlyph.DeveloperMode,
                     title = stringResource(R.string.settings_adb_root),
                     summary = stringResource(R.string.settings_adb_root_summary),
                     state = adbRoot,
-                    groupPosition = MoreSettingsItemPosition.Last,
+
                     onChange = { enabled ->
                         scope.persistFeature(
                             state = adbRoot,
@@ -263,10 +252,10 @@ fun FeatureControlContent(
                 )
             }
 
-            SettingsCard {
+            Group {
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_HIDE_BOOTLOADER,
-                    icon = Icons.Filled.Lock,
+                    icon = AppGlyph.Lock,
                     title = stringResource(R.string.hide_bl_title),
                     summary = if (hideBootloader.checked) {
                         stringResource(R.string.hide_bl_enabled)
@@ -274,7 +263,7 @@ fun FeatureControlContent(
                         stringResource(R.string.hide_bl_disabled)
                     },
                     state = hideBootloader,
-                    groupPosition = MoreSettingsItemPosition.Only,
+
                     onChange = { enabled ->
                         scope.persistFeature(
                             state = hideBootloader,
@@ -333,7 +322,7 @@ internal fun IsolationKernelSettings(
         title = stringResource(R.string.settings_unshare_mnt),
         summary = stringResource(R.string.settings_unshare_mnt_summary),
         state = unshareMnt,
-        groupPosition = if (ksmSupported) MoreSettingsItemPosition.First else MoreSettingsItemPosition.Only,
+
         enabled = enabled && !saving,
         onChange = { checked ->
             if (enabled && !unshareMnt.saving && !suPathSaving) {
@@ -358,7 +347,7 @@ internal fun IsolationKernelSettings(
 @Composable
 internal fun SuperuserLogSetting(
     enabled: Boolean = true,
-    groupPosition: MoreSettingsItemPosition = MoreSettingsItemPosition.Last,
+
     onSavingChanged: (Boolean) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -369,11 +358,11 @@ internal fun SuperuserLogSetting(
 
     FeatureSwitchItem(
         featureId = Natives.FEATURE_SULOG,
-        icon = Icons.Filled.Visibility,
+        icon = AppGlyph.Visibility,
         title = stringResource(R.string.settings_disable_sulog),
         summary = stringResource(R.string.settings_disable_sulog_summary),
         state = suLog,
-        groupPosition = groupPosition,
+
         enabled = enabled,
         onChange = { checked ->
             if (enabled && !suLog.saving) {
@@ -396,7 +385,7 @@ private fun FeatureSwitchItem(
     title: String,
     summary: String,
     state: FeatureToggleState,
-    groupPosition: MoreSettingsItemPosition = MoreSettingsItemPosition.Middle,
+
     enabled: Boolean = true,
     runtimeSummary: String? = null,
     onChange: (Boolean) -> Unit
@@ -410,37 +399,34 @@ private fun FeatureSwitchItem(
     }
     val renderedSummary = if (runtimeSummary == null) baseSummary else "$baseSummary\n$runtimeSummary"
 
-    SwitchSettingItem(
+    ToggleRow(
         icon = icon,
         title = title,
         summary = renderedSummary,
         checked = state.checked,
         enabled = enabled && status == "supported" && !state.saving,
-        groupPosition = groupPosition,
-        onChange = onChange
+        onCheckedChange = onChange,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FeatureControlTopBar(
     onBack: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior
+
 ) {
     val title: @Composable () -> Unit = {
-        YukiTopBarTitle(text = stringResource(R.string.feature_control))
+        PageTitle(text = stringResource(R.string.feature_control))
     }
     val navigationIcon: @Composable () -> Unit = {
-        IconButton(onClick = onBack) {
-            YukiIcon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.back)
+        GlyphButton(onClick = onBack) {
+            Glyph(
+                imageVector = AppGlyph.ArrowBack,
+                contentDescription = stringResource(R.string.back),
             )
         }
     }
-    YukiTopAppBar(
+    PageBar(
         title = title,
         navigationIcon = navigationIcon,
-        scrollBehavior = scrollBehavior,
     )
 }

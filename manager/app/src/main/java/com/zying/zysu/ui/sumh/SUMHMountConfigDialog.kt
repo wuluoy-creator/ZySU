@@ -1,5 +1,9 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -10,19 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,8 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiAlertDialog
-import com.zying.zysu.ui.component.YukiIcon
 import com.zying.zysu.ui.sumh.util.SUMHManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -69,60 +58,63 @@ internal fun SUMHMountConfigDialog(
     val selectableModes = SUMHManager.mountModes.filter { it != "sumh" || sumhAvailable || it == initialMode }
     val canSave = !isSaving && selectedMode != initialMode && (selectedMode != "sumh" || sumhAvailable)
 
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = { if (!isSaving) onDismiss() },
         modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = {
+        heading = {
             Column {
-                Text(stringResource(R.string.sumh_mount_config))
-                Text(moduleName, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                AppText(stringResource(R.string.sumh_mount_config))
+                AppText(moduleName, style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant)
             }
         },
-        text = {
+        body = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (globalMode != "auto") Text(
+                error?.let { AppText(it, color = ZysuColors.danger) }
+                if (globalMode != "auto") AppText(
                     stringResource(R.string.sumh_global_override, modeLabels[globalMode] ?: globalMode),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(stringResource(R.string.sumh_mount_mode), style = MaterialTheme.typography.titleSmall)
+                AppText(stringResource(R.string.sumh_mount_mode), style = ZysuType.heading)
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     selectableModes.forEach { mode ->
-                        FilterChip(
+                        ChoicePill(
                             selected = selectedMode == mode,
                             onClick = { selectedMode = mode; error = null },
                             enabled = !isSaving && (mode != "sumh" || sumhAvailable),
-                            label = { Text(modeLabels[mode] ?: mode) },
+                            label = { AppText(modeLabels[mode] ?: mode) },
                             leadingIcon = {
-                                YukiIcon(
-                                    if (selectedMode == mode) Icons.Outlined.Check else when (mode) {
-                                        "sumh" -> Icons.Outlined.Memory
-                                        "overlay" -> Icons.Outlined.Layers
-                                        "magic" -> Icons.Outlined.AutoFixHigh
-                                        "none" -> Icons.Outlined.Block
-                                        else -> Icons.Outlined.Settings
-                                    }, null, Modifier.size(FilterChipDefaults.IconSize),
+                                Glyph(
+                                    if (selectedMode == mode) AppGlyph.Check else when (mode) {
+                                        "sumh" -> AppGlyph.Memory
+                                        "overlay" -> AppGlyph.Layers
+                                        "magic" -> AppGlyph.AutoFixHigh
+                                        "none" -> AppGlyph.Block
+                                        else -> AppGlyph.Settings
+                                    },
+                                    null,
+                                    Modifier.size(18.dp),
                                 )
                             },
                         )
                     }
                 }
-                Text(stringResource(R.string.sumh_module_rules_reboot),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                AppText(stringResource(R.string.sumh_module_rules_reboot),
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant)
             }
         },
-        confirmButton = {
-            Button(onClick = {
-                if (!canSave) return@Button
+        primaryActions = {
+            ActionButton(
+                onClick = {
+                if (!canSave) return@ActionButton
                 val mode = selectedMode
                 isSaving = true
                 scope.launch {
@@ -136,11 +128,17 @@ internal fun SUMHMountConfigDialog(
                         isSaving = false
                     }
                 }
-            }, enabled = canSave) { Text(stringResource(android.R.string.ok)) }
+            },
+                enabled = canSave,
+            ) { AppText(stringResource(android.R.string.ok)) }
         },
-        dismissButton = {
-            TextButton(enabled = !isSaving, onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                enabled = !isSaving,
+                onClick = onDismiss,
+            ) {
+                AppText(stringResource(android.R.string.cancel))
             }
         },
     )

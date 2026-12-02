@@ -1,5 +1,11 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -17,16 +23,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Engineering
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -49,33 +45,21 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.InstallScreenDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.zying.zysu.KernelVersion
 import com.zying.zysu.Natives
 import com.zying.zysu.R
 import com.zying.zysu.integrity.KsudIntegrity
 import com.zying.zysu.integrity.KsudIntegrityStatus
 import com.zying.zysu.superkey.SuperKeyHelper
-import com.zying.zysu.ui.component.AppLogo
-import com.zying.zysu.ui.component.LocalBottomBarPadding
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.menu.couiMenuAnchor
+import com.itos.coui.menu.rememberCouiMenuAnchor
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.component.*
 import com.zying.zysu.ui.sumh.HomeSUMHCard
 import com.zying.zysu.ui.component.KsudStatusCard
 import com.zying.zysu.ui.component.rememberConfirmDialog
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiPageScaffold
-import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.component.YukiPullToRefreshBox
 import com.zying.zysu.ui.component.clickHapticFeedback
-import com.zying.zysu.ui.theme.CardConfig
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardColors
-import com.zying.zysu.ui.theme.getCardShape
-import com.zying.zysu.ui.theme.getCardElevation
-import com.zying.zysu.ui.theme.UtilityPreviewTheme
 import com.zying.zysu.ui.util.LocalSnackbarHost
 import com.zying.zysu.ui.util.KsuCli
 import com.zying.zysu.ui.util.checkNewVersion
@@ -97,10 +81,8 @@ import kotlinx.coroutines.withContext
  * @author ShirkNeko
  * @date 2025/9/29.
  */
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>(start = true)
 @Composable
-fun HomeScreen(navigator: DestinationsNavigator) {
+fun HomeScreen(navigator: ManagerNavigator) {
     val context = LocalContext.current
     val viewModel = viewModel<HomeViewModel>()
     val coroutineScope = rememberCoroutineScope()
@@ -254,19 +236,13 @@ fun HomeScreen(navigator: DestinationsNavigator) {
     }
 
     val scrollState = rememberScrollState()
-    LaunchedEffect(viewModel.homeLayout) {
-        scrollState.scrollTo(0)
-    }
 
-    YukiPageScaffold(
+    Page(
         topBar = {
-            TopBar(showReboot = viewModel.systemStatus.isManager && viewModel.systemStatus.ksuVersion != null)
+            HomeHeader(showReboot = viewModel.systemStatus.isManager && viewModel.systemStatus.ksuVersion != null)
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-        )
     ) { innerPadding ->
-        YukiPullToRefreshBox(
+        RefreshRegion(
             isRefreshing = viewModel.isRefreshing,
             onRefresh = { viewModel.onPullRefresh(context) },
             indicatorTopPadding = innerPadding.calculateTopPadding(),
@@ -280,7 +256,7 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                     .padding(innerPadding)
                     .wrapContentWidth(Alignment.CenterHorizontally)
                     .widthIn(max = HomeMaxWidth)
-                    .padding(bottom = LocalBottomBarPadding.current)
+
                     .padding(horizontal = HomeHorizontalPadding)
                     .padding(top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -293,10 +269,9 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                         isSuperKeyMode = isSuperKeyConfigured || superKeyAuthSuccess,
                         needsAuthentication = needsSuperKeyAuth,
                     )
-                    HomeLayoutContent(
-                        style = viewModel.homeLayout,
+                    HomeOverview(
                         state = layoutState,
-                        onInstall = { navigator.navigate(InstallScreenDestination) },
+                        onInstall = { navigator.navigate(ManagerRoute.Install) },
                         onAuthenticate = { superKeyDialog.show() },
                         daemon = { KsudSummaryCard(it, ksudIntegrityStatus, homeRefreshKey, viewModel) },
                         kernel = { HomeSUMHCard(it,
@@ -305,10 +280,10 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                         warnings = {
                             if (ksudIntegrityStatus == KsudIntegrityStatus.MISMATCH) WarningCard(stringResource(R.string.ksud_integrity_warning))
                             if (viewModel.systemStatus.requireNewKernel) WarningCard(stringResource(R.string.require_kernel_version),
-                                onClick = { navigator.navigate(InstallScreenDestination) })
+                                onClick = { navigator.navigate(ManagerRoute.Install) })
                             if (viewModel.systemStatus.requireNewManager) WarningCard(stringResource(R.string.require_manager_version))
                             if (viewModel.systemStatus.showLkmUpdate) WarningCard(stringResource(R.string.home_lkm_update_available),
-                                color = MaterialTheme.colorScheme.primary, onClick = { navigator.navigate(InstallScreenDestination) })
+                                color = CouiTheme.colorScheme.accent, onClick = { navigator.navigate(ManagerRoute.Install) })
                             if (viewModel.systemStatus.ksuVersion != null && !viewModel.systemStatus.isRootAvailable) WarningCard(stringResource(R.string.grant_root_failed))
                             if (viewModel.informationLoadFailed) WarningCard(stringResource(R.string.home_load_retry), onClick = { viewModel.onPullRefresh(context) })
                         },
@@ -322,16 +297,15 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                 if (viewModel.isExtendedDataLoaded || hasLoadedExtended) {
                     // 链接卡片
                     if (!viewModel.isHideLinkCard) {
-                        ElevatedCard(
-                            modifier = Modifier.border(getCardBorder(), getCardShape()),
-                            shape = getCardShape(),
-                            colors = getCardColors(MaterialTheme.colorScheme.surfaceContainerLow),
-                            elevation = getCardElevation(),
+                        Panel(
+                            modifier = Modifier,
+                            shape = CouiPageDefaults.shape,
+                            color = CouiTheme.colorScheme.card,
                         ) {
                             ContributionCard()
-                            HorizontalDivider(
+                            Divider(
                                 modifier = Modifier.padding(start = 56.dp, end = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                color = CouiTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                             )
                             DonateCard()
                         }
@@ -345,7 +319,7 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator()
+                        ActivityIndicator()
                     }
                 }
 
@@ -382,7 +356,7 @@ fun UpdateCard() {
         val updateDialog = rememberConfirmDialog(onConfirm = { uriHandler.openUri(newVersionUrl) })
         WarningCard(
             message = stringResource(id = R.string.new_version_available).format(newVersionCode),
-            color = MaterialTheme.colorScheme.outlineVariant,
+            color = CouiTheme.colorScheme.outlineVariant,
             onClick = {
                 if (changelog.isEmpty()) {
                     uriHandler.openUri(newVersionUrl)
@@ -399,95 +373,30 @@ fun UpdateCard() {
     }
 }
 
-private data class RebootMenuOption(
-    @param:StringRes val label: Int,
-    val reason: String = "",
-)
-
 @Composable
-private fun RebootDropdownItem(
-    option: RebootMenuOption,
-    index: Int,
-    count: Int,
-    onSelected: () -> Unit,
-) {
-    val shape = MenuDefaults.itemShape(index, count).shape
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = ListItemDefaults.SegmentedGap / 2)
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(shape)
-            .background(
-                MaterialTheme.colorScheme.surfaceContainer.copy(
-                    alpha = CardConfig.cardAlpha
-                )
-            )
-            .clickable {
-                onSelected()
-                reboot(option.reason)
-            }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(option.label),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Normal,
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun TopBar(showReboot: Boolean = false) {
-    YukiTopAppBar(
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                AppLogo(
-                    modifier = Modifier.size(28.dp),
-                )
-                YukiTopBarTitle(
-                    text = stringResource(R.string.app_name),
-                )
-            }
-        },
+internal fun HomeHeader(showReboot: Boolean) {
+    PageBar(
+        title = { PageTitle(stringResource(R.string.app_name)) },
+        expanded = true,
         actions = {
             if (showReboot) {
-                var showDropdown by remember { mutableStateOf(false) }
-                IconButton(onClick = {
-                    showDropdown = true
-                }) {
-                    YukiIcon(
-                        imageVector = Icons.Filled.PowerSettingsNew,
-                        contentDescription = stringResource(id = R.string.reboot)
+                var open by remember { mutableStateOf(false) }
+                val anchor = rememberCouiMenuAnchor()
+                GlyphButton(
+                    onClick = { open = true },
+                    modifier = Modifier.couiMenuAnchor(anchor),
+                ) {
+                    Glyph(
+                        AppGlyph.PowerSettingsNew,
+                        stringResource(R.string.reboot),
                     )
-
-                    val rebootOptions = buildList {
-                        add(RebootMenuOption(R.string.reboot))
-                        add(RebootMenuOption(R.string.reboot_recovery, "recovery"))
-                        add(RebootMenuOption(R.string.reboot_bootloader, "bootloader"))
-                        add(RebootMenuOption(R.string.reboot_fastbootd, "fastboot"))
-                        add(RebootMenuOption(R.string.reboot_download, "download"))
-                        add(RebootMenuOption(R.string.reboot_edl, "edl"))
-                    }
-
-                    DropdownMenu(
-                        expanded = showDropdown,
-                        onDismissRequest = { showDropdown = false },
-                        modifier = Modifier.clickHapticFeedback(),
-                    ) {
-                        rebootOptions.forEachIndexed { index, option ->
-                            RebootDropdownItem(
-                                option = option,
-                                index = index,
-                                count = rebootOptions.size,
-                                onSelected = { showDropdown = false },
-                            )
-                        }
+                }
+                val options = listOf(R.string.reboot to "", R.string.reboot_recovery to "recovery",
+                    R.string.reboot_bootloader to "bootloader", R.string.reboot_fastbootd to "fastboot",
+                    R.string.reboot_download to "download", R.string.reboot_edl to "edl")
+                ActionMenu(expanded = open, onDismissRequest = { open = false }, anchor = anchor) {
+                    options.forEach { (label, reason) ->
+                        add(CouiMenuItem(value = { open = false; reboot(reason); Unit }, text = stringResource(label)))
                     }
                 }
             }
@@ -498,14 +407,13 @@ internal fun TopBar(showReboot: Boolean = false) {
 @Composable
 fun WarningCard(
     message: String,
-    color: Color = MaterialTheme.colorScheme.error,
+    color: Color = ZysuColors.danger,
     onClick: (() -> Unit)? = null
 ) {
-    ElevatedCard(
-        modifier = Modifier.border(getCardBorder(), getCardShape()),
-        shape = getCardShape(),
-        colors = getCardColors(MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = getCardElevation(),
+    Panel(
+        modifier = Modifier,
+        shape = CouiPageDefaults.shape,
+        color = CouiTheme.colorScheme.card,
     ) {
         Row(
             modifier = Modifier
@@ -514,17 +422,17 @@ fun WarningCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            YukiIcon(
-                imageVector = Icons.Outlined.Warning,
+            Glyph(
+                imageVector = AppGlyph.Warning,
                 contentDescription = null,
                 tint = color,
                 modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.width(12.dp))
-            Text(
+            AppText(
                 text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = ZysuType.supporting,
+                color = CouiTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -547,24 +455,24 @@ private fun HomeLinkRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        YukiIcon(
+        Glyph(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = CouiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(24.dp),
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = title, style = MaterialTheme.typography.titleSmall)
-            Text(
+            AppText(text = title, style = ZysuType.heading)
+            AppText(
                 text = content,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = ZysuType.supporting,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
             )
         }
-        YukiIcon(
-            imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+        Glyph(
+            imageVector = AppGlyph.NavigateNext,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = CouiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
         )
     }
@@ -576,7 +484,7 @@ fun ContributionCard() {
     HomeLinkRow(
         title = stringResource(R.string.home_ContributionCard_kernelsu),
         content = stringResource(R.string.home_click_to_ContributionCard_kernelsu),
-        icon = Icons.Default.Code,
+        icon = AppGlyph.Code,
         onClick = { uriHandler.openUri("https://github.com/wuluoy-creator/ZySU") },
     )
 }
@@ -587,7 +495,7 @@ fun DonateCard() {
     HomeLinkRow(
         title = stringResource(R.string.home_support_title),
         content = stringResource(R.string.home_support_content),
-        icon = Icons.Default.FavoriteBorder,
+        icon = AppGlyph.FavoriteBorder,
         onClick = { uriHandler.openUri("https://patreon.com/weishu") },
     )
 }
@@ -598,7 +506,7 @@ private fun homeLayoutState(
     isSignatureOk: Boolean,
     isSuperKeyMode: Boolean,
     needsAuthentication: Boolean,
-): HomeLayoutState {
+): HomeOverviewState {
     val system = viewModel.systemStatus
     val info = viewModel.systemInfo
     val installed = system.ksuVersion != null
@@ -631,17 +539,17 @@ private fun homeLayoutState(
         add(HomeFact("android", stringResource(R.string.home_android_version),
             stringResource(R.string.home_android_api, info.androidVersion.readable(), Build.VERSION.SDK_INT)))
         info.workingMode?.takeIf { system.isManager }?.let { add(HomeFact("mode", stringResource(R.string.home_working_mode), it)) }
-        add(HomeFact("seccomp", stringResource(R.string.home_seccomp_status), stringResource(when (info.seccompStatus) {
+        if (!viewModel.isHideSeccompStatus) add(HomeFact("seccomp", stringResource(R.string.home_seccomp_status), stringResource(when (info.seccompStatus) {
             -1 -> R.string.seccomp_status_not_supported
             0 -> R.string.seccomp_status_disabled
             1 -> R.string.seccomp_status_strict
             2 -> R.string.seccomp_status_filter
             else -> R.string.seccomp_status_unknown
         })))
-        if (info.zygiskImplement.isNotBlank() && info.zygiskImplement != "None") {
+        if (!viewModel.isHideZygiskImplement && info.zygiskImplement.isNotBlank() && info.zygiskImplement != "None") {
             add(HomeFact("zygisk", stringResource(R.string.home_zygisk_implement), info.zygiskImplement))
         }
-        if (info.metaModuleImplement.isNotBlank() && info.metaModuleImplement != "None") {
+        if (!viewModel.isHideMetaModuleImplement && info.metaModuleImplement.isNotBlank() && info.metaModuleImplement != "None") {
             add(HomeFact("mount", stringResource(R.string.home_meta_module_implement), info.metaModuleImplement))
         }
     }
@@ -651,14 +559,14 @@ private fun homeLayoutState(
         HomeFact("build", stringResource(R.string.home_build_id), info.buildId.readable()),
         HomeFact("fingerprint", stringResource(R.string.home_fingerprint), info.fingerprint.readable()),
     )
-    return HomeLayoutState(
+    return HomeOverviewState(
         status = HomeStatusPresentation(
             title = stringResource(when { !installed -> R.string.home_not_installed; system.safeMode -> R.string.safe_mode; else -> R.string.home_working }),
             installed = installed, safeMode = system.safeMode, version = version, badges = badges,
             needsAuthentication = needsAuthentication,
         ),
-        facts = visibleHomeFacts(facts, viewModel.visibleHomeFactIds),
-        buildFacts = visibleHomeFacts(buildFacts, viewModel.visibleHomeFactIds),
+        facts = facts,
+        buildFacts = buildFacts,
         showBuildDetails = viewModel.showDeviceDetails,
     )
 }
@@ -697,57 +605,4 @@ fun getManagerVersion(context: Context): Pair<String, Long> {
     val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)!!
     val versionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
     return Pair(packageInfo.versionName!!, versionCode)
-}
-
-@Preview(name = "Home cards · light", widthDp = 360, heightDp = 640)
-@Preview(name = "Home cards · compact", widthDp = 320, heightDp = 800, locale = "zh-rCN")
-@Preview(name = "Home cards · dark", widthDp = 360, heightDp = 640, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview(name = "Home cards · large text", widthDp = 320, heightDp = 900, fontScale = 2f)
-@Preview(name = "Home cards · landscape", widthDp = 800, heightDp = 360)
-@Composable
-private fun HomeStatusLayoutPreview() {
-    HomeStatusPreviewContent(installed = true)
-}
-
-@Preview(name = "Home cards · uninstalled", widthDp = 320, heightDp = 640)
-@Composable
-private fun UninstalledStatusPreview() {
-    HomeStatusPreviewContent(installed = false)
-}
-
-@Preview(name = "Home cards · safe mode and mismatch", widthDp = 360, heightDp = 740)
-@Composable
-private fun SafeModeStatusPreview() {
-    HomeStatusPreviewContent(installed = true, safeMode = true)
-}
-
-@Composable
-private fun HomeStatusPreviewContent(installed: Boolean, safeMode: Boolean = false) {
-    UtilityPreviewTheme {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                HomeLayoutContent(HomeLayoutStyle.Circle, HomeLayoutState(
-                    status = HomeStatusPresentation(
-                        title = stringResource(when { !installed -> R.string.home_not_installed; safeMode -> R.string.safe_mode; else -> R.string.home_working }),
-                        installed = installed, safeMode = safeMode,
-                        version = if (installed) HomeFact("module", stringResource(R.string.home_layout_kernel_module), "v1.3.0-94ca662a-nc", "v1.3.0") else null,
-                        needsAuthentication = !installed,
-                    ),
-                    facts = listOf(HomeFact("device", stringResource(R.string.home_device_model), "Android device")),
-                ))
-            }
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun WarningCardPreview() {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        WarningCard(message = "Warning message")
-        WarningCard(
-            message = "Warning message ",
-            MaterialTheme.colorScheme.outlineVariant,
-            onClick = {})
-    }
 }

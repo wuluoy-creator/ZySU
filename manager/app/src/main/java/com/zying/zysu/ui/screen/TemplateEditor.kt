@@ -1,17 +1,16 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -26,16 +25,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.result.ResultBackNavigator
 import com.zying.zysu.Natives
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPageScaffold
-import com.zying.zysu.ui.component.YukiPanel
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
 import com.zying.zysu.ui.component.profile.RootProfileConfig
 import com.zying.zysu.ui.util.deleteAppProfileTemplate
 import com.zying.zysu.ui.util.getAppProfileTemplate
@@ -47,11 +38,10 @@ import com.zying.zysu.ui.viewmodel.toJSON
  * @author weishu
  * @date 2023/10/20.
  */
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TemplateEditorScreen(
-    navigator: ResultBackNavigator<Boolean>,
+    navigator: ManagerNavigator,
     initialTemplate: TemplateViewModel.TemplateInfo,
     readOnly: Boolean = true,
 ) {
@@ -63,13 +53,6 @@ fun TemplateEditorScreen(
         mutableStateOf(initialTemplate)
     }
 
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
-
-    BackHandler {
-        navigator.navigateBack(result = !readOnly)
-    }
-
     val author = if (initialTemplate.author.isNotEmpty()) "@${initialTemplate.author}" else ""
     val readOnlyHint = if (readOnly) {
         " - ${stringResource(id = R.string.app_profile_template_readonly)}"
@@ -78,7 +61,7 @@ fun TemplateEditorScreen(
     }
     val titleSummary = "${initialTemplate.id}$author$readOnlyHint"
 
-    YukiPageScaffold(
+    Page(
         topBar = {
             val saveTemplateFailed = stringResource(id = R.string.app_profile_template_save_failed)
             val context = LocalContext.current
@@ -92,76 +75,106 @@ fun TemplateEditorScreen(
                     stringResource(R.string.app_profile_template_edit)
                 },
                 readOnly = readOnly,
-                onBack = dropUnlessResumed { navigator.navigateBack(result = !readOnly) },
+                onBack = dropUnlessResumed { navigator.popBackStack() },
                 onDelete = {
                     if (deleteAppProfileTemplate(template.id)) {
-                        navigator.navigateBack(result = true)
+                        navigator.popBackStack()
                     }
                 },
                 onSave = {
                     if (saveTemplate(template, isCreation)) {
-                        navigator.navigateBack(result = true)
+                        navigator.popBackStack()
                     } else {
                         Toast.makeText(context, saveTemplateFailed, Toast.LENGTH_SHORT).show()
                     }
                 },
-                scrollBehavior = scrollBehavior
-            )
+                )
         },
     ) { innerPadding ->
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
-                surface = Color.Transparent
-            )
+        Panel(
+            modifier = Modifier
+                .imePadding()
+
+                .verticalScroll(rememberScrollState())
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .pointerInteropFilter {
+                    // disable click and ripple if readOnly
+                    readOnly
+                },
         ) {
-            YukiPanel(
-                modifier = Modifier
-                    .imePadding()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .verticalScroll(rememberScrollState())
-                    .padding(innerPadding)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .pointerInteropFilter {
-                        // disable click and ripple if readOnly
-                        readOnly
-                    }
-            ) {
-            if (titleSummary.isNotBlank()) {
-                Text(
-                    text = titleSummary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        if (titleSummary.isNotBlank()) {
+            AppText(
+                text = titleSummary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = ZysuType.supporting,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (isCreation) {
+            var errorHint by remember {
+                mutableStateOf("")
             }
-            if (isCreation) {
-                var errorHint by remember {
-                    mutableStateOf("")
-                }
-                val idConflictError = stringResource(id = R.string.app_profile_template_id_exist)
-                val idInvalidError = stringResource(id = R.string.app_profile_template_id_invalid)
-                TextEdit(
-                    label = stringResource(id = R.string.app_profile_template_id),
-                    text = template.id,
-                    errorHint = errorHint,
-                    isError = errorHint.isNotEmpty()
-                ) { value ->
-                    errorHint = if (isTemplateExist(value)) {
-                        idConflictError
-                    } else if (!isValidTemplateId(value)) {
-                        idInvalidError
-                    } else {
-                        ""
-                    }
-                    template = template.copy(id = value)
-                }
-            }
-
+            val idConflictError = stringResource(id = R.string.app_profile_template_id_exist)
+            val idInvalidError = stringResource(id = R.string.app_profile_template_id_invalid)
             TextEdit(
-                label = stringResource(id = R.string.app_profile_template_name),
-                text = template.name
+                label = stringResource(id = R.string.app_profile_template_id),
+                text = template.id,
+                errorHint = errorHint,
+                isError = errorHint.isNotEmpty()
             ) { value ->
-                template.copy(name = value).run {
+                errorHint = if (isTemplateExist(value)) {
+                    idConflictError
+                } else if (!isValidTemplateId(value)) {
+                    idInvalidError
+                } else {
+                    ""
+                }
+                template = template.copy(id = value)
+            }
+        }
+
+        TextEdit(
+            label = stringResource(id = R.string.app_profile_template_name),
+            text = template.name
+        ) { value ->
+            template.copy(name = value).run {
+                if (autoSave) {
+                    if (!saveTemplate(this)) {
+                        // failed
+                        return@run
+                    }
+                }
+                template = this
+            }
+        }
+        TextEdit(
+            label = stringResource(id = R.string.app_profile_template_description),
+            text = template.description
+        ) { value ->
+            template.copy(description = value).run {
+                if (autoSave) {
+                    if (!saveTemplate(this)) {
+                        // failed
+                        return@run
+                    }
+                }
+                template = this
+            }
+        }
+
+        RootProfileConfig(fixedName = true,
+            profile = toNativeProfile(template),
+            onProfileChange = {
+                template.copy(
+                    uid = it.uid,
+                    gid = it.gid,
+                    groups = it.groups,
+                    capabilities = it.capabilities,
+                    context = it.context,
+                    namespace = it.namespace,
+                    rules = it.rules.split("\n")
+                ).run {
                     if (autoSave) {
                         if (!saveTemplate(this)) {
                             // failed
@@ -170,44 +183,7 @@ fun TemplateEditorScreen(
                     }
                     template = this
                 }
-            }
-            TextEdit(
-                label = stringResource(id = R.string.app_profile_template_description),
-                text = template.description
-            ) { value ->
-                template.copy(description = value).run {
-                    if (autoSave) {
-                        if (!saveTemplate(this)) {
-                            // failed
-                            return@run
-                        }
-                    }
-                    template = this
-                }
-            }
-
-            RootProfileConfig(fixedName = true,
-                profile = toNativeProfile(template),
-                onProfileChange = {
-                    template.copy(
-                        uid = it.uid,
-                        gid = it.gid,
-                        groups = it.groups,
-                        capabilities = it.capabilities,
-                        context = it.context,
-                        namespace = it.namespace,
-                        rules = it.rules.split("\n")
-                    ).run {
-                        if (autoSave) {
-                            if (!saveTemplate(this)) {
-                                // failed
-                                return@run
-                            }
-                        }
-                        template = this
-                    }
-                })
-            }
+            })
         }
     }
 }
@@ -249,7 +225,6 @@ fun saveTemplate(template: TemplateViewModel.TemplateInfo, isCreation: Boolean =
     return setAppProfileTemplate(template.id, json.toString())
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopBar(
     title: String,
@@ -257,37 +232,39 @@ private fun TopBar(
     onBack: () -> Unit,
     onDelete: () -> Unit = {},
     onSave: () -> Unit = {},
-    scrollBehavior: TopAppBarScrollBehavior? = null
+
 ) {
     val titleContent: @Composable () -> Unit = {
-        YukiTopBarTitle(text = title)
+        PageTitle(text = title)
     }
     val navigationIcon: @Composable () -> Unit = {
-        IconButton(onClick = onBack) {
-            YukiIcon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+        GlyphButton(onClick = onBack) {
+            Glyph(
+                AppGlyph.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+            )
         }
     }
     val actions: @Composable RowScope.() -> Unit = {
         if (!readOnly) {
-            IconButton(onClick = onDelete) {
-                YukiIcon(
-                    Icons.Filled.DeleteForever,
-                    contentDescription = stringResource(id = R.string.app_profile_template_delete)
+            GlyphButton(onClick = onDelete) {
+                Glyph(
+                    AppGlyph.DeleteForever,
+                    contentDescription = stringResource(id = R.string.app_profile_template_delete),
                 )
             }
-            IconButton(onClick = onSave) {
-                YukiIcon(
-                    imageVector = Icons.Filled.Save,
-                    contentDescription = stringResource(id = R.string.app_profile_template_save)
+            GlyphButton(onClick = onSave) {
+                Glyph(
+                    imageVector = AppGlyph.Save,
+                    contentDescription = stringResource(id = R.string.app_profile_template_save),
                 )
             }
         }
     }
-    YukiTopAppBar(
+    PageBar(
         title = titleContent,
         navigationIcon = navigationIcon,
         actions = actions,
-        scrollBehavior = scrollBehavior,
     )
 }
 
@@ -299,22 +276,20 @@ private fun TextEdit(
     isError: Boolean = false,
     onValueChange: (String) -> Unit = {}
 ) {
-    ListItem(
-        colors = ListItemDefaults.colors(
-            containerColor = Color.Transparent,
-        ),
-        content = {
+    DetailRow(
+        container = Color.Transparent,
+        headlineContent = {
         val keyboardController = LocalSoftwareKeyboardController.current
-        OutlinedTextField(
+        FormField(
             value = text,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(label) },
+            label = { AppText(label) },
             supportingText = {
                 if (errorHint.isNotBlank()) {
-                    Text(
+                    AppText(
                         text = if (isError) errorHint else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        style = ZysuType.supporting,
+                        color = ZysuColors.danger
                     )
                 }
             },
@@ -325,9 +300,10 @@ private fun TextEdit(
             keyboardActions = KeyboardActions(onDone = {
                 keyboardController?.hide()
             }),
-            onValueChange = onValueChange
+            onValueChange = onValueChange,
         )
-    })
+    },
+    )
 }
 
 private fun isValidTemplateId(id: String): Boolean {

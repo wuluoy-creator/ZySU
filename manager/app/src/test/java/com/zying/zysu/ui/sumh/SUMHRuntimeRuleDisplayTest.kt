@@ -1,13 +1,13 @@
 package com.zying.zysu.ui.sumh
 
+import com.zying.zysu.ui.component.SurfaceBox
+import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
@@ -34,7 +34,7 @@ class SUMHRuntimeRuleDisplayTest {
     @Test
     fun partialKernelListExplainsCountAndKeepsRefreshAvailable() {
         var refreshed = 0
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             RulesTab(listOf(SUMHUiAdapter.ActiveRule("hide", "/data/bound", hideState = 2)),
                 SUMHUiAdapter.SUMHStatus.AVAILABLE, true, { refreshed++ }, {}, rulesIncomplete = true)
         } } }
@@ -46,7 +46,7 @@ class SUMHRuntimeRuleDisplayTest {
 
     @Test
     fun featureIsNamedWithoutClaimingModuleOwnership() {
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             RulesTab(listOf(SUMHUiAdapter.ActiveRule("kernel_build_spoof", "enabled")),
                 SUMHUiAdapter.SUMHStatus.AVAILABLE, true, {}, {})
         } } }
@@ -60,7 +60,7 @@ class SUMHRuntimeRuleDisplayTest {
     @Test
     fun searchMatchesSourceAndResetRestoresTheFileView() {
         val mapping = SUMHUiAdapter.ActiveRule("add", "/system/etc/example.conf", "/data/adb/modules/demo/配置 ")
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             RulesTab(listOf(mapping, SUMHUiAdapter.ActiveRule("hide", "/data/hidden")),
                 SUMHUiAdapter.SUMHStatus.AVAILABLE, true, {}, {})
         } } }
@@ -79,7 +79,7 @@ class SUMHRuntimeRuleDisplayTest {
     fun detailsCopyLiteralPathsAndKeepAmbiguousOperandsIntact() {
         val path = "/data/adb/modules/My Module/配置 "
         val raw = "/system/My Files /data/Other Files"
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             RulesTab(listOf(SUMHUiAdapter.ActiveRule("merge", "/system/etc", path),
                 SUMHUiAdapter.ActiveRule("add", raw, rawOperands = true)),
                 SUMHUiAdapter.SUMHStatus.AVAILABLE, true, {}, {})
@@ -99,7 +99,7 @@ class SUMHRuntimeRuleDisplayTest {
     @Test
     fun typeFilterAndQuerySurviveRecreation() {
         val restoration = StateRestorationTester(compose)
-        restoration.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        restoration.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             RulesTab(listOf(SUMHUiAdapter.ActiveRule("add", "/system/example", "/data/source"),
                 SUMHUiAdapter.ActiveRule("hide", "/data/source")),
                 SUMHUiAdapter.SUMHStatus.AVAILABLE, true, {}, {})
@@ -117,8 +117,8 @@ class SUMHRuntimeRuleDisplayTest {
     fun landscapeLargeTextCanReachRowsAndCloseDetails() {
         RuntimeEnvironment.setFontScale(2f)
         val path = "/system/very-long-directory/another-directory/example.conf"
-        compose.setContent { MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
-            Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme(darkTheme = true) {
+            SurfaceBox(Modifier.fillMaxSize()) {
                 RulesTab(listOf(SUMHUiAdapter.ActiveRule("merge", path, "/data/adb/modules/demo/system/etc")),
                     SUMHUiAdapter.SUMHStatus.AVAILABLE, true, {}, {})
             }

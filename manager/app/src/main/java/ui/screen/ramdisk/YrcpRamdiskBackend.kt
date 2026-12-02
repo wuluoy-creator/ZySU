@@ -1,22 +1,6 @@
 package ui.screen.ramdisk
 
 import android.util.Log
-import com.anatdx.yukifb.backend.CopyEntriesCapability
-import com.anatdx.yukifb.backend.CreateEntryCapability
-import com.anatdx.yukifb.backend.DeleteEntriesCapability
-import com.anatdx.yukifb.backend.FileBrowserBackend
-import com.anatdx.yukifb.backend.FileContentCapability
-import com.anatdx.yukifb.backend.FileContentSource
-import com.anatdx.yukifb.backend.HardLinkCapability
-import com.anatdx.yukifb.backend.MoveEntriesCapability
-import com.anatdx.yukifb.backend.RenameEntryCapability
-import com.anatdx.yukifb.backend.SymbolicLinkCapability
-import com.anatdx.yukifb.backend.UnixMetadataCapability
-import com.anatdx.yukifb.model.EntryId
-import com.anatdx.yukifb.model.FileEntry
-import com.anatdx.yukifb.model.FileEntryType
-import com.anatdx.yukifb.model.UnixMetadata
-import com.anatdx.yukifb.model.UnixMetadataPatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,26 +26,17 @@ internal class YrcpRamdiskBackend private constructor(
     private val mutableDirty: MutableStateFlow<Boolean>,
     val fragment: RamdiskFragmentInfo,
     val rootEntry: FileEntry,
-) : FileBrowserBackend,
-    CreateEntryCapability,
-    RenameEntryCapability,
-    DeleteEntriesCapability,
-    CopyEntriesCapability,
-    MoveEntriesCapability,
-    UnixMetadataCapability,
-    SymbolicLinkCapability,
-    HardLinkCapability,
-    FileContentCapability {
+) {
 
     val dirty: StateFlow<Boolean> = mutableDirty.asStateFlow()
 
-    override suspend fun stat(entryId: EntryId): FileEntry =
+    suspend fun stat(entryId: EntryId): FileEntry =
         session.stat(entryId.toNodeId()).toFileEntry(
             rootNodeId = fragment.rootNodeId,
             rootDisplayName = rootDisplayName,
         )
 
-    override suspend fun list(directoryId: EntryId): List<FileEntry> =
+    suspend fun list(directoryId: EntryId): List<FileEntry> =
         session.list(directoryId.toNodeId()).map {
             it.toFileEntry(
                 rootNodeId = fragment.rootNodeId,
@@ -69,7 +44,7 @@ internal class YrcpRamdiskBackend private constructor(
             )
         }
 
-    override suspend fun createFile(parentId: EntryId, name: String): FileEntry {
+    suspend fun createFile(parentId: EntryId, name: String): FileEntry {
         val createdId = session.createFile(
             parentId = parentId.toNodeId(),
             name = name,
@@ -81,7 +56,7 @@ internal class YrcpRamdiskBackend private constructor(
         return stat(createdId.toEntryId())
     }
 
-    override suspend fun createDirectory(parentId: EntryId, name: String): FileEntry {
+    suspend fun createDirectory(parentId: EntryId, name: String): FileEntry {
         val createdId = session.createDirectory(
             parentId = parentId.toNodeId(),
             name = name,
@@ -93,7 +68,7 @@ internal class YrcpRamdiskBackend private constructor(
         return stat(createdId.toEntryId())
     }
 
-    override suspend fun rename(entryId: EntryId, newName: String): FileEntry {
+    suspend fun rename(entryId: EntryId, newName: String): FileEntry {
         val entry = stat(entryId)
         val parentId = entry.parentId
             ?: throw IOException("The archive root cannot be renamed")
@@ -102,14 +77,14 @@ internal class YrcpRamdiskBackend private constructor(
         return stat(entryId)
     }
 
-    override suspend fun delete(entryIds: List<EntryId>) {
+    suspend fun delete(entryIds: List<EntryId>) {
         entryIds.forEach { entryId ->
             session.remove(entryId.toNodeId(), recursive = true)
             markDirty()
         }
     }
 
-    override suspend fun copy(entryIds: List<EntryId>, destinationId: EntryId) {
+    suspend fun copy(entryIds: List<EntryId>, destinationId: EntryId) {
         entryIds.forEach { entryId ->
             val entry = stat(entryId)
             session.copy(entryId.toNodeId(), destinationId.toNodeId(), entry.name)
@@ -117,7 +92,7 @@ internal class YrcpRamdiskBackend private constructor(
         }
     }
 
-    override suspend fun move(entryIds: List<EntryId>, destinationId: EntryId) {
+    suspend fun move(entryIds: List<EntryId>, destinationId: EntryId) {
         entryIds.forEach { entryId ->
             val entry = stat(entryId)
             session.move(entryId.toNodeId(), destinationId.toNodeId(), entry.name)
@@ -125,7 +100,7 @@ internal class YrcpRamdiskBackend private constructor(
         }
     }
 
-    override suspend fun updateMetadata(
+    suspend fun updateMetadata(
         entryIds: List<EntryId>,
         patch: UnixMetadataPatch,
     ) {
@@ -135,7 +110,7 @@ internal class YrcpRamdiskBackend private constructor(
         }
     }
 
-    override suspend fun createSymbolicLink(
+    suspend fun createSymbolicLink(
         parentId: EntryId,
         name: String,
         target: String,
@@ -151,7 +126,7 @@ internal class YrcpRamdiskBackend private constructor(
         return stat(createdId.toEntryId())
     }
 
-    override suspend fun createHardLink(
+    suspend fun createHardLink(
         parentId: EntryId,
         name: String,
         targetId: EntryId,
@@ -165,7 +140,7 @@ internal class YrcpRamdiskBackend private constructor(
         return stat(createdId.toEntryId())
     }
 
-    override suspend fun <T> read(
+    suspend fun <T> read(
         entryId: EntryId,
         reader: suspend (InputStream) -> T,
     ): T {
@@ -175,7 +150,7 @@ internal class YrcpRamdiskBackend private constructor(
         return session.read(entryId.toNodeId(), length, reader)
     }
 
-    override suspend fun replace(entryId: EntryId, source: FileContentSource) {
+    suspend fun replace(entryId: EntryId, source: FileContentSource) {
         val staged = withContext(Dispatchers.IO) {
             File.createTempFile("yrcp_content_", ".tmp", stagingDirectory).also { file ->
                 try {

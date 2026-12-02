@@ -1,5 +1,15 @@
 package com.zying.zysu.ui.component
 
+import com.zying.zysu.R
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogActionStyle
+import com.itos.coui.dialog.CouiDialogDefaults
+import com.itos.coui.dialog.LoadingDialog as CouiLoadingDialog
+import com.itos.coui.menu.rememberCouiWindowBackdrop
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.theme.LocalCouiContentColor
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.graphics.text.LineBreaker
 import android.os.Parcelable
 import android.text.Layout
@@ -16,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,8 +35,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import io.noties.markwon.Markwon
 import io.noties.markwon.utils.NoCopySpannableFactory
 import kotlinx.coroutines.*
@@ -311,9 +318,15 @@ fun rememberLoadingDialog(): LoadingDialogHandle {
     }
     val coroutineScope = rememberCoroutineScope()
 
-    if (visible.value) {
-        LoadingDialog()
-    }
+    val backdrop = rememberCouiWindowBackdrop()
+    CouiLoadingDialog(
+        visible = visible.value,
+        message = stringResource(R.string.ui_operation_loading),
+        backdrop = backdrop,
+        material = if (backdrop != null && CouiDialogDefaults.isMaterialSupported()) {
+            CouiDialogDefaults.material(CouiTheme.isDark)
+        } else null,
+    )
 
     return remember {
         LoadingDialogHandleImpl(visible, coroutineScope)
@@ -337,13 +350,12 @@ private fun rememberConfirmDialog(visuals: ConfirmDialogVisuals, callback: Confi
         }
     )
 
-    if (visible.value) {
-        ConfirmDialog(
-            handle.visuals,
-            confirm = { coroutineScope.launch { resultChannel.send(ConfirmResult.Confirmed) } },
-            dismiss = { coroutineScope.launch { resultChannel.send(ConfirmResult.Canceled) } }
-        )
-    }
+    ConfirmDialog(
+        visible = visible.value,
+        visuals = handle.visuals,
+        confirm = { coroutineScope.launch { resultChannel.send(ConfirmResult.Confirmed) } },
+        dismiss = { coroutineScope.launch { resultChannel.send(ConfirmResult.Canceled) } },
+    )
 
     return handle
 }
@@ -382,56 +394,22 @@ fun rememberCustomDialog(composable: @Composable (dismiss: () -> Unit) -> Unit):
 }
 
 @Composable
-private fun LoadingDialog() {
-    Dialog(
-        onDismissRequest = {},
-        properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false)
+private fun ConfirmDialog(visible: Boolean, visuals: ConfirmDialogVisuals, confirm: () -> Unit, dismiss: () -> Unit) {
+    ManagerDialog(
+        visible = visible,
+        title = visuals.title,
+        message = visuals.content.takeUnless { visuals.isMarkdown },
+        onDismissRequest = dismiss,
+        primary = CouiDialogAction(visuals.confirm ?: stringResource(android.R.string.ok), confirm, style = CouiDialogActionStyle.Primary),
+        secondary = CouiDialogAction(visuals.dismiss ?: stringResource(android.R.string.cancel), dismiss),
     ) {
-        Surface(
-            modifier = Modifier.size(100.dp),
-            shape = MaterialTheme.shapes.extraLarge
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
-            }
-        }
+        if (visuals.isMarkdown) MarkdownContent(visuals.content)
     }
 }
 
 @Composable
-private fun ConfirmDialog(visuals: ConfirmDialogVisuals, confirm: () -> Unit, dismiss: () -> Unit) {
-    YukiAlertDialog(
-        onDismissRequest = {
-            dismiss()
-        },
-        title = {
-            Text(text = visuals.title)
-        },
-        text = {
-            if (visuals.isMarkdown) {
-                MarkdownContent(content = visuals.content)
-            } else {
-                Text(text = visuals.content)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = confirm) {
-                Text(text = visuals.confirm ?: stringResource(id = android.R.string.ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = dismiss) {
-                Text(text = visuals.dismiss ?: stringResource(id = android.R.string.cancel))
-            }
-        },
-    )
-}
-
-@Composable
 private fun MarkdownContent(content: String) {
-    val contentColor = LocalContentColor.current
+    val contentColor = LocalCouiContentColor.current
     val scrollState = rememberScrollState()
 
     Column(

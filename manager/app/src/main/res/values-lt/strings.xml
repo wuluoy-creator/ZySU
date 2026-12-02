@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Leidžiamųjų sąrašo atkūrimas nepavyko: %1$s</string>
     <string name="backup_allowlist">Sukurti leidžiamųjų sąrašo atsarginę kopiją</string>
     <string name="restore_allowlist">Atkurti leidžiamųjų sąrašą</string>
-    <string name="settings_custom_background">Pasirinktinis programos fonas</string>
-    <string name="settings_custom_background_summary">Pasirinkite vaizdą kaip foną</string>
     <string name="settings_change_background">Keisti fono vaizdą</string>
     <string name="settings_change_background_summary">Pasirinkite naują vaizdą išsaugodami kortelių nepermatomumo ir fono pritemdymo nustatymus</string>
-    <string name="settings_card_alpha">Naršymo juostos skaidrumas</string>
     <string name="home_android_version">Android versija</string>
     <string name="home_device_model">Įrenginio modelis</string>
     <string name="su_not_allowed">Supervartotojo teisių suteikimas %s neleidžiamas</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Dinaminės spalvos</string>
     <string name="dynamic_color_summary">Dinaminės spalvos naudojant sistemos temas</string>
     <string name="choose_theme_color">Pasirinkite temos spalvą</string>
-    <string name="color_default">Mėlyna</string>
-    <string name="color_green">Žalia</string>
-    <string name="color_purple">Violetinė</string>
-    <string name="color_orange">Oranžinė</string>
-    <string name="color_pink">Rožinė</string>
-    <string name="color_gray">Pilka</string>
-    <string name="color_yellow">Geltona</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Valymas baigtas</string>
     <string name="reboot_complete_msg">Paleisti iš naujo nedelsiant?</string>
     <string name="yes">Taip</string>
     <string name="no">Ne</string>
     <string name="home_ContributionCard_kernelsu">ZySU Regėjimas</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU – pramogai sukurta KernelSU atšaka. Ypatinga padėka oficialiam KernelSU projektui, SukiSU, Magisk, APatch ir kitiems už jų indėlį.</string>
-    <string name="theme_color">Temos spalva</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM taisymas/diegimas</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Atrakinimo būsenos slėpimas įjungtas, paleiskite iš naujo, kad pritaikytumėte</string>
     <string name="hide_bl_disabled_toast">Atrakinimo būsenos slėpimas išjungtas</string>
     <string name="hide_bl_change_failed">Nepavyko pakeisti atrakinimo būsenos slėpimo parametro</string>
-    <string name="appearance_settings">Tinkinti įrankių juostą</string>
     <string name="back">Atgal</string>
-    <string name="background_set_success">Fonas sėkmingai nustatytas</string>
-    <string name="background_removed">Pasirinktiniai fonai pašalinti</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Pasirinkite naudojamą WebUI variklį</string>
     <string name="engine_auto_select">Automatinis pasirinkimas</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Programos kalba</string>
     <string name="language_system_default">Sekti sistemą</string>
-    <string name="settings_card_dim">Kortelės tamsumo reguliavimas</string>
     <!-- Flash related -->
     <string name="error_code">klaidos kodas</string>
     <string name="check_log">Patikrinkite žurnalą</string>
@@ -450,8 +434,6 @@
     <string name="settings_webview_zygote_umount_summary">Atjungti modulius nuo WebView zygote, kad nenutekėtų prijungimų informacija. Tai gali sutrikdyti WebView išteklius keičiančių modulių veikimą. Įsigalios paleidus iš naujo.</string>
     <string name="hide_seccomp_status">Slėpti Seccomp būseną</string>
     <string name="hide_seccomp_status_summary">Slėpti Seccomp būseną pradžios puslapyje</string>
-    <string name="predictive_back_gesture">Nuspėjamasis grįžimo gestas</string>
-    <string name="predictive_back_gesture_summary">Grįžtant pagal gestą peržiūrėti ankstesnį puslapį. Pagal numatymą išjungta.</string>
     <string name="feature_control">Funkcijų valdymas</string>
     <string name="home_working_mode">Veikimo režimas</string>
     <string name="settings_superkey_management">SuperKey valdymas</string>

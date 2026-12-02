@@ -1,56 +1,63 @@
 package com.zying.zysu.ui.util
 
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private var activeNoticeOwner: SnackbarController? = null
+
+enum class NoticeDuration(internal val millis: Long?) { Short(4_000), Long(10_000), Indefinite(null) }
+
 class SnackbarController(private val scope: CoroutineScope) {
-    val hostState = SnackbarHostState()
-    private var snackbarJob: Job? = null
+    internal data class Notice(val text: String, val actionLabel: String?, val dismissible: Boolean, val onAction: () -> Unit)
+
+    internal var notice by mutableStateOf<Notice?>(null)
+        private set
+    private var expiry: Job? = null
 
     fun showSnackbar(
         message: String,
         actionLabel: String? = null,
         withDismissAction: Boolean = false,
-        duration: SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite,
+        duration: NoticeDuration = if (actionLabel == null) NoticeDuration.Short else NoticeDuration.Indefinite,
         onAction: () -> Unit = {},
     ) {
         scope.launch(Dispatchers.Main.immediate) {
-            activeSnackbar?.cancel()
-            snackbarJob = launch {
-                try {
-                    val result = hostState.showSnackbar(message, actionLabel, withDismissAction, duration)
-                    if (result == SnackbarResult.ActionPerformed) onAction()
-                } finally {
-                    if (activeSnackbar === coroutineContext[Job]) activeSnackbar = null
-                }
-            }
-            activeSnackbar = snackbarJob
+            activeNoticeOwner?.clear()
+            activeNoticeOwner = this@SnackbarController
+            notice = Notice(message, actionLabel, withDismissAction, onAction)
+            expiry = duration.millis?.let { millis -> launch { delay(millis); clear() } }
         }
     }
 
     fun dismiss() {
-        scope.launch(Dispatchers.Main.immediate) {
-            snackbarJob?.cancel()
-            snackbarJob = null
-        }
+        scope.launch(Dispatchers.Main.immediate) { clear() }
     }
 
-    private companion object {
-        // Local and activity hosts share one active presentation on the main thread.
-        var activeSnackbar: Job? = null
+    internal fun performAction() {
+        val action = notice?.onAction ?: return
+        clear()
+        action()
+    }
+
+    private fun clear() {
+        expiry?.cancel()
+        expiry = null
+        notice = null
+        if (activeNoticeOwner === this) activeNoticeOwner = null
+    }
+
+    @Composable
+    internal fun BindToComposition() {
+        DisposableEffect(this) { onDispose { clear() } }
     }
 }
 
 @Composable
 fun rememberSnackbarController(): SnackbarController {
     val scope = rememberCoroutineScope()
-    return remember(scope) { SnackbarController(scope) }
+    return remember(scope) { SnackbarController(scope) }.also { it.BindToComposition() }
 }

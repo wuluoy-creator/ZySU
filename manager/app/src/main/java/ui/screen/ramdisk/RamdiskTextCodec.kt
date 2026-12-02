@@ -1,6 +1,5 @@
 package ui.screen.ramdisk
 
-import com.anatdx.yukifb.model.TextFileEncoding
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -247,17 +246,11 @@ private fun hasHigherConfidenceUnicodeInterpretation(
     return supportedRamdiskTextEncodings
         .asSequence()
         .filter { encoding ->
-            encoding != TextFileEncoding.UTF_8 &&
-                encoding != TextFileEncoding.UTF_8_BOM &&
-                when (encoding) {
-                    TextFileEncoding.UTF_16_BE,
-                    TextFileEncoding.UTF_16_LE,
-                    -> bytes.size % 2 == 0
-
-                    TextFileEncoding.UTF_32_BE,
-                    TextFileEncoding.UTF_32_LE,
-                    -> bytes.size % 4 == 0
-                }
+            when (encoding) {
+                TextFileEncoding.UTF_16_BE, TextFileEncoding.UTF_16_LE -> bytes.size % 2 == 0
+                TextFileEncoding.UTF_32_BE, TextFileEncoding.UTF_32_LE -> bytes.size % 4 == 0
+                else -> false
+            }
         }
         .mapNotNull { encoding ->
             runCatching {

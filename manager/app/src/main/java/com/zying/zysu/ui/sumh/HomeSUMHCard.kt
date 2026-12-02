@@ -1,14 +1,16 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -18,18 +20,12 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiIcon
 import com.zying.zysu.ui.component.HomeServiceCardContent
 import com.zying.zysu.ui.component.HomeServiceStatusRow
 import com.zying.zysu.ui.component.HomeServiceValueRow
 import com.zying.zysu.ui.component.HomeCompactServiceContent
 import com.zying.zysu.ui.component.LocalCompactHomeServices
-import com.zying.zysu.ui.component.YukiAlertDialog
 import com.zying.zysu.ui.screen.home.compactHomeValue
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardColors
-import com.zying.zysu.ui.theme.getCardShape
-import com.zying.zysu.ui.theme.getCardElevation
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as Controller
 import kotlinx.coroutines.CancellationException
 
@@ -103,7 +99,7 @@ internal fun SUMHStatusSummaryCard(
     includeRuntimeDetails: Boolean = false,
     includeKernel: Boolean = false,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = CouiTheme.colorScheme
     val warning = if (systemInfo?.sumhMismatch == true) {
         systemInfo.mismatchMessage ?: stringResource(R.string.sumh_mismatch_default)
     } else null
@@ -129,8 +125,8 @@ internal fun SUMHStatusSummaryCard(
     }
     val statusColor = when {
         loading || unavailableReason != null -> colors.onSurfaceVariant
-        hasWarning -> colors.error
-        available && systemInfo?.viewsEnabled == true -> colors.primary
+        hasWarning -> ZysuColors.danger
+        available && systemInfo?.viewsEnabled == true -> colors.accent
         else -> colors.onSurfaceVariant
     }
     // The source returns the SUMH kernel protocol, not a release or daemon version.
@@ -153,65 +149,67 @@ internal fun SUMHStatusSummaryCard(
     var showFailureDetails by rememberSaveable(failureDetails) { mutableStateOf(false) }
     var showProtocolDetails by rememberSaveable(protocolDescription) { mutableStateOf(false) }
     val canRefresh = refreshEnabled && !loading && unavailableReason == null
-    val cardColors = getCardColors(colors.surfaceContainerLow)
+    val cardColors = colors.card
     val compact = LocalCompactHomeServices.current && !includeRuntimeDetails
 
-    ElevatedCard(
+    Panel(
         onClick = onRefresh,
         enabled = canRefresh,
         modifier = modifier.heightIn(min = if (compact) 100.dp else 136.dp)
-            .border(getCardBorder(), getCardShape())
+
             .semantics {
                 onClick(label = refreshLabel, action = null)
                 stateDescription = statusText
             },
-        shape = getCardShape(),
-        colors = cardColors.copy(
-            disabledContainerColor = cardColors.containerColor,
-            disabledContentColor = cardColors.contentColor,
-        ),
-        elevation = getCardElevation(),
+        shape = CouiPageDefaults.shape,
+        color = cardColors,
     ) {
         val label = stringResource(R.string.service_card_protocol)
         val displayProtocol = protocol?.let { compactHomeValue(it, 24) } ?: "—"
         val statusContent: @Composable () -> Unit = {
             HomeServiceStatusRow(statusText, statusColor, "sumh") {
                 if (loading) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                } else YukiIcon(
+                    ActivityIndicator(
+                        Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else Glyph(
                     when {
-                        unavailableReason != null -> Icons.Outlined.Lock
-                        hasWarning -> Icons.Outlined.Warning
-                        available && systemInfo?.viewsEnabled == true -> Icons.Outlined.Visibility
-                        available && systemInfo?.viewsEnabled == false -> Icons.Outlined.VisibilityOff
-                        available -> Icons.Outlined.Layers
-                        else -> Icons.AutoMirrored.Outlined.HelpOutline
+                        unavailableReason != null -> AppGlyph.Lock
+                        hasWarning -> AppGlyph.Warning
+                        available && systemInfo?.viewsEnabled == true -> AppGlyph.Visibility
+                        available && systemInfo?.viewsEnabled == false -> AppGlyph.VisibilityOff
+                        available -> AppGlyph.Layers
+                        else -> AppGlyph.HelpOutline
                     },
-                    null, Modifier.size(16.dp), tint = statusColor,
+                    null,
+                    Modifier.size(16.dp),
+                    tint = statusColor,
                 )
             }
         }
         val supportingContent: @Composable ColumnScope.() -> Unit = {
             if (!loading && unavailableReason == null && failureDetails != null) {
                 Column {
-                    TextButton(
+                    ActionButton(
+                        variant = ActionVariant.Quiet,
                         onClick = { showFailureDetails = !showFailureDetails },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         contentPadding = PaddingValues(vertical = 6.dp),
                     ) {
-                        Text(
+                        AppText(
                             stringResource(if (showFailureDetails) R.string.home_sumh_hide_error else R.string.home_sumh_show_error),
                             Modifier.weight(1f),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = ZysuType.caption,
                         )
-                        YukiIcon(
-                            if (showFailureDetails) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                        Glyph(
+                            if (showFailureDetails) AppGlyph.KeyboardArrowUp else AppGlyph.KeyboardArrowDown,
                             null,
                             Modifier.size(20.dp),
                         )
                     }
                     if (showFailureDetails) {
-                        SelectionContainer { Text(failureDetails, style = MaterialTheme.typography.bodySmall, color = colors.error) }
+                        SelectionContainer { AppText(failureDetails, style = ZysuType.supporting, color = ZysuColors.danger) }
                     }
                 }
             }
@@ -219,21 +217,21 @@ internal fun SUMHStatusSummaryCard(
                 unavailableReason == null && systemInfo != null
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HorizontalDivider(color = colors.outlineVariant)
+                    Divider(color = colors.outlineVariant)
                     SUMHRuntimeDetails(systemInfo, includeKernel)
                 }
             }
         }
         if (compact) {
             HomeCompactServiceContent(
-                title = "SUMH", description = titleDescription, icon = Icons.Outlined.Memory,
+                title = "SUMH", description = titleDescription, icon = AppGlyph.Memory,
                 enabled = canRefresh, tag = "sumh", label = label, value = displayProtocol,
                 valueDescription = protocolDescription, onDetails = { showProtocolDetails = true },
                 status = statusContent, supporting = supportingContent,
             )
         } else {
             HomeServiceCardContent(
-                title = "SUMH", description = titleDescription, icon = Icons.Outlined.Memory,
+                title = "SUMH", description = titleDescription, icon = AppGlyph.Memory,
                 enabled = canRefresh, tag = "sumh",
                 value = {
                     HomeServiceValueRow(label, displayProtocol, protocolDescription, "sumh") { showProtocolDetails = true }
@@ -243,16 +241,19 @@ internal fun SUMHStatusSummaryCard(
         }
     }
     if (showProtocolDetails) {
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = { showProtocolDetails = false },
-            title = { Text(titleDescription) },
-            text = {
+            heading = { AppText(titleDescription) },
+            body = {
                 SelectionContainer {
-                    Text(listOfNotNull(protocolDescription, failureDetails, unavailableReason).distinct().joinToString("\n\n"),
+                    AppText(listOfNotNull(protocolDescription, failureDetails, unavailableReason).distinct().joinToString("\n\n"),
                         Modifier.verticalScroll(rememberScrollState()))
                 }
             },
-            confirmButton = { TextButton(onClick = { showProtocolDetails = false }) { Text(stringResource(android.R.string.ok)) } },
+            primaryActions = { ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = { showProtocolDetails = false },
+            ) { AppText(stringResource(android.R.string.ok)) } },
         )
     }
 }
@@ -288,10 +289,10 @@ private fun SUMHRuntimeDetails(systemInfo: Controller.SystemInfo, includeKernel:
 @Composable
 private fun RuntimeInfo(label: String, value: String, monospace: Boolean = false) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
+        AppText(label, style = ZysuType.caption, color = CouiTheme.colorScheme.onSurfaceVariant)
+        AppText(
             value,
-            style = MaterialTheme.typography.bodyMedium,
+            style = ZysuType.supporting,
             fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default,
         )
     }

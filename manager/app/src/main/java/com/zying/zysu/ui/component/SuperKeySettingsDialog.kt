@@ -1,12 +1,11 @@
 package com.zying.zysu.ui.component
 
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,22 +34,22 @@ fun SuperKeySettingsDialog(onDismiss: () -> Unit, onKeyCleared: () -> Unit) {
     val clearKeyDialogTitle = stringResource(R.string.clear_super_key)
     val clearKeyDialogContent = stringResource(R.string.settings_clear_super_key_dialog)
 
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = {
             if (confirmingClear) confirmingClear = false else onDismiss()
         },
-        title = {
-            Text(
+        heading = {
+            AppText(
                 if (confirmingClear) clearKeyDialogTitle
                 else stringResource(R.string.settings_superkey_management)
             )
         },
-        text = {
+        body = {
             if (confirmingClear) {
-                Text(clearKeyDialogContent)
+                AppText(clearKeyDialogContent)
             } else {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    SwitchItem(
+                    ToggleRow(
                         title = stringResource(R.string.settings_donot_store_superkey),
                         summary = stringResource(R.string.settings_donot_store_superkey_summary),
                         checked = skipStoreSuperKey,
@@ -60,9 +59,9 @@ fun SuperKeySettingsDialog(onDismiss: () -> Unit, onKeyCleared: () -> Unit) {
                             hasSavedSuperKey = SuperKeyHelper.hasSavedSuperKey(context)
                             autoAuthenticateSuperKey =
                                 SuperKeyHelper.isAutoAuthenticationEnabled(context)
-                        }
+                        },
                     )
-                    SwitchItem(
+                    ToggleRow(
                         title = stringResource(R.string.settings_auto_authenticate_superkey),
                         summary = stringResource(R.string.settings_auto_authenticate_superkey_summary),
                         checked = autoAuthenticateSuperKey,
@@ -70,40 +69,50 @@ fun SuperKeySettingsDialog(onDismiss: () -> Unit, onKeyCleared: () -> Unit) {
                         onCheckedChange = {
                             autoAuthenticateSuperKey = it
                             SuperKeyHelper.setAutoAuthenticationEnabled(context, it)
-                        }
+                        },
                     )
-                    OutlinedButton(
+                    ActionButton(
+                        variant = ActionVariant.Outline,
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = { confirmingClear = true }
+                        onClick = { confirmingClear = true },
                     ) {
-                        Text(clearKeyDialogTitle)
+                        AppText(clearKeyDialogTitle)
                     }
                 }
             }
         },
-        confirmButton = {
+        primaryActions = {
             if (confirmingClear) {
-                TextButton(onClick = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = {
                     SuperKeyHelper.clearSavedSuperKey(context)
                     hasSavedSuperKey = false
                     autoAuthenticateSuperKey = false
                     confirmingClear = false
                     onKeyCleared()
-                }) {
-                    Text(stringResource(android.R.string.ok))
+                },
+                ) {
+                    AppText(stringResource(android.R.string.ok))
                 }
             } else {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.close))
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = onDismiss,
+                ) {
+                    AppText(stringResource(R.string.close))
                 }
             }
         },
-        dismissButton = if (confirmingClear) {
+        secondaryActions = if (confirmingClear) {
             {
-                TextButton(onClick = { confirmingClear = false }) {
-                    Text(stringResource(android.R.string.cancel))
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { confirmingClear = false },
+                ) {
+                    AppText(stringResource(android.R.string.cancel))
                 }
             }
-        } else null
+        } else null,
     )
 }

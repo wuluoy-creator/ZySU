@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">許可リストの復元に失敗: %1$s</string>
     <string name="backup_allowlist">許可リストをバックアップ</string>
     <string name="restore_allowlist">許可リストを復元</string>
-    <string name="settings_custom_background">アプリの背景を変更</string>
-    <string name="settings_custom_background_summary">背景にする画像を選択してください</string>
     <string name="settings_change_background">背景画像を変更</string>
     <string name="settings_change_background_summary">カードの不透明度や背景の暗さの設定を保持したまま新しい画像を選択します</string>
-    <string name="settings_card_alpha">ナビゲーションバーの透過</string>
     <string name="home_android_version">Android バージョン</string>
     <string name="home_device_model">デバイスモデル</string>
     <string name="su_not_allowed">「%s」にスーパーユーザー権限を付与することはできません</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">ダイナミックカラー</string>
     <string name="dynamic_color_summary">システムテーマのダイナミックカラーを使用します。</string>
     <string name="choose_theme_color">テーマカラーを選択</string>
-    <string name="color_default">ブルー</string>
-    <string name="color_green">グリーン</string>
-    <string name="color_purple">パープル</string>
-    <string name="color_orange">オレンジ</string>
-    <string name="color_pink">ピンク</string>
-    <string name="color_gray">グレー</string>
-    <string name="color_yellow">イエロー</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">スクラブが完了しました</string>
     <string name="reboot_complete_msg">すぐに再起動しますか？</string>
     <string name="yes">はい</string>
     <string name="no">いいえ</string>
     <string name="home_ContributionCard_kernelsu">ZySU ビジョン</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU は、楽しむために生まれた KernelSU のフォークです。KernelSU 公式プロジェクトをはじめ、SukiSU、Magisk、APatch などの貢献に心から感謝します。</string>
-    <string name="theme_color">テーマカラー</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM の修復またはインストール</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">ロック解除状態の隠蔽を有効にしました。再起動して適用してください</string>
     <string name="hide_bl_disabled_toast">ロック解除状態の隠蔽を無効にしました</string>
     <string name="hide_bl_change_failed">ロック解除状態の隠蔽設定の変更に失敗しました</string>
-    <string name="appearance_settings">ツールバーをカスタマイズ</string>
     <string name="back">戻る</string>
-    <string name="background_set_success">背景の設定が成功しました</string>
-    <string name="background_removed">カスタム背景を削除しました</string>
     <!-- Webui X settings -->
     <string name="use_webuix">WebUI で使用するエンジン</string>
     <string name="engine_auto_select">自動選択</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">アプリの言語</string>
     <string name="language_system_default">システムに従う</string>
-    <string name="settings_card_dim">カードの暗さを調整</string>
     <!-- Flash related -->
     <string name="error_code">エラーコード</string>
     <string name="check_log">ログを確認してください</string>
@@ -467,8 +451,6 @@
     <string name="settings_webview_zygote_umount_summary">WebView zygote からモジュールをアンマウントし、マウント情報の漏洩を防ぎます。WebView のリソースを変更するモジュールが動作しなくなる可能性があります。再起動後に反映されます。</string>
     <string name="hide_seccomp_status">Seccomp の状態を隠す</string>
     <string name="hide_seccomp_status_summary">ホーム画面の Seccomp の状態情報を隠す</string>
-    <string name="predictive_back_gesture">予測型「戻る」ジェスチャー</string>
-    <string name="predictive_back_gesture_summary">戻るジェスチャーに合わせて前の画面をプレビューします。デフォルトではオフです</string>
     <string name="feature_control">機能の制御</string>
     <string name="home_working_mode">動作モード</string>
     <string name="settings_superkey_management">SuperKey の管理</string>

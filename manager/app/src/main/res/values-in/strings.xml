@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">Gagal memulihkan daftar izin: %1$s</string>
     <string name="backup_allowlist">Cadangkan Daftar Izin</string>
     <string name="restore_allowlist">Pulihkan Daftar Izin</string>
-    <string name="settings_custom_background">Latar belakang kustom</string>
-    <string name="settings_custom_background_summary">Pilih gambar untuk latar belakang</string>
     <string name="settings_change_background">Ganti gambar latar belakang</string>
     <string name="settings_change_background_summary">Pilih gambar baru tanpa mengubah opasitas kartu dan pengaturan peredupan latar belakang</string>
-    <string name="settings_card_alpha">NavBar transparant</string>
     <string name="home_android_version">Versi Android</string>
     <string name="home_device_model">Model Perangkat</string>
     <string name="su_not_allowed">Memberikan hak superuser kepada %s tidak diizinkan</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">Warna dinamik</string>
     <string name="dynamic_color_summary">Warna dinamik, menggunakan sistem tema</string>
     <string name="choose_theme_color">Pilih warna tema</string>
-    <string name="color_default">Biru</string>
-    <string name="color_green">Hijau</string>
-    <string name="color_purple">Ungu</string>
-    <string name="color_orange">Oren</string>
-    <string name="color_pink">Ping</string>
-    <string name="color_gray">Abu</string>
-    <string name="color_yellow">Kuning</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Pembersihan selesai</string>
     <string name="reboot_complete_msg">Apakah ingin restart sekarang?</string>
     <string name="yes">Iya</string>
     <string name="no">Tidak</string>
     <string name="home_ContributionCard_kernelsu">ZySU Visi</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, sebuah fork KernelSU yang lahir untuk bersenang-senang. Terima kasih khusus kepada proyek resmi KernelSU serta SukiSU, Magisk, APatch, dan lainnya atas kontribusi mereka.</string>
-    <string name="theme_color">Warna Tema</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Perbaikan/pemasangan LKM</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">Sembunyikan status buka kunci diaktifkan, mulai ulang untuk menerapkan</string>
     <string name="hide_bl_disabled_toast">Sembunyikan status buka kunci dinonaktifkan</string>
     <string name="hide_bl_change_failed">Gagal mengubah pengaturan sembunyikan status buka kunci</string>
-    <string name="appearance_settings">Kustomisasi toolbar</string>
     <string name="back">Kembali</string>
-    <string name="background_set_success">Set latar belakang berhasil</string>
-    <string name="background_removed">Latar belakang khusus yang dihapus</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Pilih jenis webUI untuk digunakan</string>
     <string name="engine_auto_select">Otomatis memilih</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Bahasa Aplikasi</string>
     <string name="language_system_default">Mengikuti sistem</string>
-    <string name="settings_card_dim">Penyesuaian Kegelapan Kartu</string>
     <!-- Flash related -->
     <string name="error_code">Kode error</string>
     <string name="check_log">Silahkan periksa log</string>
@@ -469,8 +453,6 @@
     <string name="settings_webview_zygote_umount_summary">Lepaskan mount modul dari WebView zygote untuk mencegah kebocoran informasi mount. Modul yang mengubah sumber daya WebView mungkin tidak berfungsi. Berlaku setelah mulai ulang.</string>
     <string name="hide_seccomp_status">Sembunyikan status Seccomp</string>
     <string name="hide_seccomp_status_summary">Sembunyikan informasi status Seccomp di beranda</string>
-    <string name="predictive_back_gesture">Gestur kembali prediktif</string>
-    <string name="predictive_back_gesture_summary">Pratinjau halaman sebelumnya mengikuti gestur kembali. Nonaktif secara bawaan</string>
     <string name="feature_control">Kontrol fitur</string>
     <string name="home_working_mode">Mode kerja</string>
     <string name="settings_superkey_management">Pengelolaan SuperKey</string>

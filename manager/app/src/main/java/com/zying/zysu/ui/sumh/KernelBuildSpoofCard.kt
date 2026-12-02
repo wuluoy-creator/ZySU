@@ -1,15 +1,15 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -22,8 +22,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiAlertDialog
-import com.zying.zysu.ui.component.YukiIcon
 import com.zying.zysu.ui.sumh.util.KERNEL_BUILD_EARLY_STAGE
 import com.zying.zysu.ui.sumh.util.KernelBuildState
 import com.zying.zysu.ui.sumh.util.SUMHFeatureSupport
@@ -31,7 +29,6 @@ import com.zying.zysu.ui.sumh.util.SUMHManager
 import com.zying.zysu.ui.sumh.util.kernelBuildOverride
 import com.zying.zysu.ui.sumh.util.validKernelBuildField
 import kotlinx.coroutines.CancellationException
-import ui.screen.moreSettings.component.SettingsIconBadge
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as Controller
 
 private sealed interface KernelBuildRead {
@@ -90,15 +87,18 @@ internal fun KernelBuildSpoofCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SettingsIconBadge(Icons.Filled.Memory)
+            GlyphTile(AppGlyph.Memory)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.sumh_kernel_build_spoof),
-                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                Text(summary, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                AppText(stringResource(R.string.sumh_kernel_build_spoof),
+                    style = ZysuType.body, fontWeight = FontWeight.Medium)
+                AppText(summary, style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant)
             }
-            YukiIcon(Icons.AutoMirrored.Filled.NavigateNext, null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Glyph(
+                AppGlyph.NavigateNext,
+                null,
+                tint = CouiTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 
@@ -152,67 +152,81 @@ private fun KernelBuildSpoofDialog(
         ))
     }
 
-    YukiAlertDialog(
+    ModalPanel(
         modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.sumh_kernel_build_spoof)) },
-        text = {
+        heading = { AppText(stringResource(R.string.sumh_kernel_build_spoof)) },
+        body = {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                OutlinedTextField(
+                FormField(
                     value = release,
                     onValueChange = { release = it; saveRequested = false },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = editable,
                     singleLine = true,
-                    label = { Text(stringResource(R.string.sumh_kernel_build_release)) },
-                    placeholder = { Text(runtime?.originalRelease ?: stringResource(R.string.sumh_kernel_build_use_original)) },
+                    label = { AppText(stringResource(R.string.sumh_kernel_build_release)) },
+                    placeholder = { AppText(runtime?.originalRelease ?: stringResource(R.string.sumh_kernel_build_use_original)) },
                     isError = !releaseValid,
                     supportingText = {
-                        Text(stringResource(if (releaseValid) R.string.sumh_kernel_build_use_original
+                        AppText(stringResource(if (releaseValid) R.string.sumh_kernel_build_use_original
                             else R.string.sumh_kernel_build_release_invalid))
                     },
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
                 )
-                OutlinedTextField(
+                FormField(
                     value = version,
                     onValueChange = { version = it; saveRequested = false },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = editable,
                     singleLine = true,
-                    label = { Text(stringResource(R.string.sumh_kernel_build_version)) },
-                    placeholder = { Text(runtime?.originalVersion ?: stringResource(R.string.sumh_kernel_build_use_original)) },
+                    label = { AppText(stringResource(R.string.sumh_kernel_build_version)) },
+                    placeholder = { AppText(runtime?.originalVersion ?: stringResource(R.string.sumh_kernel_build_use_original)) },
                     isError = !versionValid,
                     supportingText = {
-                        Text(stringResource(if (versionValid) R.string.sumh_kernel_build_use_original
+                        AppText(stringResource(if (versionValid) R.string.sumh_kernel_build_use_original
                             else R.string.sumh_kernel_build_invalid))
                     },
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { save() }),
                 )
-                Text(stringResource(R.string.sumh_kernel_build_save_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                AppText(stringResource(R.string.sumh_kernel_build_save_desc),
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant)
                 if (read == KernelBuildRead.Failed) {
-                    Text(stringResource(R.string.sumh_kernel_build_read_failed),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = onRetry, enabled = editable, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.retry))
+                    AppText(stringResource(R.string.sumh_kernel_build_read_failed),
+                        style = ZysuType.supporting, color = ZysuColors.danger)
+                    ActionButton(
+                        variant = ActionVariant.Quiet,
+                        onClick = onRetry,
+                        enabled = editable,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        AppText(stringResource(R.string.retry))
                     }
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = { save() }, enabled = canSave, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sumh_rule_save))
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = { save() },
+                enabled = canSave,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                AppText(stringResource(R.string.sumh_rule_save))
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sumh_rules_cancel))
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                AppText(stringResource(R.string.sumh_rules_cancel))
             }
         },
     )

@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Khôi phục danh sách cho phép thất bại: %1$s</string>
     <string name="backup_allowlist">Sao lưu danh sách cho phép</string>
     <string name="restore_allowlist">Khôi phục danh sách cho phép</string>
-    <string name="settings_custom_background">Tuỳ chỉnh nền ứng dụng</string>
-    <string name="settings_custom_background_summary">Chọn một hình ảnh làm hình nền</string>
     <string name="settings_change_background">Thay đổi ảnh nền</string>
     <string name="settings_change_background_summary">Chọn ảnh mới và giữ nguyên độ mờ của thẻ cùng cài đặt làm tối nền</string>
-    <string name="settings_card_alpha">Độ trong suốt của thanh điều hướng</string>
     <string name="home_android_version">Phiên bản Android</string>
     <string name="home_device_model">Mẫu thiết bị</string>
     <string name="su_not_allowed">Không thể cấp quyền Superuser cho %s</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Màu sắc động</string>
     <string name="dynamic_color_summary">Sử dụng màu sắc động làm chủ đề hệ thống</string>
     <string name="choose_theme_color">Chọn màu chủ đề</string>
-    <string name="color_default">Xanh dương</string>
-    <string name="color_green">Xanh lá</string>
-    <string name="color_purple">Tím</string>
-    <string name="color_orange">Cam</string>
-    <string name="color_pink">Hồng</string>
-    <string name="color_gray">Xám</string>
-    <string name="color_yellow">Vàng</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Khởi động lại để hoàn tất</string>
     <string name="reboot_complete_msg">Khởi động lại ngay lập tức?</string>
     <string name="yes">Có</string>
     <string name="no">Không</string>
     <string name="home_ContributionCard_kernelsu">ZySU Tầm nhìn</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, một bản fork của KernelSU ra đời vì niềm vui. Đặc biệt cảm ơn dự án KernelSU chính thức cùng SukiSU, Magisk, APatch và các dự án khác vì những đóng góp của họ.</string>
-    <string name="theme_color">Màu chủ đề</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Sửa chữa/cài đặt LKM</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Đã bật ẩn trạng thái mở khóa, khởi động lại để áp dụng</string>
     <string name="hide_bl_disabled_toast">Đã tắt ẩn trạng thái mở khóa</string>
     <string name="hide_bl_change_failed">Không thể thay đổi cài đặt ẩn trạng thái mở khóa</string>
-    <string name="appearance_settings">Cài đặt giao diện</string>
     <string name="back">Trở lại</string>
-    <string name="background_set_success">Đã cài đặt hình nền thành công</string>
-    <string name="background_removed">Đã xóa hình nền tùy chỉnh</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Chọn công cụ WebUI để sử dụng</string>
     <string name="engine_auto_select">Tự động chọn</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Ngôn ngữ ứng dụng</string>
     <string name="language_system_default">Mặc định theo hệ thống</string>
-    <string name="settings_card_dim">Điều chỉnh độ tối của thẻ</string>
     <!-- Flash related -->
     <string name="error_code">Mã lỗi</string>
     <string name="check_log">Vui lòng kiểm tra nhật ký</string>
@@ -465,8 +449,6 @@
     <string name="settings_webview_zygote_umount_summary">Tháo gắn kết mô-đun khỏi WebView zygote để tránh rò rỉ thông tin gắn kết. Mô-đun sửa tài nguyên WebView có thể ngừng hoạt động. Có hiệu lực sau khi khởi động lại.</string>
     <string name="hide_seccomp_status">Ẩn trạng thái Seccomp</string>
     <string name="hide_seccomp_status_summary">Ẩn thông tin trạng thái Seccomp trên trang chủ</string>
-    <string name="predictive_back_gesture">Cử chỉ quay lại dự đoán</string>
-    <string name="predictive_back_gesture_summary">Xem trước trang trước theo cử chỉ quay lại. Mặc định tắt</string>
     <string name="feature_control">Điều khiển tính năng</string>
     <string name="home_working_mode">Chế độ hoạt động</string>
     <string name="settings_superkey_management">Quản lý SuperKey</string>

@@ -36,7 +36,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.KernelSU"
+        android:theme="@style/Theme.ZySU"
         android:directBootAware="true"
         tools:targetApi="34">
         <activity
@@ -47,7 +47,7 @@
             android:launchMode="standard"
             android:documentLaunchMode="intoExisting"
             android:autoRemoveFromRecents="true"
-            android:theme="@style/Theme.KernelSU">
+            android:theme="@style/Theme.ZySU">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -86,7 +86,7 @@
             android:documentLaunchMode="intoExisting"
             android:exported="false"
             android:taskAffinity="${applicationId}.webui"
-            android:theme="@style/Theme.KernelSU.WebUI"
+            android:theme="@style/Theme.ZySU.WebUI"
             android:configChanges="density|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|locale|layoutDirection|fontScale|keyboard|keyboardHidden" />
 
         <activity
@@ -94,13 +94,9 @@
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="intoExisting"
             android:exported="false"
-            android:theme="@style/Theme.KernelSU.WebUI"
+            android:theme="@style/Theme.ZySU.WebUI"
             android:configChanges="density|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|locale|layoutDirection|fontScale|keyboard|keyboardHidden" />
 
-        <activity
-            android:name="ui.screen.moreSettings.WallpaperCropActivity"
-            android:exported="false"
-            android:theme="@style/Theme.ZySU.ImageCropper" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

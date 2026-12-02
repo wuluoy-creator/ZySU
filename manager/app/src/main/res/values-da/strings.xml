@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Gendannelse af tilladelsesliste mislykkedes: %1$s</string>
     <string name="backup_allowlist">Sikkerhedskopiér tilladelsesliste</string>
     <string name="restore_allowlist">Gendan tilladelsesliste</string>
-    <string name="settings_custom_background">Brugerdefineret app-baggrund</string>
-    <string name="settings_custom_background_summary">Vælg et billede som baggrund</string>
     <string name="settings_change_background">Skift baggrundsbillede</string>
     <string name="settings_change_background_summary">Vælg et nyt billede, og behold kortenes gennemsigtighed og dæmpningsindstillinger</string>
-    <string name="settings_card_alpha">Gennemsigtighed af navigationslinje</string>
     <string name="home_android_version">Android-version</string>
     <string name="home_device_model">Enhedsmodel</string>
     <string name="su_not_allowed">Det er ikke tilladt at give superbruger til %s</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Dynamiske farver</string>
     <string name="dynamic_color_summary">Dynamiske farver baseret på systemtemaer</string>
     <string name="choose_theme_color">Vælg en temafarve</string>
-    <string name="color_default">Blå</string>
-    <string name="color_green">Grøn</string>
-    <string name="color_purple">Lilla</string>
-    <string name="color_orange">Orange</string>
-    <string name="color_pink">Lyserød</string>
-    <string name="color_gray">Grå</string>
-    <string name="color_yellow">Gul</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Rensning fuldført</string>
     <string name="reboot_complete_msg">Vil du genstarte med det samme?</string>
     <string name="yes">Ja</string>
     <string name="no">Nej</string>
     <string name="home_ContributionCard_kernelsu">ZySU-vision</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, en forgrening af KernelSU skabt for sjov. Særlig tak til det officielle KernelSU-projekt, SukiSU, Magisk, APatch og andre for deres bidrag.</string>
-    <string name="theme_color">Temafarve</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM-reparation/installation</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Skjul oplåsningsstatus aktiveret, genstart for at anvende</string>
     <string name="hide_bl_disabled_toast">Skjul oplåsningsstatus deaktiveret</string>
     <string name="hide_bl_change_failed">Kunne ikke ændre indstilling for skjul af oplåsningsstatus</string>
-    <string name="appearance_settings">Tilpas værktøjslinjen</string>
     <string name="back">Tilbage</string>
-    <string name="background_set_success">Baggrund indstillet</string>
-    <string name="background_removed">Brugerdefinerede baggrunde fjernet</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Vælg den WebUI-motor, der skal bruges</string>
     <string name="engine_auto_select">Automatisk valg</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">App-sprog</string>
     <string name="language_system_default">Følg system</string>
-    <string name="settings_card_dim">Justering af kort-mørkhed</string>
     <!-- Flash related -->
     <string name="error_code">fejlkode</string>
     <string name="check_log">Tjek venligst loggen</string>
@@ -450,8 +434,6 @@
     <string name="settings_webview_zygote_umount_summary">Afmontér moduler fra WebView zygote for at forhindre læk af monteringsoplysninger. Moduler, der ændrer WebView-ressourcer, kan holde op med at virke. Træder i kraft efter genstart.</string>
     <string name="hide_seccomp_status">Skjul Seccomp-status</string>
     <string name="hide_seccomp_status_summary">Skjul Seccomp-status på startsiden</string>
-    <string name="predictive_back_gesture">Forudsigende tilbagebevægelse</string>
-    <string name="predictive_back_gesture_summary">Vis en forhåndsvisning af den forrige side under tilbagebevægelsen. Deaktiveret som standard.</string>
     <string name="feature_control">Funktionsstyring</string>
     <string name="home_working_mode">Driftstilstand</string>
     <string name="settings_superkey_management">SuperKey-administration</string>

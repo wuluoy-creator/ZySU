@@ -1,10 +1,11 @@
 package com.zying.zysu.ui.sumh
 
+import com.zying.zysu.ui.component.SurfaceBox
+import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -47,7 +48,7 @@ class SUMHRuleInteractionTest {
             ActiveRule("hide", path, isUserDefined = true, hideState = 2),
             ActiveRule("hide", "/data/adb/modules/example/system/app", isUserDefined = true, hideState = 0),
         )
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             UserHideRulesScreen(true, rememberSnackbarController(), {}, true, loadRules = { rules })
         } } }
         val remove = compose.activity.getString(R.string.delete)
@@ -71,7 +72,7 @@ class SUMHRuleInteractionTest {
         val selecting = mutableStateOf(false)
         val path = "/storage/emulated/0/My Files/config "
         compose.setContent {
-            MaterialTheme { Surface { UserHideRuleList(listOf(ActiveRule("hide", path, isUserDefined = true)),
+            CouiTheme { SurfaceBox { UserHideRuleList(listOf(ActiveRule("hide", path, isUserDefined = true)),
                 selecting.value, emptySet(), true, Modifier.fillMaxSize(),
                 onSelect = { selected = it }, onEdit = { edited = it.src }, onRemove = {}, onRetry = {}, onCopy = {}, retryEnabled = true) } }
         }
@@ -87,8 +88,8 @@ class SUMHRuleInteractionTest {
     fun editKeepsLiteralPathAndSubmitsWithoutPreview() {
         var submitted: List<String>? = null
         val path = "/data/../data/My Files/ "
-        compose.setContent { MaterialTheme {
-            Surface(Modifier.fillMaxSize()) {}
+        compose.setContent { CouiTheme {
+            SurfaceBox(Modifier.fillMaxSize()) {}
             var draft by remember { mutableStateOf("/data/old") }
             UserHideRuleEditor("/data/old", draft, false, false, true, emptySet(), null,
                 onDraftChange = { draft = it }, onDismiss = {}, onSubmit = { submitted = it })
@@ -102,8 +103,8 @@ class SUMHRuleInteractionTest {
     @Test
     fun bulkImportSubmitsValidRowsWhileInvalidRowsRemainEditable() {
         var submitted: List<String>? = null
-        compose.setContent { MaterialTheme {
-            Surface(Modifier.fillMaxSize()) {}
+        compose.setContent { CouiTheme {
+            SurfaceBox(Modifier.fillMaxSize()) {}
             var draft by remember { mutableStateOf("/data/new \nrelative\n/data/existing\n/data/new ") }
             UserHideRuleEditor(null, draft, true, false, true, setOf("/data/existing"), null,
                 onDraftChange = { draft = it }, onDismiss = {}, onSubmit = { submitted = it })
@@ -118,8 +119,8 @@ class SUMHRuleInteractionTest {
     @Config(qualifiers = "zh-rCN-w360dp-h760dp-xhdpi")
     fun narrowDarkLargeTextKeepsEditSaveAccessible() {
         RuntimeEnvironment.setFontScale(2f)
-        compose.setContent { MaterialTheme(colorScheme = darkColorScheme()) {
-            Surface(Modifier.fillMaxSize()) {}
+        compose.setContent { CouiTheme(darkTheme = true) {
+            SurfaceBox(Modifier.fillMaxSize()) {}
             UserHideRuleEditor("/data/old", "/data/My Files/配置 ", false, false, true, emptySet(), null,
                 onDraftChange = {}, onDismiss = {}, onSubmit = {})
         } }
@@ -132,7 +133,7 @@ class SUMHRuleInteractionTest {
     fun largeTextRuleListKeepsSelectedActionsAndRowsReachable() {
         RuntimeEnvironment.setFontScale(2f)
         val path = "/data/0"
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             UserHideRulesScreen(true, rememberSnackbarController(), {}, true,
                 loadRules = { (0..40).map { ActiveRule("hide", "/data/$it", hideState = 2) } })
         } } }
@@ -147,7 +148,7 @@ class SUMHRuleInteractionTest {
     @Test
     @Config(qualifiers = "zh-rCN-w760dp-h360dp-land-xhdpi")
     fun landscapeImportKeepsConfirmButtonAccessible() {
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {}
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {}
             UserHideRuleEditor(null, "/data/a\n/data/b\nrelative", true, false, true, emptySet(), null,
                 onDraftChange = {}, onDismiss = {}, onSubmit = {})
         } }
@@ -160,7 +161,7 @@ class SUMHRuleInteractionTest {
     @Test
     @Config(qualifiers = "zh-rCN-w360dp-h760dp-xhdpi")
     fun standardPageContainsKernelSpoofingWithoutAutomaticFeatureSwitches() {
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             SettingsTab(
                 config = SUMHUiAdapter.SUMHPConfig(
                     enableKernelBuildSpoof = true, kernelBuildRelease = "6.1.75-custom"),
@@ -182,7 +183,7 @@ class SUMHRuleInteractionTest {
     @Test
     fun standardPageDoesNotOfferAutomaticFeatureCleanup() {
         val config = SUMHUiAdapter.SUMHPConfig()
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             SettingsTab(config = config, sumhStatus = SUMHUiAdapter.SUMHStatus.AVAILABLE,
                 features = SUMHUiAdapter.FeaturesResult(0, emptyList()),
                 controlsEnabled = true, runtimeApplyPending = false, onRetryApply = {}, onConfigChanged = {},
@@ -199,7 +200,7 @@ class SUMHRuleInteractionTest {
         val config = mutableStateOf(SUMHUiAdapter.SUMHPConfig(
             enableKernelBuildSpoof = false, kernelBuildRelease = "6.1.75-saved",
         ))
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             SettingsTab(config.value, SUMHUiAdapter.SUMHStatus.AVAILABLE,
                 SUMHUiAdapter.FeaturesResult(0, listOf("kernel_build_spoof")),
                 true, false, {}, { config.value = it }, SUMHSection.Isolation)
@@ -237,7 +238,7 @@ class SUMHRuleInteractionTest {
     fun kernelSpoofRejectsInvalidInputAndKeepsDraftWhenSaveFails() {
         RuntimeEnvironment.setFontScale(1.5f)
         var attempts = 0
-        compose.setContent { MaterialTheme(colorScheme = darkColorScheme()) { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme(darkTheme = true) { SurfaceBox(Modifier.fillMaxSize()) {
             SettingsTab(SUMHUiAdapter.SUMHPConfig(), SUMHUiAdapter.SUMHStatus.AVAILABLE,
                 SUMHUiAdapter.FeaturesResult(0, listOf("kernel_build_spoof")),
                 true, false, {}, { attempts++ }, SUMHSection.Isolation)
@@ -262,7 +263,7 @@ class SUMHRuleInteractionTest {
         val saved = mutableListOf<ActiveRule>()
         val requests = mutableListOf<List<String>>()
         var refreshedSavedPaths = emptyList<String>()
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             UserHideRulesScreen(true, rememberSnackbarController(), {}, true, loadRules = {
                 saved.toList().also { refreshedSavedPaths = it.map { rule -> rule.src } }
             },
@@ -292,7 +293,7 @@ class SUMHRuleInteractionTest {
     @Test
     fun draftsSurviveSwitchingRulesAndScreenStateRestoration() {
         val restoration = StateRestorationTester(compose)
-        restoration.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        restoration.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             UserHideRulesScreen(true, rememberSnackbarController(), {}, true,
                 loadRules = { listOf(ActiveRule("hide", "/data/a"), ActiveRule("hide", "/data/b")) })
         } } }
@@ -315,7 +316,7 @@ class SUMHRuleInteractionTest {
 
     @Test
     fun longPressSelectsAndBackExitsSelectionBeforeLeavingThePage() {
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             UserHideRulesScreen(true, rememberSnackbarController(), {}, true,
                 loadRules = { listOf(ActiveRule("hide", "/data/a"), ActiveRule("hide", "/data/b")) })
         } } }
@@ -332,7 +333,7 @@ class SUMHRuleInteractionTest {
 
     @Test
     fun narrowingSearchAfterScrollingShowsItsFirstMatchAndOffersResetForNoMatches() {
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             UserHideRulesScreen(true, rememberSnackbarController(), {}, true,
                 loadRules = { (0..100).map { ActiveRule("hide", "/data/$it") } })
         } } }

@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">ಅನುಮತಿ ಪಟ್ಟಿ ಮರುಸ್ಥಾಪನೆ ವಿಫಲವಾಗಿದೆ: %1$s</string>
     <string name="backup_allowlist">ಅನುಮತಿ ಪಟ್ಟಿ ಬ್ಯಾಕಪ್ ಮಾಡಿ</string>
     <string name="restore_allowlist">ಅನುಮತಿ ಪಟ್ಟಿ ಮರುಸ್ಥಾಪಿಸಿ</string>
-    <string name="settings_custom_background">ಕಸ್ಟಮ್ ಆ್ಯಪ್ ಹಿನ್ನೆಲೆ</string>
-    <string name="settings_custom_background_summary">ಹಿನ್ನೆಲೆಯಾಗಿ ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="settings_change_background">ಹಿನ್ನೆಲೆ ಚಿತ್ರವನ್ನು ಬದಲಾಯಿಸಿ</string>
     <string name="settings_change_background_summary">ಕಾರ್ಡ್ ಅಪಾರದರ್ಶಕತೆ ಮತ್ತು ಹಿನ್ನೆಲೆ ಮಬ್ಬಾಗಿಸುವ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಉಳಿಸಿಕೊಂಡು ಹೊಸ ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
-    <string name="settings_card_alpha">ನ್ಯಾವಿಗೇಶನ್ ಬಾರ್ ಪಾರದರ್ಶಕತೆ</string>
     <string name="home_android_version">Android ಆವೃತ್ತಿ</string>
     <string name="home_device_model">ಸಾಧನ ಮಾದರಿ</string>
     <string name="su_not_allowed">%s ಗೆ ಸೂಪರ್‌ಯೂಸರ್ ನೀಡಲು ಅನುಮತಿಯಿಲ್ಲ</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">ಡೈನಾಮಿಕ್ ಬಣ್ಣಗಳು</string>
     <string name="dynamic_color_summary">ಸಿಸ್ಟಂ ಥೀಮ್‌ಗಳನ್ನು ಬಳಸಿ ಡೈನಾಮಿಕ್ ಬಣ್ಣಗಳು</string>
     <string name="choose_theme_color">ಥೀಮ್ ಬಣ್ಣವನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
-    <string name="color_default">ನೀಲಿ</string>
-    <string name="color_green">ಹಸಿರು</string>
-    <string name="color_purple">ನೇರಳೆ</string>
-    <string name="color_orange">ಕಿತ್ತಳೆ</string>
-    <string name="color_pink">ಗುಲಾಬಿ</string>
-    <string name="color_gray">ಬೂದು</string>
-    <string name="color_yellow">ಹಳದಿ</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">ಸ್ವಚ್ಛಗೊಳಿಸುವಿಕೆ ಪೂರ್ಣಗೊಂಡಿದೆ</string>
     <string name="reboot_complete_msg">ತಕ್ಷಣ ರೀಬೂಟ್ ಮಾಡಬೇಕೆ?</string>
     <string name="yes">ಹೌದು</string>
     <string name="no">ಇಲ್ಲ</string>
     <string name="home_ContributionCard_kernelsu">ZySU ದೃಷ್ಟಿ</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, ಮೋಜಿಗಾಗಿ ಹುಟ್ಟಿದ KernelSU ಶಾಖೆ. ಅಧಿಕೃತ KernelSU ಯೋಜನೆ ಹಾಗೂ SukiSU, Magisk, APatch ಮತ್ತು ಇತರರ ಕೊಡುಗೆಗಳಿಗೆ ವಿಶೇಷ ಧನ್ಯವಾದಗಳು.</string>
-    <string name="theme_color">ಥೀಮ್ ಬಣ್ಣ</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM ದುರಸ್ತಿ/ಸ್ಥಾಪನೆ</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">ಅನ್‌ಲಾಕ್ ಸ್ಥಿತಿ ಮರೆಮಾಡುವಿಕೆ ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ, ಅನ್ವಯಿಸಲು ರೀಬೂಟ್ ಮಾಡಿ</string>
     <string name="hide_bl_disabled_toast">ಅನ್‌ಲಾಕ್ ಸ್ಥಿತಿ ಮರೆಮಾಡುವಿಕೆ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ</string>
     <string name="hide_bl_change_failed">ಅನ್‌ಲಾಕ್ ಸ್ಥಿತಿ ಮರೆಮಾಡುವಿಕೆ ಸೆಟ್ಟಿಂಗ್ ಬದಲಾಯಿಸಲು ವಿಫಲವಾಗಿದೆ</string>
-    <string name="appearance_settings">ಟೂಲ್‌ಬಾರ್ ಕಸ್ಟಮೈಸ್ ಮಾಡಿ</string>
     <string name="back">ಹಿಂದೆ</string>
-    <string name="background_set_success">ಹಿನ್ನೆಲೆ ಯಶಸ್ವಿಯಾಗಿ ಹೊಂದಿಸಲಾಗಿದೆ</string>
-    <string name="background_removed">ಕಸ್ಟಮ್ ಹಿನ್ನೆಲೆಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ</string>
     <!-- Webui X settings -->
     <string name="use_webuix">ಬಳಸಲು WebUI ಎಂಜಿನ್ ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="engine_auto_select">ಸ್ವಯಂಚಾಲಿತ ಆಯ್ಕೆ</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">ಆ್ಯಪ್ ಭಾಷೆ</string>
     <string name="language_system_default">ಸಿಸ್ಟಂ ಅನುಸರಿಸಿ</string>
-    <string name="settings_card_dim">ಕಾರ್ಡ್ ಕತ್ತಲೆ ಹೊಂದಾಣಿಕೆ</string>
     <!-- Flash related -->
     <string name="error_code">ದೋಷ ಕೋಡ್</string>
     <string name="check_log">ದಯವಿಟ್ಟು ಲಾಗ್ ಪರಿಶೀಲಿಸಿ</string>
@@ -465,8 +449,6 @@
     <string name="settings_webview_zygote_umount_summary">ಮೌಂಟ್ ಮಾಹಿತಿ ಸೋರಿಕೆ ತಡೆಯಲು WebView zygote ನಿಂದ ಮಾಡ್ಯೂಲ್‌ಗಳನ್ನು ಅನ್‌ಮೌಂಟ್ ಮಾಡಿ. WebView ಸಂಪನ್ಮೂಲ ಬದಲಿಸುವ ಮಾಡ್ಯೂಲ್‌ಗಳು ಕಾರ್ಯನಿರ್ವಹಿಸದಿರಬಹುದು. ಮರುಪ್ರಾರಂಭದ ನಂತರ ಜಾರಿಗೆ ಬರುತ್ತದೆ.</string>
     <string name="hide_seccomp_status">Seccomp ಸ್ಥಿತಿ ಮರೆಮಾಡಿ</string>
     <string name="hide_seccomp_status_summary">ಮುಖಪುಟದಲ್ಲಿ Seccomp ಸ್ಥಿತಿ ಮಾಹಿತಿ ಮರೆಮಾಡಿ</string>
-    <string name="predictive_back_gesture">ಮುನ್ಸೂಚಕ ಹಿಂದಿರುಗುವ ಗೆಸ್ಚರ್</string>
-    <string name="predictive_back_gesture_summary">ಹಿಂದಿರುಗುವ ಗೆಸ್ಚರ್‌ನೊಂದಿಗೆ ಹಿಂದಿನ ಪುಟದ ಪೂರ್ವವೀಕ್ಷಣೆ ತೋರಿಸಿ. ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ ಆಫ್</string>
     <string name="feature_control">ವೈಶಿಷ್ಟ್ಯ ನಿಯಂತ್ರಣ</string>
     <string name="home_working_mode">ಕಾರ್ಯ ಮೋಡ್</string>
     <string name="settings_superkey_management">SuperKey ನಿರ್ವಹಣೆ</string>

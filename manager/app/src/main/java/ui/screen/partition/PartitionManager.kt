@@ -1,5 +1,15 @@
 package ui.screen.partition
 
+import com.itos.coui.switch.Switch
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,49 +37,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.TriStateCheckbox
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -95,31 +62,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.SearchAppBar
-import com.zying.zysu.ui.component.YukiAlertDialog
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiIconBadge
-import com.zying.zysu.ui.component.YukiPanel
-import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.component.YukiSwitch
 import com.zying.zysu.ui.screen.FlashIt
-import com.zying.zysu.ui.theme.ExpressiveListGroupMinHeight
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardColors
 import com.zying.zysu.ui.util.LocalSnackbarHost
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.FlashScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.RamdiskEditorScreenDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Destination<RootGraph>
 @Composable
-fun PartitionManagerScreen(navigator: DestinationsNavigator) {
+fun PartitionManagerScreen(navigator: ManagerNavigator) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -149,9 +99,6 @@ fun PartitionManagerScreen(navigator: DestinationsNavigator) {
     }
     var backupDirectoryDraft by rememberSaveable { mutableStateOf(backupDirectory) }
     var showBackupDirectoryDialog by rememberSaveable { mutableStateOf(false) }
-
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
 
     val displayList = if (showAllPartitions) allPartitionList else partitionList
     val filteredList = remember(displayList, partitionTypeFilter, searchQuery) {
@@ -354,7 +301,7 @@ fun PartitionManagerScreen(navigator: DestinationsNavigator) {
         }
     }
 
-    Scaffold(
+    Page(
         topBar = {
             PartitionManagerTopBar(
                 onBack = { navigator.popBackStack() },
@@ -367,10 +314,8 @@ fun PartitionManagerScreen(navigator: DestinationsNavigator) {
                     showBackupDirectoryDialog = true
                 },
                 actionsEnabled = !isBusy && !isRefreshing,
-                scrollBehavior = scrollBehavior,
-            )
+                )
         },
-        contentWindowInsets = WindowInsets.safeDrawing,
     ) { paddingValues ->
         if (!hasLoaded && isRefreshing) {
             Box(
@@ -379,14 +324,14 @@ fun PartitionManagerScreen(navigator: DestinationsNavigator) {
                     .padding(paddingValues),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                ActivityIndicator()
             }
         } else {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    ,
                 contentPadding = PaddingValues(
                     start = 18.dp,
                     top = 12.dp,
@@ -399,7 +344,7 @@ fun PartitionManagerScreen(navigator: DestinationsNavigator) {
             ) {
                 if (isRefreshing) {
                     item(key = "refresh") {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        ProgressTrack(modifier = Modifier.fillMaxWidth())
                     }
                 }
 
@@ -550,7 +495,7 @@ fun PartitionManagerScreen(navigator: DestinationsNavigator) {
                             .padding(top = 8.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
+                        AppText(
                             text = stringResource(
                                 if (showAllPartitions) {
                                     R.string.partition_all
@@ -558,14 +503,14 @@ fun PartitionManagerScreen(navigator: DestinationsNavigator) {
                                     R.string.partition_common
                                 }
                             ),
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = ZysuType.pageTitle,
                             fontWeight = FontWeight.Normal,
                             modifier = Modifier.weight(1f),
                         )
-                        Text(
+                        AppText(
                             text = filteredList.size.toString(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelLarge,
+                            color = CouiTheme.colorScheme.onSurfaceVariant,
+                            style = ZysuType.heading,
                         )
                     }
                 }
@@ -685,7 +630,7 @@ fun PartitionManagerScreen(navigator: DestinationsNavigator) {
             onEditRamdisk = {
                 selectedPartition = null
                 navigator.navigate(
-                    RamdiskEditorScreenDestination(
+                    ManagerRoute.Ramdisk(
                         partitionName = partition.name,
                         targetSlot = selectedSlot,
                     )
@@ -763,7 +708,7 @@ fun PartitionManagerScreen(navigator: DestinationsNavigator) {
             onConfirm = { useMkbootfs ->
                 stagedAk3Package = null
                 navigator.navigate(
-                    FlashScreenDestination(
+                    ManagerRoute.Flash(
                         FlashIt.FlashAk3(
                             zipPath = staged.cacheFile.absolutePath,
                             targetSlot = selectedSlot,
@@ -776,7 +721,6 @@ fun PartitionManagerScreen(navigator: DestinationsNavigator) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PartitionManagerTopBar(
     onBack: () -> Unit,
@@ -786,44 +730,47 @@ private fun PartitionManagerTopBar(
     onClearSearch: () -> Unit,
     onOpenBackupDirectory: () -> Unit,
     actionsEnabled: Boolean,
-    scrollBehavior: TopAppBarScrollBehavior,
+
 ) {
-    SearchAppBar(
+    SearchHeader(
         title = {
-            YukiTopBarTitle(
+            PageTitle(
                 text = stringResource(R.string.partition_manager),
             )
         },
-        searchText = searchText,
-        onSearchTextChange = onSearchTextChange,
-        onClearClick = onClearSearch,
-        placeholder = { Text(stringResource(R.string.partition_search_hint)) },
+        query = searchText,
+        onQueryChange = onSearchTextChange,
+        onClose = onClearSearch,
+        hint = stringResource(R.string.partition_search_hint),
         onBackClick = onBack,
         dropdownContent = {
-            IconButton(onClick = onOpenBackupDirectory, enabled = actionsEnabled) {
-                YukiIcon(
-                    Icons.Filled.Folder,
+            GlyphButton(
+                onClick = onOpenBackupDirectory,
+                enabled = actionsEnabled,
+            ) {
+                Glyph(
+                    AppGlyph.Folder,
                     contentDescription = stringResource(R.string.partition_backup_directory),
                 )
             }
-            IconButton(onClick = onRefresh, enabled = actionsEnabled) {
-                YukiIcon(
-                    Icons.Filled.Refresh,
+            GlyphButton(
+                onClick = onRefresh,
+                enabled = actionsEnabled,
+            ) {
+                Glyph(
+                    AppGlyph.Refresh,
                     contentDescription = stringResource(R.string.partition_refresh),
                 )
             }
         },
-        scrollBehavior = scrollBehavior,
     )
 }
 
 @Composable
 private fun OperationCard(message: String) {
-    Card(
-        border = getCardBorder(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
-        ),
+    Panel(
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
+        color = ZysuColors.accentWash,
         shape = partitionCardShape(),
     ) {
         Row(
@@ -833,10 +780,13 @@ private fun OperationCard(message: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-            Text(
+            ActivityIndicator(
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.dp,
+            )
+            AppText(
                 text = message,
-                style = MaterialTheme.typography.bodyMedium,
+                style = ZysuType.supporting,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -848,12 +798,10 @@ private fun InactiveSlotMappingCard(
     enabled: Boolean,
     onMap: () -> Unit,
 ) {
-    Card(
+    Panel(
         modifier = Modifier.fillMaxWidth(),
-        border = getCardBorder(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
-        ),
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
+        color = ZysuColors.accentWash,
         shape = partitionCardShape(),
     ) {
         Column(
@@ -864,25 +812,28 @@ private fun InactiveSlotMappingCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                YukiIcon(
-                    Icons.Filled.Info,
+                Glyph(
+                    AppGlyph.Info,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = CouiTheme.colorScheme.accentOnSurface,
                 )
-                Text(
+                AppText(
                     text = stringResource(R.string.partition_map_inactive_desc),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = ZysuType.supporting,
                     modifier = Modifier.weight(1f),
                 )
             }
-            Button(
+            ActionButton(
                 onClick = onMap,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                YukiIcon(Icons.Filled.Refresh, contentDescription = null)
+                Glyph(
+                    AppGlyph.Refresh,
+                    contentDescription = null,
+                )
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.partition_map_inactive))
+                AppText(stringResource(R.string.partition_map_inactive))
             }
         }
     }
@@ -897,55 +848,63 @@ private fun BackupLocationDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
-        icon = {
-            YukiIcon(
-                Icons.Filled.Folder,
+        leading = {
+            Glyph(
+                AppGlyph.Folder,
                 contentDescription = null,
             )
         },
-        title = {
-            Text(stringResource(R.string.partition_backup_directory))
+        heading = {
+            AppText(stringResource(R.string.partition_backup_directory))
         },
-        text = {
+        body = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
+                FormField(
                     value = backupDirectory,
                     onValueChange = onBackupDirectoryChange,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    textStyle = ZysuType.supporting.copy(
                         fontFamily = FontFamily.Monospace
                     ),
                     supportingText = {
-                        Text(stringResource(R.string.partition_backup_directory_desc))
+                        AppText(stringResource(R.string.partition_backup_directory_desc))
                     },
                 )
-                OutlinedButton(
+                ActionButton(
+                    variant = ActionVariant.Outline,
                     onClick = onChooseDirectory,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
                     shape = CircleShape,
                 ) {
-                    YukiIcon(Icons.Filled.Folder, contentDescription = null)
+                    Glyph(
+                        AppGlyph.Folder,
+                        contentDescription = null,
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.partition_backup_directory_choose))
+                    AppText(stringResource(R.string.partition_backup_directory_choose))
                 }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onDismiss,
+            ) {
+                AppText(stringResource(android.R.string.cancel))
             }
         },
-        confirmButton = {
-            TextButton(
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
                 onClick = onConfirm,
                 enabled = enabled && backupDirectory.isNotBlank(),
             ) {
-                Text(stringResource(android.R.string.ok))
+                AppText(stringResource(android.R.string.ok))
             }
         },
     )
@@ -965,10 +924,10 @@ private fun PartitionOverviewCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
+            AppText(
                 text = stringResource(R.string.partition_overview),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
+                style = ZysuType.heading,
+                color = CouiTheme.colorScheme.accent,
                 fontWeight = FontWeight.Normal,
             )
             InfoRow(
@@ -1039,17 +998,18 @@ private fun PartitionControls(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(
+                ActionButton(
+                    variant = ActionVariant.Outline,
                     onClick = onToggleShowAll,
                     enabled = enabled,
                     modifier = Modifier.weight(1f),
                 ) {
-                    YukiIcon(
-                        if (showAll) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    Glyph(
+                        if (showAll) AppGlyph.ExpandLess else AppGlyph.ExpandMore,
                         contentDescription = null,
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(
+                    AppText(
                         stringResource(
                             if (showAll) {
                                 R.string.partition_collapse
@@ -1061,17 +1021,18 @@ private fun PartitionControls(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                OutlinedButton(
+                ActionButton(
+                    variant = ActionVariant.Outline,
                     onClick = onToggleSelection,
                     enabled = enabled,
                     modifier = Modifier.weight(1f),
                 ) {
-                    YukiIcon(
-                        if (selectionMode) Icons.Filled.Close else Icons.Filled.Checklist,
+                    Glyph(
+                        if (selectionMode) AppGlyph.Close else AppGlyph.Checklist,
                         contentDescription = null,
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(
+                    AppText(
                         stringResource(
                             if (selectionMode) {
                                 R.string.partition_done
@@ -1093,15 +1054,15 @@ private fun PartitionFilterChip(
     label: String,
     enabled: Boolean,
 ) {
-    FilterChip(
+    ChoicePill(
         selected = selected,
         onClick = onClick,
         enabled = enabled,
-        label = { Text(label) },
+        label = { AppText(label) },
         leadingIcon = if (selected) {
             {
-                YukiIcon(
-                    Icons.Filled.Check,
+                Glyph(
+                    AppGlyph.Check,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -1109,7 +1070,6 @@ private fun PartitionFilterChip(
         } else {
             null
         },
-        shape = CircleShape,
     )
 }
 
@@ -1129,11 +1089,9 @@ private fun PartitionSelectionCard(
         selectedVisible == selectableVisible.size -> ToggleableState.On
         else -> ToggleableState.Indeterminate
     }
-    Card(
-        border = getCardBorder(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        ),
+    Panel(
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
+        color = ZysuColors.accentWash,
         shape = partitionCardShape(),
     ) {
         Column(
@@ -1144,7 +1102,7 @@ private fun PartitionSelectionCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TriStateCheckbox(
+                BatchCheckControl(
                     state = checkboxState,
                     enabled = enabled && selectableVisible.isNotEmpty(),
                     onClick = {
@@ -1161,19 +1119,20 @@ private fun PartitionSelectionCard(
                         )
                     },
                 )
-                Text(
+                AppText(
                     text = stringResource(
                         R.string.partition_selected_count,
                         selectedCount,
                     ),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = ZysuType.heading,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(
+                ActionButton(
+                    variant = ActionVariant.Quiet,
                     onClick = { onSelectionChange(emptySet()) },
                     enabled = enabled && selectedCount > 0,
                 ) {
-                    Text(stringResource(R.string.partition_clear_selection))
+                    AppText(stringResource(R.string.partition_clear_selection))
                 }
             }
             Row(
@@ -1182,48 +1141,53 @@ private fun PartitionSelectionCard(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AssistChip(
+                ChoicePill(
+                    selected = false,
                     onClick = {
                         onSelectionChange(
                             selectedPartitions + selectableVisible.map(PartitionInfo::name)
                         )
                     },
                     enabled = enabled && selectableVisible.isNotEmpty(),
-                    label = { Text(stringResource(R.string.partition_select_visible)) },
+                    label = { AppText(stringResource(R.string.partition_select_visible)) },
                     leadingIcon = {
-                        YukiIcon(
-                            Icons.Filled.DoneAll,
+                        Glyph(
+                            AppGlyph.DoneAll,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
                     },
                 )
-                AssistChip(
+                ChoicePill(
+                    selected = false,
                     onClick = onSelectBootSet,
                     enabled = enabled,
-                    label = { Text(stringResource(R.string.partition_select_boot_set)) },
+                    label = { AppText(stringResource(R.string.partition_select_boot_set)) },
                     leadingIcon = {
-                        YukiIcon(
-                            Icons.Filled.Storage,
+                        Glyph(
+                            AppGlyph.Storage,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
                     },
                 )
             }
-            Button(
+            ActionButton(
                 onClick = onBackup,
                 enabled = enabled && selectedCount > 0,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                YukiIcon(Icons.Filled.Download, contentDescription = null)
+                Glyph(
+                    AppGlyph.Download,
+                    contentDescription = null,
+                )
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.partition_batch_backup))
+                AppText(stringResource(R.string.partition_batch_backup))
             }
-            Text(
+            AppText(
                 text = stringResource(R.string.partition_manifest_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                style = ZysuType.supporting,
+                color = CouiTheme.colorScheme.onSurface,
             )
         }
     }
@@ -1241,11 +1205,11 @@ private fun SlotInfoCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
+            AppText(
                 text = stringResource(R.string.partition_slot_info),
-                style = MaterialTheme.typography.titleMedium,
+                style = ZysuType.heading,
                 fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.primary,
+                color = CouiTheme.colorScheme.accent,
             )
             InfoRow(
                 label = stringResource(R.string.partition_device_type),
@@ -1292,7 +1256,6 @@ private fun SlotInfoCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PartitionCard(
     partition: PartitionInfo,
@@ -1304,8 +1267,8 @@ private fun PartitionCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.large
-    Card(
+    val shape = CouiShape(20.dp)
+    Panel(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
@@ -1318,20 +1281,11 @@ private fun PartitionCard(
             .defaultMinSize(
                 minHeight = 76.dp
             ),
-        colors = if (isSelected) {
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
-        } else {
-            getCardColors(MaterialTheme.colorScheme.surfaceContainer)
-        },
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 0.dp
-        ),
+        color = ZysuColors.accentWash,
         border = if (partition.isDangerous) {
-            getCardBorder(MaterialTheme.colorScheme.error)
+            androidx.compose.foundation.BorderStroke(1.dp, ZysuColors.danger)
         } else {
-            getCardBorder()
+            androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant)
         },
         shape = shape,
     ) {
@@ -1343,13 +1297,13 @@ private fun PartitionCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (multiSelectMode) {
-                Checkbox(
+                CheckControl(
                     checked = isSelected,
                     onCheckedChange = null,
                     enabled = enabled && !partition.excludeFromBatch,
                 )
             } else {
-                YukiIconBadge(Icons.Filled.Storage)
+                GlyphTile(AppGlyph.Storage)
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -1359,36 +1313,36 @@ private fun PartitionCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
+                    AppText(
                         text = partition.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = ZysuType.heading,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     if (partition.isDangerous) {
-                        YukiIcon(
-                            Icons.Filled.Warning,
+                        Glyph(
+                            AppGlyph.Warning,
                             contentDescription = stringResource(
                                 R.string.partition_dangerous_warning
                             ),
-                            tint = MaterialTheme.colorScheme.error,
+                            tint = ZysuColors.danger,
                             modifier = Modifier.size(18.dp),
                         )
                     }
                     if (partition.excludeFromBatch) {
-                        YukiIcon(
-                            Icons.Filled.Block,
+                        Glyph(
+                            AppGlyph.Block,
                             contentDescription = stringResource(
                                 R.string.partition_batch_excluded
                             ),
-                            tint = MaterialTheme.colorScheme.outline,
+                            tint = CouiTheme.colorScheme.outlineVariant,
                             modifier = Modifier.size(17.dp),
                         )
                     }
                 }
-                Text(
+                AppText(
                     text = stringResource(
                         R.string.partition_type_and_size,
                         stringResource(
@@ -1400,21 +1354,21 @@ private fun PartitionCard(
                         ),
                         formatSize(partition.size),
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            YukiIcon(
+            Glyph(
                 imageVector = if (partition.isLogical) {
-                    Icons.Filled.Layers
+                    AppGlyph.Layers
                 } else {
-                    Icons.Filled.Storage
+                    AppGlyph.Storage
                 },
                 contentDescription = null,
                 tint = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
+                    CouiTheme.colorScheme.accent
                 } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                    CouiTheme.colorScheme.onSurfaceVariant
                 },
             )
         }
@@ -1431,15 +1385,15 @@ private fun EmptyPartitionCard() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            YukiIcon(
-                Icons.Filled.Search,
+            Glyph(
+                AppGlyph.Search,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = CouiTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(32.dp),
             )
-            Text(
+            AppText(
                 text = stringResource(R.string.partition_empty_result),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }
@@ -1453,16 +1407,16 @@ private fun InfoRow(label: String, value: String) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(
+        AppText(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = ZysuType.supporting,
+            color = CouiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(0.4f),
         )
         SelectionContainer(modifier = Modifier.weight(0.6f)) {
-            Text(
+            AppText(
                 text = value,
-                style = MaterialTheme.typography.bodyMedium,
+                style = ZysuType.supporting,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.End,
                 modifier = Modifier.fillMaxWidth(),
@@ -1503,16 +1457,16 @@ private fun PartitionActionDialog(
         }
     }
 
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
-        icon = {
-            YukiIcon(
-                if (partition.isLogical) Icons.Filled.Layers else Icons.Filled.Storage,
+        leading = {
+            Glyph(
+                if (partition.isLogical) AppGlyph.Layers else AppGlyph.Storage,
                 contentDescription = null,
             )
         },
-        title = { Text(partition.name) },
-        text = {
+        heading = { AppText(partition.name) },
+        body = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 InfoRow(
                     stringResource(R.string.partition_info_type),
@@ -1545,82 +1499,97 @@ private fun PartitionActionDialog(
                     },
                 )
                 if (partition.isDangerous) {
-                    Card(
-                        border = getCardBorder(MaterialTheme.colorScheme.error),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        ),
+                    Panel(
+                        border = androidx.compose.foundation.BorderStroke(1.dp, ZysuColors.danger),
+                        color = ZysuColors.dangerWash,
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            YukiIcon(
-                                Icons.Filled.Warning,
+                            Glyph(
+                                AppGlyph.Warning,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = ZysuColors.danger,
                             )
-                            Text(
+                            AppText(
                                 text = stringResource(
                                     R.string.partition_dangerous_warning
                                 ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = ZysuType.supporting,
+                                color = CouiTheme.colorScheme.onSurface,
                             )
                         }
                     }
                 } else {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Divider(modifier = Modifier.padding(vertical = 4.dp))
                 }
-                TextButton(
+                ActionButton(
+                    variant = ActionVariant.Quiet,
                     onClick = onBackup,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    YukiIcon(Icons.Filled.Upload, contentDescription = null)
+                    Glyph(
+                        AppGlyph.Upload,
+                        contentDescription = null,
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.partition_backup_to_file))
+                    AppText(stringResource(R.string.partition_backup_to_file))
                 }
                 if (showRamdiskEditor) {
-                    TextButton(
+                    ActionButton(
+                        variant = ActionVariant.Quiet,
                         onClick = onEditRamdisk,
                         enabled = enabled,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        YukiIcon(Icons.Filled.Edit, contentDescription = null)
+                        Glyph(
+                            AppGlyph.Edit,
+                            contentDescription = null,
+                        )
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.partition_edit_ramdisk))
+                        AppText(stringResource(R.string.partition_edit_ramdisk))
                     }
                 }
                 if (partition.name.removeSuffix("_a").removeSuffix("_b") == "boot") {
-                    TextButton(
+                    ActionButton(
+                        variant = ActionVariant.Quiet,
                         onClick = onFlashAk3,
                         enabled = enabled,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        YukiIcon(Icons.Filled.Memory, contentDescription = null)
+                        Glyph(
+                            AppGlyph.Memory,
+                            contentDescription = null,
+                        )
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.partition_flash_ak3))
+                        AppText(stringResource(R.string.partition_flash_ak3))
                     }
                 }
-                TextButton(
+                ActionButton(
+                    variant = ActionVariant.Quiet,
                     onClick = { onFlash(blockDevice) },
                     enabled = enabled && !resolvingDevice && blockDevice.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
-                    ),
+                    ink = ZysuColors.danger,
                 ) {
-                    YukiIcon(Icons.Filled.Download, contentDescription = null)
+                    Glyph(
+                        AppGlyph.Download,
+                        contentDescription = null,
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.partition_flash_image))
+                    AppText(stringResource(R.string.partition_flash_image))
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onDismiss,
+            ) {
+                AppText(stringResource(android.R.string.cancel))
             }
         },
     )
@@ -1633,21 +1602,21 @@ private fun FlashPreflightDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
-        icon = {
-            YukiIcon(
-                Icons.Filled.Warning,
+        leading = {
+            Glyph(
+                AppGlyph.Warning,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
+                tint = ZysuColors.danger,
             )
         },
-        title = { Text(stringResource(R.string.partition_flash_preflight)) },
-        text = {
+        heading = { AppText(stringResource(R.string.partition_flash_preflight)) },
+        body = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
+                AppText(
                     text = stringResource(R.string.partition_flash_preflight_desc),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
                 InfoRow(
                     stringResource(R.string.partition_image_file),
@@ -1669,13 +1638,11 @@ private fun FlashPreflightDialog(
                     stringResource(R.string.partition_capacity),
                     formatSize(staged.partition.size),
                 )
-                Card(
-                    border = getCardBorder(MaterialTheme.colorScheme.error),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    ),
+                Panel(
+                    border = androidx.compose.foundation.BorderStroke(1.dp, ZysuColors.danger),
+                    color = ZysuColors.dangerWash,
                 ) {
-                    Text(
+                    AppText(
                         text = if (staged.partition.isDangerous) {
                             stringResource(
                                 R.string.partition_dangerous_flash_warning,
@@ -1688,27 +1655,30 @@ private fun FlashPreflightDialog(
                                 staged.partition.name,
                             )
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(12.dp),
                     )
                 }
             }
         },
-        confirmButton = {
-            TextButton(
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
                 onClick = onConfirm,
                 enabled = enabled,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                ),
+                ink = ZysuColors.danger,
             ) {
-                Text(stringResource(R.string.partition_confirm_flash))
+                AppText(stringResource(R.string.partition_confirm_flash))
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = enabled) {
-                Text(stringResource(android.R.string.cancel))
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onDismiss,
+                enabled = enabled,
+            ) {
+                AppText(stringResource(android.R.string.cancel))
             }
         },
     )
@@ -1725,17 +1695,17 @@ private fun Ak3PreflightDialog(
     var useMkbootfs by rememberSaveable(staged.cacheFile.absolutePath) {
         mutableStateOf(false)
     }
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
-        icon = {
-            YukiIcon(
-                Icons.Filled.Warning,
+        leading = {
+            Glyph(
+                AppGlyph.Warning,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
+                tint = ZysuColors.danger,
             )
         },
-        title = { Text(stringResource(R.string.partition_ak3_preflight)) },
-        text = {
+        heading = { AppText(stringResource(R.string.partition_ak3_preflight)) },
+        body = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 InfoRow(
                     stringResource(R.string.partition_ak3_package),
@@ -1772,35 +1742,36 @@ private fun Ak3PreflightDialog(
                     enabled = enabled,
                     onCheckedChange = { useMkbootfs = it },
                 )
-                Card(
-                    border = getCardBorder(MaterialTheme.colorScheme.error),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    ),
+                Panel(
+                    border = androidx.compose.foundation.BorderStroke(1.dp, ZysuColors.danger),
+                    color = ZysuColors.dangerWash,
                 ) {
-                    Text(
+                    AppText(
                         text = stringResource(R.string.partition_ak3_trust_warning),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(12.dp),
                     )
                 }
             }
         },
-        confirmButton = {
-            TextButton(
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
                 onClick = { onConfirm(useMkbootfs) },
                 enabled = enabled,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                ),
+                ink = ZysuColors.danger,
             ) {
-                Text(stringResource(R.string.partition_ak3_flash_now))
+                AppText(stringResource(R.string.partition_ak3_flash_now))
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = enabled) {
-                Text(stringResource(android.R.string.cancel))
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onDismiss,
+                enabled = enabled,
+            ) {
+                AppText(stringResource(android.R.string.cancel))
             }
         },
     )
@@ -1815,19 +1786,18 @@ private fun Ak3MkbootfsOption(
     val title = stringResource(R.string.partition_ak3_use_mkbootfs)
     val summary = stringResource(R.string.partition_ak3_use_mkbootfs_summary)
 
-    Card(
+    Panel(
         onClick = { onCheckedChange(!checked) },
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = getCardColors(MaterialTheme.colorScheme.surfaceContainer),
-        border = getCardBorder(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = CouiShape(20.dp),
+        color = CouiTheme.colorScheme.card,
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = ExpressiveListGroupMinHeight)
+                .defaultMinSize(minHeight = 48.dp)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1836,18 +1806,18 @@ private fun Ak3MkbootfsOption(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(
+                AppText(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = ZysuType.heading,
                     fontWeight = FontWeight.Normal,
                 )
-                Text(
+                AppText(
                     text = summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            YukiSwitch(
+            Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled,
@@ -1860,11 +1830,11 @@ private fun Ak3MkbootfsOption(
 private fun PartitionSurfaceCard(
     content: @Composable () -> Unit,
 ) {
-    YukiPanel { content() }
+    Panel { content() }
 }
 
 @Composable
-private fun partitionCardShape() = MaterialTheme.shapes.extraLarge
+private fun partitionCardShape() = CouiPageDefaults.shape
 
 private fun Set<String>.toggle(value: String): Set<String> {
     return if (value in this) this - value else this + value

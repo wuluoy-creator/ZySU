@@ -1,14 +1,16 @@
 package com.zying.zysu.ui.component
 
+import com.itos.coui.dialog.CouiDialogActionStyle
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -29,10 +31,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.zying.zysu.R
 import com.zying.zysu.superkey.encodeSuperKey
-import com.zying.zysu.ui.theme.ThemeConfig
-import com.zying.zysu.ui.theme.ThemeColors
-import com.zying.zysu.ui.theme.ThemeManager
-import com.zying.zysu.ui.theme.getCardBorder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -106,217 +104,85 @@ fun SuperKeyDialog(
     onResult: (SuperKeyAuthResult) -> Unit = {}
 ) {
     if (state !is SuperKeyDialogState) return
-    
-    val context = LocalContext.current
+
     val scope = rememberCoroutineScope()
-    
-    val authFailedMessage = stringResource(id = R.string.superkey_auth_failed)
-    val emptyKeyMessage = stringResource(id = R.string.superkey_input_hint)
-    val invalidKeyMessage = stringResource(id = R.string.superkey_invalid)
-    
-    fun checkEasterEgg(input: String): Boolean {
-        if (input.equals("transright", ignoreCase = true) && !ThemeConfig.isTransPrideUnlocked) {
-            ThemeManager.unlockTransPride(context)
-            ThemeConfig.currentTheme = ThemeColors.TransPride
-            ThemeManager.saveThemeColors(context, "trans")
-            Toast.makeText(context, "🏳️‍⚧️ Trans Rights! ✨", Toast.LENGTH_LONG).show()
-            return true
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val failed = stringResource(R.string.superkey_auth_failed)
+    val invalid = stringResource(R.string.superkey_invalid)
+    var input by remember { mutableStateOf("") }
+    var reveal by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var authJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    LaunchedEffect(state.isVisible) {
+        if (!state.isVisible) {
+            authJob?.cancel()
+            input = ""
+            reveal = false
+            busy = false
+            error = null
         }
-        return false
     }
-    
-    if (state.isVisible) {
-        // SuperKey is user input that must survive process death / config change.
-        var superKeyInput by rememberSaveable { mutableStateOf("") }
-        var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
-        var isLoading by remember { mutableStateOf(false) }
-        var errorMessage by remember { mutableStateOf<String?>(null) }
-        val focusRequester = remember { FocusRequester() }
-        val keyboardController = LocalSoftwareKeyboardController.current
-
-        LaunchedEffect(Unit) {
-            delay(100)
-            focusRequester.requestFocus()
-        }
-
-        Dialog(
-            onDismissRequest = {
-                if (!isLoading) {
-                    val result = SuperKeyAuthResult.Canceled
-                    state.submitResult(result)
-                    onResult(result)
-                }
-            },
-            properties = DialogProperties(
-                dismissOnBackPress = !isLoading,
-                dismissOnClickOutside = !isLoading,
-                usePlatformDefaultWidth = false
-            )
-        ) {
-            Card(
-                border = getCardBorder(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickHapticFeedback()
-                    .padding(horizontal = 24.dp),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 0.dp
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    // Icon
-                    YukiIcon(
-                        imageVector = Icons.Default.Key,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Title
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Subtitle
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // Password input field
-                    OutlinedTextField(
-                        value = superKeyInput,
-                        onValueChange = { newValue ->
-                            superKeyInput = newValue
-                            errorMessage = null
-                            checkEasterEgg(newValue)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focusRequester),
-                        label = { Text(stringResource(id = R.string.superkey_input_hint)) },
-                        placeholder = { Text(stringResource(id = R.string.superkey_input_placeholder)) },
-                        visualTransformation = if (isPasswordVisible) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onDone = {
-                                keyboardController?.hide()
-                            }
-                        ),
-                        trailingIcon = {
-                            IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
-                                YukiIcon(
-                                    imageVector = if (isPasswordVisible) {
-                                        Icons.Default.VisibilityOff
-                                    } else {
-                                        Icons.Default.Visibility
-                                    },
-                                    contentDescription = if (isPasswordVisible) {
-                                        stringResource(id = R.string.hide_password)
-                                    } else {
-                                        stringResource(id = R.string.show_password)
-                                    }
-                                )
-                            }
-                        },
-                        singleLine = true,
-                        isError = errorMessage != null,
-                        supportingText = errorMessage?.let { { Text(it) } },
-                        enabled = !isLoading,
-                        shape = MaterialTheme.shapes.small
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // Action buttons
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(
-                            onClick = {
-                                val result = SuperKeyAuthResult.Canceled
-                                state.submitResult(result)
-                                onResult(result)
-                            },
-                            enabled = !isLoading
-                        ) {
-                            Text(stringResource(id = android.R.string.cancel))
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Button(
-                            onClick = {
-                                if (superKeyInput.isEmpty()) {
-                                    errorMessage = emptyKeyMessage
-                                    return@Button
-                                }
-                                if (encodeSuperKey(superKeyInput) == null) {
-                                    errorMessage = invalidKeyMessage
-                                    return@Button
-                                }
-                                
-                                isLoading = true
-                                // Use the composition-bound scope so Compose tests and
-                                // lifecycle cancellation observe completion deterministically.
-                                scope.launch {
-                                    try {
-                                        val success = onAuthenticate(superKeyInput)
-                                        if (success) {
-                                            val result = SuperKeyAuthResult.Success(superKeyInput)
-                                            state.submitResult(result)
-                                            onResult(result)
-                                        } else {
-                                            errorMessage = authFailedMessage
-                                            isLoading = false
-                                        }
-                                    } catch (e: Exception) {
-                                        errorMessage = e.message ?: authFailedMessage
-                                        isLoading = false
-                                    }
-                                }
-                            },
-                            enabled = !isLoading && superKeyInput.isNotEmpty()
-                        ) {
-                            if (isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                            }
-                            Text(stringResource(id = R.string.superkey_authenticate))
-                        }
+    fun finish(result: SuperKeyAuthResult) {
+        state.submitResult(result)
+        onResult(result)
+    }
+    val dismiss = { if (!busy) finish(SuperKeyAuthResult.Canceled) }
+    ManagerDialog(
+        title = title,
+        message = subtitle,
+        visible = state.isVisible,
+        onDismissRequest = dismiss,
+        properties = DialogProperties(dismissOnBackPress = !busy, dismissOnClickOutside = !busy, usePlatformDefaultWidth = false),
+        primary = CouiDialogAction(stringResource(R.string.superkey_authenticate), onClick = {
+            val key = input
+            if (encodeSuperKey(key) == null) {
+                error = invalid
+            } else {
+                busy = true
+                keyboard?.hide()
+                authJob = scope.launch {
+                    try {
+                        if (onAuthenticate(key)) finish(SuperKeyAuthResult.Success(key)) else error = failed
+                    } catch (canceled: kotlinx.coroutines.CancellationException) {
+                        throw canceled
+                    } catch (failure: Exception) {
+                        error = failure.message ?: failed
+                    } finally {
+                        busy = false
                     }
                 }
             }
+        }, enabled = input.isNotEmpty() && !busy, style = CouiDialogActionStyle.Primary),
+        secondary = CouiDialogAction(stringResource(android.R.string.cancel), dismiss, enabled = !busy),
+    ) {
+        LaunchedEffect(state.isVisible) {
+            if (state.isVisible) {
+                delay(100)
+                focus.requestFocus()
+            }
+        }
+        Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FormField(
+                value = input,
+                onValueChange = { input = it; error = null },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                label = { AppText(stringResource(R.string.superkey_input_hint)) },
+                placeholder = { AppText(stringResource(R.string.superkey_input_placeholder)) },
+                visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
+                singleLine = true, enabled = !busy, isError = error != null,
+                supportingText = error?.let { { AppText(it) } },
+                trailingIcon = {
+                    GlyphButton(onClick = { reveal = !reveal }, enabled = !busy) {
+                        Glyph(if (reveal) AppGlyph.VisibilityOff else AppGlyph.Visibility,
+                            stringResource(if (reveal) R.string.hide_password else R.string.show_password))
+                    }
+                },
+            )
+            if (busy) ProgressTrack()
         }
     }
 }

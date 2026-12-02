@@ -1,14 +1,15 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Subject
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -22,18 +23,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as Controller
 import com.zying.zysu.ui.sumh.util.SUMHManager
 import com.zying.zysu.ui.sumh.util.SUMHManagedFeature
 import com.zying.zysu.ui.sumh.util.sumhFeatureStates
 import com.zying.zysu.ui.sumh.util.sumhManagedMapsSupport
 import com.zying.zysu.ui.sumh.util.validSUMHPartitionName
-import com.zying.zysu.ui.theme.getCardColors
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardElevation
-import ui.screen.moreSettings.component.MoreSettingsItemPosition
 
 @Composable
 internal fun SettingsTab(
@@ -62,11 +57,19 @@ internal fun SettingsTab(
         header()
         if (runtimeApplyPending) {
             ConfigSection {
-                Text(stringResource(R.string.sumh_runtime_apply_pending), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedButton(onClick = onRetryApply, enabled = kernelEnabled, modifier = Modifier.fillMaxWidth()) {
-                    YukiIcon(Icons.Filled.Refresh, null)
+                AppText(stringResource(R.string.sumh_runtime_apply_pending), color = CouiTheme.colorScheme.onSurfaceVariant)
+                ActionButton(
+                    variant = ActionVariant.Outline,
+                    onClick = onRetryApply,
+                    enabled = kernelEnabled,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Glyph(
+                        AppGlyph.Refresh,
+                        null,
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.sumh_retry_apply))
+                    AppText(stringResource(R.string.sumh_retry_apply))
                 }
             }
         }
@@ -75,8 +78,8 @@ internal fun SettingsTab(
                 ConfigSection(stringResource(R.string.sumh_group_mount_backends), segmented = true, actions = headingActions) {
                     if (config.externalOwner.isNotEmpty()) {
                         SUMHControlGroup {
-                            Text(stringResource(R.string.sumh_external_mount, config.externalOwner),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            AppText(stringResource(R.string.sumh_external_mount, config.externalOwner),
+                                color = CouiTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     GlobalMountBackendChoice(config.mountBackend, mountEnabled,
@@ -84,11 +87,9 @@ internal fun SettingsTab(
                         onConfigChanged(config.copy(mountBackend = it))
                     }
                     SettingSwitch("OverlayFS", stringResource(R.string.sumh_backend_enable_desc), config.overlayfsEnabled,
-                        { onConfigChanged(config.copy(overlayfsEnabled = it)) }, mountEnabled, Icons.Filled.Layers,
-                        MoreSettingsItemPosition.Middle)
+                        { onConfigChanged(config.copy(overlayfsEnabled = it)) }, mountEnabled, AppGlyph.Layers)
                     SettingSwitch("Magic Mount", stringResource(R.string.sumh_backend_enable_desc), config.magicMountEnabled,
-                        { onConfigChanged(config.copy(magicMountEnabled = it)) }, mountEnabled, Icons.Filled.AutoFixHigh,
-                        MoreSettingsItemPosition.Last)
+                        { onConfigChanged(config.copy(magicMountEnabled = it)) }, mountEnabled, AppGlyph.AutoFixHigh)
                 }
                 // These values are shared by the mount backends, not owned by either switch.
                 ConfigSection(stringResource(R.string.sumh_group_mount_storage), segmented = true) {
@@ -97,7 +98,7 @@ internal fun SettingsTab(
                     }
                     SettingSwitch(stringResource(R.string.sumh_overlay_writable),
                         stringResource(R.string.sumh_overlay_writable_desc), config.overlayWritable,
-                        { onConfigChanged(config.copy(overlayWritable = it)) }, mountEnabled, Icons.Filled.Edit)
+                        { onConfigChanged(config.copy(overlayWritable = it)) }, mountEnabled, AppGlyph.Edit)
                     MirrorImageSizeInput(config.mirrorImageSizeMb, mountEnabled) {
                         onConfigChanged(config.copy(mirrorImageSizeMb = it))
                     }
@@ -105,8 +106,7 @@ internal fun SettingsTab(
                     EditableConfigPath(R.string.sumh_tempdir, R.string.sumh_tempdir_desc, config.tempdir, mountEnabled, true) {
                         onConfigChanged(config.copy(tempdir = it))
                     }
-                    EditableConfigPath(R.string.sumh_mirror_path, R.string.sumh_mirror_path_desc, config.mirrorPath, mountEnabled, true,
-                        MoreSettingsItemPosition.Middle) {
+                    EditableConfigPath(R.string.sumh_mirror_path, R.string.sumh_mirror_path_desc, config.mirrorPath, mountEnabled, true) {
                         onConfigChanged(config.copy(mirrorPath = it))
                     }
                     PartitionEditor(config.partitions, mountEnabled) {
@@ -127,12 +127,12 @@ internal fun SettingsTab(
             SUMHSection.Debug -> ConfigSection(stringResource(R.string.sumh_workspace_debug), segmented = true, actions = headingActions) {
                 SettingSwitch(stringResource(R.string.sumh_debug), stringResource(R.string.sumh_debug_desc),
                     config.debug, { onConfigChanged(config.copy(debug = it)) }, enabled,
-                    Icons.Filled.BugReport, MoreSettingsItemPosition.First)
+                    AppGlyph.BugReport)
                 SettingSwitch(stringResource(R.string.sumh_verbose), stringResource(R.string.sumh_verbose_desc),
-                    config.verbose, { onConfigChanged(config.copy(verbose = it)) }, enabled, Icons.AutoMirrored.Filled.Subject)
+                    config.verbose, { onConfigChanged(config.copy(verbose = it)) }, enabled, AppGlyph.Subject)
                 SettingSwitch(stringResource(R.string.sumh_kernel_debug), stringResource(R.string.sumh_kernel_debug_desc), config.enableKernelDebug,
                     { onConfigChanged(config.copy(enableKernelDebug = it)) }, kernelEnabled,
-                    Icons.Filled.BugReport, MoreSettingsItemPosition.Last)
+                    AppGlyph.BugReport)
             }
             else -> Unit
         }
@@ -166,34 +166,48 @@ private fun MapsRulesSettings(
         headingActions = headingActions,
     ) {
         if (config.mapsRules.isNotEmpty() && !config.enableMapsSpoof) {
-            FilledTonalButton(onClick = { onConfigChanged(config.copy(enableMapsSpoof = true)) },
+            ActionButton(
+                variant = ActionVariant.Tonal,
+                onClick = { onConfigChanged(config.copy(enableMapsSpoof = true)) },
                 enabled = enabled && support == com.zying.zysu.ui.sumh.util.SUMHFeatureSupport.Supported,
-                modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sumh_maps_activate_saved))
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                AppText(stringResource(R.string.sumh_maps_activate_saved))
             }
         }
         if (config.mapsRules.isEmpty() && config.enableMapsSpoof) {
-            Text(stringResource(R.string.sumh_maps_runtime_only),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { confirmStop = true }, enabled = enabled,
-                modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sumh_maps_stop_filtering))
+            AppText(stringResource(R.string.sumh_maps_runtime_only),
+                style = ZysuType.supporting,
+                color = CouiTheme.colorScheme.onSurfaceVariant)
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = { confirmStop = true },
+                enabled = enabled,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                AppText(stringResource(R.string.sumh_maps_stop_filtering))
             }
         }
     }
-    if (confirmStop) com.zying.zysu.ui.component.YukiAlertDialog(
+    if (confirmStop) com.zying.zysu.ui.component.ModalPanel(
         onDismissRequest = { confirmStop = false },
-        title = { Text(stringResource(R.string.sumh_maps_stop_filtering)) },
-        text = { Text(stringResource(R.string.sumh_maps_stop_confirm)) },
-        confirmButton = {
-            TextButton(onClick = {
+        heading = { AppText(stringResource(R.string.sumh_maps_stop_filtering)) },
+        body = { AppText(stringResource(R.string.sumh_maps_stop_confirm)) },
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = {
                 confirmStop = false
                 onConfigChanged(config.copy(enableMapsSpoof = false))
-            }, enabled = enabled) { Text(stringResource(R.string.sumh_maps_stop_filtering)) }
+            },
+                enabled = enabled,
+            ) { AppText(stringResource(R.string.sumh_maps_stop_filtering)) }
         },
-        dismissButton = {
-            TextButton(onClick = { confirmStop = false }) { Text(stringResource(R.string.sumh_rules_cancel)) }
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = { confirmStop = false },
+            ) { AppText(stringResource(R.string.sumh_rules_cancel)) }
         },
     )
 }
@@ -208,16 +222,16 @@ private fun GlobalMountBackendChoice(value: String, enabled: Boolean, sumhAvaila
         "magic" to stringResource(R.string.sumh_mount_mode_magic),
         "none" to stringResource(R.string.sumh_mount_mode_none),
     )
-    SUMHControlGroup(MoreSettingsItemPosition.First) {
+    SUMHControlGroup {
         ConfigChoiceField(
             stringResource(R.string.sumh_global_backend), labels[value] ?: value,
             SUMHManager.mountModes.filter { it != "sumh" || sumhAvailable }
                 .map { it to (labels[it] ?: it) }, enabled, onSelect,
         )
-        Text(stringResource(R.string.sumh_global_backend_desc),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (!sumhAvailable) Text(stringResource(R.string.sumh_global_sumh_unavailable),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AppText(stringResource(R.string.sumh_global_backend_desc),
+            style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
+        if (!sumhAvailable) AppText(stringResource(R.string.sumh_global_sumh_unavailable),
+            style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -227,18 +241,27 @@ private fun MirrorImageSizeInput(value: Int, enabled: Boolean, onSave: (Int) -> 
     val parsed = draft.toIntOrNull()?.takeIf { it > 0 }
     val changed = draft != value.toString()
     SUMHControlGroup {
-        OutlinedTextField(
-            value = draft, onValueChange = { draft = it }, enabled = enabled,
-            modifier = Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.sumh_mirror_image_size)) },
+        FormField(
+            value = draft,
+            onValueChange = { draft = it },
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { AppText(stringResource(R.string.sumh_mirror_image_size)) },
             isError = changed && parsed == null,
             trailingIcon = if (changed) { {
-                IconButton(onClick = { parsed?.let(onSave) }, enabled = enabled && parsed != null) {
-                    YukiIcon(Icons.Filled.Check, stringResource(R.string.sumh_rule_save))
+                GlyphButton(
+                    onClick = { parsed?.let(onSave) },
+                    enabled = enabled && parsed != null,
+                ) {
+                    Glyph(
+                        AppGlyph.Check,
+                        stringResource(R.string.sumh_rule_save),
+                    )
                 }
             } } else null,
             supportingText = {
-                Text(stringResource(if (changed && parsed == null) R.string.sumh_mirror_image_size_invalid
+                AppText(stringResource(if (changed && parsed == null) R.string.sumh_mirror_image_size_invalid
                     else R.string.sumh_mirror_image_size_desc))
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
@@ -252,30 +275,45 @@ private fun PartitionEditor(value: List<String>, enabled: Boolean, onSave: (List
     var draft by rememberSaveable { mutableStateOf("") }
     val valid = validSUMHPartitionName(draft) && draft !in value
     LaunchedEffect(value) { if (draft in value) draft = "" }
-    SUMHControlGroup(MoreSettingsItemPosition.Last) {
-        Text(stringResource(R.string.sumh_extra_partitions), style = MaterialTheme.typography.bodyLarge)
-        Text(stringResource(R.string.sumh_extra_partitions_desc),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SUMHControlGroup {
+        AppText(stringResource(R.string.sumh_extra_partitions), style = ZysuType.body)
+        AppText(stringResource(R.string.sumh_extra_partitions_desc),
+            style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
         value.forEachIndexed { index, name ->
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, Modifier.weight(1f), fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodyMedium)
-                IconButton(onClick = { onSave(value.filterIndexed { i, _ -> i != index }.distinct()) }, enabled = enabled) {
-                    YukiIcon(Icons.Filled.Delete, stringResource(R.string.sumh_partition_remove, name))
+                AppText(name, Modifier.weight(1f), fontFamily = FontFamily.Monospace,
+                    style = ZysuType.supporting)
+                GlyphButton(
+                    onClick = { onSave(value.filterIndexed { i, _ -> i != index }.distinct()) },
+                    enabled = enabled,
+                ) {
+                    Glyph(
+                        AppGlyph.Delete,
+                        stringResource(R.string.sumh_partition_remove, name),
+                    )
                 }
             }
         }
-        OutlinedTextField(
-            value = draft, onValueChange = { draft = it }, enabled = enabled,
-            modifier = Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.sumh_partition_add)) },
+        FormField(
+            value = draft,
+            onValueChange = { draft = it },
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { AppText(stringResource(R.string.sumh_partition_add)) },
             isError = draft.isNotEmpty() && !valid,
             supportingText = if (draft.isNotEmpty() && !valid) { {
-                Text(stringResource(R.string.sumh_partition_invalid))
+                AppText(stringResource(R.string.sumh_partition_invalid))
             } } else null,
             trailingIcon = {
-                IconButton(onClick = { onSave((value + draft).distinct()) }, enabled = enabled && valid) {
-                    YukiIcon(Icons.Filled.Add, stringResource(R.string.sumh_partition_add))
+                GlyphButton(
+                    onClick = { onSave((value + draft).distinct()) },
+                    enabled = enabled && valid,
+                ) {
+                    Glyph(
+                        AppGlyph.Add,
+                        stringResource(R.string.sumh_partition_add),
+                    )
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -293,10 +331,10 @@ private fun FileSystemChoice(value: String, enabled: Boolean, onSelect: (String)
         "erofs" to R.string.sumh_fs_type_erofs,
         "tmpfs" to R.string.sumh_fs_type_tmpfs,
     )
-    SUMHControlGroup(MoreSettingsItemPosition.First) {
-        Text(
+    SUMHControlGroup {
+        AppText(
             stringResource(R.string.sumh_fs_type_title),
-            style = MaterialTheme.typography.bodyLarge,
+            style = ZysuType.body,
         )
         Spacer(Modifier.height(4.dp))
         FlowRow(
@@ -304,13 +342,17 @@ private fun FileSystemChoice(value: String, enabled: Boolean, onSelect: (String)
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             options.forEach { (option, title) ->
-                FilterChip(
+                ChoicePill(
                     selected = value == option,
                     onClick = { onSelect(option) },
                     enabled = enabled,
-                    label = { Text(stringResource(title)) },
+                    label = { AppText(stringResource(title)) },
                     leadingIcon = if (value == option) {
-                        { YukiIcon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                        { Glyph(
+                            AppGlyph.Check,
+                            null,
+                            Modifier.size(18.dp),
+                        ) }
                     } else null,
                 )
             }
@@ -332,17 +374,17 @@ internal fun ConfigSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
+                AppText(
                     title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = ZysuType.heading,
+                    color = CouiTheme.colorScheme.accent,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }
                 )
                 actions?.invoke(this)
             }
         }
-        YukiPanel {
+        Panel {
             Column(
                 modifier = if (segmented) Modifier.padding(vertical = 4.dp) else Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(if (segmented) 0.dp else 8.dp),
@@ -354,18 +396,17 @@ internal fun ConfigSection(
 
 @Composable
 internal fun ConfigChoice(title: String, value: String, values: List<String>, enabled: Boolean,
-    position: MoreSettingsItemPosition = MoreSettingsItemPosition.Only, selected: (String) -> Unit) {
+ selected: (String) -> Unit) {
     val labels = mapOf("auto" to stringResource(R.string.sumh_mount_mode_auto), "sumh" to "SUMH",
         "overlay" to "OverlayFS", "magic" to "Magic Mount", "none" to stringResource(R.string.sumh_mount_mode_none),
         "normal" to stringResource(R.string.sumh_hide_normal), "aggressive" to stringResource(R.string.sumh_hide_aggressive), "magisk" to "Magisk",
         "all" to stringResource(R.string.sumh_filter_all), "sumh-active" to stringResource(R.string.sumh_filter_active))
-    SUMHControlGroup(position) {
+    SUMHControlGroup {
         ConfigChoiceField(title, labels[value] ?: value, values.map { it to (labels[it] ?: it) }, enabled, selected)
     }
 }
 
 /** Shared field for both standalone choices and choices inside an expanded settings card. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ConfigChoiceField(
     title: String,
@@ -374,32 +415,8 @@ internal fun ConfigChoiceField(
     enabled: Boolean,
     selected: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val menuExpanded = expanded && enabled
-    ExposedDropdownMenuBox(
-        expanded = menuExpanded,
-        onExpandedChange = { if (enabled) expanded = it },
-    ) {
-        OutlinedTextField(
-            value = valueLabel,
-            onValueChange = {},
-            readOnly = true,
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth()
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enabled),
-            shape = MaterialTheme.shapes.small,
-            label = { Text(title) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(menuExpanded) },
-        )
-        ExposedDropdownMenu(expanded = menuExpanded, onDismissRequest = { expanded = false }) {
-            choices.forEach { (choice, label) ->
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    onClick = { expanded = false; selected(choice) },
-                )
-            }
-        }
-    }
+    ChoiceField(title = title, options = choices, selected = choices.firstOrNull { it.second == valueLabel }?.first,
+        currentLabel = valueLabel, enabled = enabled, onSelect = selected)
 }
 
 @Composable
@@ -412,26 +429,31 @@ internal fun MountSourceInput(value: String, enabled: Boolean, onSave: (String) 
         if (enabled && changed && valid) onSave(draft)
     }
 
-    SUMHControlGroup(MoreSettingsItemPosition.Middle) {
-        OutlinedTextField(
+    SUMHControlGroup {
+        FormField(
             value = draft,
             onValueChange = { draft = it },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = true,
-            shape = MaterialTheme.shapes.small,
             isError = changed && !valid,
-            label = { Text(stringResource(R.string.sumh_mountsource)) },
-            placeholder = { Text("KSU") },
+            label = { AppText(stringResource(R.string.sumh_mountsource)) },
+            placeholder = { AppText("KSU") },
             trailingIcon = if (changed) {
                 {
-                    IconButton(onClick = { save() }, enabled = enabled && valid) {
-                        YukiIcon(Icons.Filled.Check, stringResource(R.string.sumh_rule_save))
+                    GlyphButton(
+                        onClick = { save() },
+                        enabled = enabled && valid,
+                    ) {
+                        Glyph(
+                            AppGlyph.Check,
+                            stringResource(R.string.sumh_rule_save),
+                        )
                     }
                 }
             } else null,
             supportingText = if (changed && !valid) {
-                { Text(stringResource(R.string.sumh_mountsource_invalid)) }
+                { AppText(stringResource(R.string.sumh_mountsource_invalid)) }
             } else null,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { save() }),
@@ -441,17 +463,17 @@ internal fun MountSourceInput(value: String, enabled: Boolean, onSave: (String) 
 
 @Composable
 private fun EditableConfigPath(title: Int, subtitle: Int, value: String, enabled: Boolean, allowEmpty: Boolean,
-    position: MoreSettingsItemPosition = MoreSettingsItemPosition.Middle, save: (String) -> Unit) {
+ save: (String) -> Unit) {
     var draft by rememberSaveable(value) { mutableStateOf(value) }
     var invalid by remember(value) { mutableStateOf(false) }
     SettingTextField(stringResource(title), stringResource(subtitle), draft, { draft = it; invalid = false }, {
         if (draft.startsWith('/') || (allowEmpty && draft.isEmpty())) save(draft)
         else invalid = true
-    }, enabled, position = position)
-    if (invalid) Text(
+    }, enabled)
+    if (invalid) AppText(
         stringResource(R.string.sumh_absolute_path),
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodySmall,
+        color = ZysuColors.danger,
+        style = ZysuType.supporting,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
     )
 }
@@ -475,21 +497,23 @@ internal fun KernelHooksCard(hooks: String) {
     if (hooks.isEmpty()) return
     var expanded by rememberSaveable { mutableStateOf(false) }
     val expandLabel = stringResource(if (expanded) R.string.collapse_menu else R.string.expand_menu)
-    Card(
+    Panel(
         onClick = { expanded = !expanded },
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        border = getCardBorder(),
-        colors = getCardColors(MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = getCardElevation()
+        shape = CouiPageDefaults.shape,
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
+        color = CouiTheme.colorScheme.card,
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.sumh_kernel_hooks), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                AppText(stringResource(R.string.sumh_kernel_hooks), Modifier.weight(1f), style = ZysuType.heading,
                     fontWeight = FontWeight.SemiBold)
-                YukiIcon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, expandLabel)
+                Glyph(
+                    if (expanded) AppGlyph.ExpandLess else AppGlyph.ExpandMore,
+                    expandLabel,
+                )
             }
-            if (expanded) Text(hooks, Modifier.padding(top = 8.dp), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+            if (expanded) AppText(hooks, Modifier.padding(top = 8.dp), fontFamily = FontFamily.Monospace, style = ZysuType.supporting)
         }
     }
 }

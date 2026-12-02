@@ -145,7 +145,7 @@ object KsudIntegrity {
         )
         val message = context.getString(R.string.ksud_integrity_warning)
         val notification = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ms_warning)
+            .setSmallIcon(R.drawable.lucide_triangle_alert)
             .setContentTitle(context.getString(R.string.ksud_integrity_notification_title))
             .setContentText(message)
             .setStyle(Notification.BigTextStyle().bigText(message))

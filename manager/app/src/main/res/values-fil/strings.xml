@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Nabigo ang pag-restore ng allowlist: %1$s</string>
     <string name="backup_allowlist">I-backup ang Allowlist</string>
     <string name="restore_allowlist">Ibalik ang Allowlist</string>
-    <string name="settings_custom_background">Background ng Custom na App</string>
-    <string name="settings_custom_background_summary">Pumili ng image bilang background</string>
     <string name="settings_change_background">Palitan ang larawan sa background</string>
     <string name="settings_change_background_summary">Pumili ng bagong larawan habang pinapanatili ang opacity ng card at mga setting ng pagdidilim</string>
-    <string name="settings_card_alpha">Transparency ng navigation bar</string>
     <string name="home_android_version">Bersyon ng Android</string>
     <string name="home_device_model">Modelo ng device</string>
     <string name="su_not_allowed">Hindi pinapayagang magbigay ng superuser sa %s</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Mga dynamic na kulay</string>
     <string name="dynamic_color_summary">Mga dynamic na kulay gamit ang mga tema ng system</string>
     <string name="choose_theme_color">Pumili ng kulay ng tema</string>
-    <string name="color_default">Asul</string>
-    <string name="color_green">Berde</string>
-    <string name="color_purple">Lila</string>
-    <string name="color_orange">Kahel</string>
-    <string name="color_pink">Rosas</string>
-    <string name="color_gray">Kulay-abo</string>
-    <string name="color_yellow">Dilaw</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Tapos na ang paglilinis</string>
     <string name="reboot_complete_msg">I-reboot kaagad?</string>
     <string name="yes">Oo</string>
     <string name="no">Hindi</string>
     <string name="home_ContributionCard_kernelsu">ZySU Paningin</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, isang sangay ng KernelSU na nilikha para sa kasiyahan. Espesyal na pasasalamat sa opisyal na proyekto ng KernelSU, pati na rin sa SukiSU, Magisk, APatch, at iba pa para sa kanilang mga ambag.</string>
-    <string name="theme_color">Kulay ng Tema</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Pag-aayos/pag-install ng LKM</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Naka-enable ang Itago ang Unlock Status, i-reboot para mailapat</string>
     <string name="hide_bl_disabled_toast">Naka-disable ang Itago ang Unlock Status</string>
     <string name="hide_bl_change_failed">Nabigong baguhin ang setting ng Itago ang Unlock Status</string>
-    <string name="appearance_settings">I-customize ang toolbar</string>
     <string name="back">Bumalik</string>
-    <string name="background_set_success">Matagumpay na naitakda ang background</string>
-    <string name="background_removed">Inalis ang mga custom na background</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Piliin ang WebUI engine na gagamitin</string>
     <string name="engine_auto_select">Awtomatikong Pagpili</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Wika ng App</string>
     <string name="language_system_default">Sundan ang System</string>
-    <string name="settings_card_dim">Pag-aayos ng Dilim ng Card</string>
     <!-- Flash related -->
     <string name="error_code">error code</string>
     <string name="check_log">Mangyaring tingnan ang log</string>
@@ -465,8 +449,6 @@
     <string name="settings_webview_zygote_umount_summary">I-unmount ang mga module mula sa WebView zygote upang maiwasan ang pagtagas ng impormasyon ng mount. Maaaring hindi gumana ang mga module na bumabago sa mga resource ng WebView. Magkakabisa pagkatapos mag-restart.</string>
     <string name="hide_seccomp_status">Itago ang katayuan ng Seccomp</string>
     <string name="hide_seccomp_status_summary">Itago ang impormasyon ng katayuan ng Seccomp sa home page</string>
-    <string name="predictive_back_gesture">Predictive na galaw ng pagbabalik</string>
-    <string name="predictive_back_gesture_summary">I-preview ang nakaraang pahina kasabay ng galaw ng pagbabalik. Naka-off bilang default</string>
     <string name="feature_control">Kontrol ng mga tampok</string>
     <string name="home_working_mode">Mode ng pagpapatakbo</string>
     <string name="settings_superkey_management">Pamamahala ng SuperKey</string>

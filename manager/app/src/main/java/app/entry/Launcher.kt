@@ -6,20 +6,11 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -27,39 +18,25 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import com.ramcosta.composedestinations.DestinationsNavHost
-import com.ramcosta.composedestinations.generated.NavGraphs
-import com.ramcosta.composedestinations.generated.destinations.ExecuteModuleActionScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.HomeScreenDestination
-import com.ramcosta.composedestinations.spec.NavHostGraphSpec
-import com.ramcosta.composedestinations.utils.rememberDestinationsNavigator
+import com.itos.coui.menu.ProvideCouiMenuBackdrop
+import com.zying.zysu.ui.component.LocalPageNotice
+import com.zying.zysu.ui.navigation.ManagerNavDisplay
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
+import com.zying.zysu.ui.navigation.rememberManagerNavigator
+import com.zying.zysu.ui.theme.ZysuTheme
 import com.zying.zysu.Natives
 import com.zying.zysu.R
 import com.zying.zysu.integrity.KsudIntegrity
-import com.zying.zysu.ui.activity.component.BottomBar
 import com.zying.zysu.ui.activity.util.DataRefreshUtils
 import com.zying.zysu.ui.activity.util.DisplayUtils
-import com.zying.zysu.ui.activity.util.LocalPredictiveBackEnabled
-import com.zying.zysu.ui.activity.util.predictiveBackSurfaces
-import com.zying.zysu.ui.activity.util.rememberPredictiveBackEnabled
-import com.zying.zysu.ui.activity.util.rememberPredictiveBackNavHostEngine
-import com.zying.zysu.ui.activity.util.ThemeChangeContentObserver
-import com.zying.zysu.ui.activity.util.ThemeUtils
 import com.zying.zysu.ui.activity.util.UltraActivityUtils
 import com.zying.zysu.ui.component.InstallConfirmationDialog
-import com.zying.zysu.ui.component.FloatingNavigationScaffold
 import com.zying.zysu.ui.component.ZipFileDetector
 import com.zying.zysu.ui.component.ZipFileInfo
-import com.zying.zysu.ui.screen.BottomBarDestination
-import com.zying.zysu.ui.theme.KernelSUTheme
 import com.zying.zysu.ui.util.rememberSnackbarController
 import com.zying.zysu.ui.util.KsuCli
 import com.zying.zysu.ui.util.LocalNavigationLeaveGuard
@@ -91,7 +68,6 @@ class Launcher : ComponentActivity() {
     private var showConfirmationDialog = mutableStateOf(false)
     private var pendingZipFiles = mutableStateOf<List<ZipFileInfo>>(emptyList())
 
-    private lateinit var themeChangeObserver: ThemeChangeContentObserver
     private var isInitialized = false
 
     override fun attachBaseContext(newBase: Context?) {
@@ -125,144 +101,76 @@ class Launcher : ComponentActivity() {
             }
 
             setContent {
-                val predictiveBackEnabled by rememberPredictiveBackEnabled()
-                // Predictive pages carry their own wallpaper so the sampled background
-                // moves with each page; the root layer is only needed in standard mode.
-                KernelSUTheme(showBackground = !predictiveBackEnabled) {
-                    val navController = rememberNavController()
-                    val snackBarHostState = rememberSnackbarController()
-                    val navigationLeaveGuard = remember { NavigationLeaveGuard() }
-                    val currentDestination = navController.currentBackStackEntryAsState().value?.destination
-
-                    val bottomBarRoutes = remember {
-                        BottomBarDestination.entries.map { it.direction.route }.toSet()
-                    }
-
-                    val navigator = navController.rememberDestinationsNavigator()
+                ZysuTheme {
+                    val leaveGuard = remember { NavigationLeaveGuard() }
+                    val navigator = rememberManagerNavigator(leaveGuard)
+                    val snackbar = rememberSnackbarController()
                     val intentStateValue by intentState.collectAsState()
-
-                    ShortcutIntentHandler(
-                        intentState = intentState,
-                        navigator = navigator
-                    )
-
-                    BackHandler(currentDestination != null && currentDestination.route != HomeScreenDestination.route) {
-                        navigationLeaveGuard.navigateOrIntercept(currentDestination?.route) {
-                            navigator.navigate(HomeScreenDestination) {
-                                navigator.clearBackStack(NavGraphs.root as NavHostGraphSpec)
-                                launchSingleTop = true
-                            }
-                        }
-                    }
-
-                    InstallConfirmationDialog(
-                        show = showConfirmationDialog.value,
-                        zipFiles = pendingZipFiles.value,
-                        onConfirm = { confirmedFiles, ak3Options ->
-                            showConfirmationDialog.value = false
-                            pendingZipFiles.value = emptyList()
-                            UltraActivityUtils.navigateToFlashScreen(
-                                this,
-                                confirmedFiles,
-                                ak3Options,
-                                navigator,
-                            )
-                        },
-                        onDismiss = {
-                            showConfirmationDialog.value = false
-                            ZipFileDetector.cleanupStagedFiles(pendingZipFiles.value)
-                            pendingZipFiles.value = emptyList()
-                            finish()
-                        }
-                    )
-
-                    LaunchedEffect(intentStateValue) {
-                        val zipUri = extractZipUris(intent)
-                        if (!zipUri.isNullOrEmpty()) {
-                            ZipFileDetector.cleanupStagedFiles(pendingZipFiles.value)
-                            pendingZipFiles.value = emptyList()
-                            showConfirmationDialog.value = false
-                            lifecycleScope.launch {
-                                UltraActivityUtils.detectZipTypeAndShowConfirmation(this@Launcher, zipUri) { infos ->
-                                    if (intentState.value != intentStateValue) {
-                                        ZipFileDetector.cleanupStagedFiles(infos)
-                                        return@detectZipTypeAndShowConfirmation
-                                    }
-                                    if (infos.isNotEmpty()) {
-                                        pendingZipFiles.value = infos
-                                        showConfirmationDialog.value = true
-                                    } else {
-                                        lifecycleScope.launch {
-                                            snackBarHostState.showSnackbar(
-                                                getString(R.string.unsupported_file_format),
-                                                withDismissAction = true
-                                            )
-                                        }
-                                        // 停留在当前 Activity，让用户看到提示
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    LaunchedEffect(Unit) {
-                        initPlatform()
-                        if (getSharedPreferences("settings", MODE_PRIVATE)
-                                .getBoolean("auto_update_ksud", false)
-                        ) {
-                            KsuCli.autoSyncKsudIfNeeded()
-                        }
-                    }
-
+                    ShortcutIntentHandler(intentState, navigator)
                     CompositionLocalProvider(
-                        LocalSnackbarHost provides snackBarHostState,
-                        LocalNavigationLeaveGuard provides navigationLeaveGuard,
+                        LocalSnackbarHost provides snackbar,
+                        LocalPageNotice provides snackbar,
+                        LocalNavigationLeaveGuard provides leaveGuard,
                     ) {
-                        FloatingNavigationScaffold(
-                            showBottomBar = !predictiveBackEnabled && currentDestination?.route in bottomBarRoutes,
-                            containerColor = if (predictiveBackEnabled) Color.Transparent else MaterialTheme.colorScheme.surface,
-                            snackbarHost = {
-                                if (!predictiveBackEnabled) SnackbarHost(hostState = snackBarHostState.hostState)
-                            },
-                            bottomBar = { BottomBar(navController) },
-                        ) {
-                            DestinationsNavHost(
-                                modifier = Modifier.fillMaxSize().imePadding(),
-                                navGraph = NavGraphs.root as NavHostGraphSpec,
-                                navController = navController,
-                                engine = rememberPredictiveBackNavHostEngine(bottomBarRoutes, predictiveBackEnabled),
-                            ) {
-                                predictiveBackSurfaces(NavGraphs.root) { route, contentModifier, content ->
-                                    val predictive = LocalPredictiveBackEnabled.current
-                                    if (!predictive) {
-                                        // The outer scaffold already owns the dock, snackbar and
-                                        // content insets; standard pages keep one plain layer.
-                                        Box(
-                                            Modifier.fillMaxSize()
-                                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                                                .then(contentModifier),
-                                            contentAlignment = Alignment.TopCenter,
-                                        ) {
-                                            Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) { content() }
-                                        }
-                                    } else {
-                                        FloatingNavigationScaffold(
-                                            showBottomBar = route in bottomBarRoutes,
-                                            containerColor = MaterialTheme.colorScheme.surface,
-                                            snackbarHost = {
-                                                SnackbarHost(hostState = snackBarHostState.hostState)
-                                            },
-                                            bottomBar = { BottomBar(navController) },
-                                        ) {
-                                            Box(
-                                                Modifier.fillMaxSize()
-                                                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                                                    .then(contentModifier),
-                                                contentAlignment = Alignment.TopCenter,
-                                            ) {
-                                                Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) { content() }
+                        ProvideCouiMenuBackdrop { capture ->
+                            Box(Modifier.fillMaxSize().imePadding().then(capture)) {
+                                ManagerNavDisplay(navigator)
+                                InstallConfirmationDialog(
+                                    show = showConfirmationDialog.value,
+                                    zipFiles = pendingZipFiles.value,
+                                    onConfirm = { confirmedFiles, ak3Options ->
+                                        showConfirmationDialog.value = false
+                                        pendingZipFiles.value = emptyList()
+                                        UltraActivityUtils.navigateToFlashScreen(
+                                            this@Launcher,
+                                            confirmedFiles,
+                                            ak3Options,
+                                            navigator,
+                                        )
+                                    },
+                                    onDismiss = {
+                                        showConfirmationDialog.value = false
+                                        ZipFileDetector.cleanupStagedFiles(pendingZipFiles.value)
+                                        pendingZipFiles.value = emptyList()
+                                        finish()
+                                    }
+                                )
+
+                                LaunchedEffect(intentStateValue) {
+                                    val zipUri = extractZipUris(intent)
+                                    if (!zipUri.isNullOrEmpty()) {
+                                        ZipFileDetector.cleanupStagedFiles(pendingZipFiles.value)
+                                        pendingZipFiles.value = emptyList()
+                                        showConfirmationDialog.value = false
+                                        lifecycleScope.launch {
+                                            UltraActivityUtils.detectZipTypeAndShowConfirmation(this@Launcher, zipUri) { infos ->
+                                                if (intentState.value != intentStateValue) {
+                                                    ZipFileDetector.cleanupStagedFiles(infos)
+                                                    return@detectZipTypeAndShowConfirmation
+                                                }
+                                                if (infos.isNotEmpty()) {
+                                                    pendingZipFiles.value = infos
+                                                    showConfirmationDialog.value = true
+                                                } else {
+                                                    lifecycleScope.launch {
+                                                        snackbar.showSnackbar(
+                                                            getString(R.string.unsupported_file_format),
+                                                            withDismissAction = true
+                                                        )
+                                                    }
+                                                    // 停留在当前 Activity，让用户看到提示
+                                                }
                                             }
                                         }
+                                    }
+                                }
+
+                                LaunchedEffect(Unit) {
+                                    initPlatform()
+                                    if (getSharedPreferences("settings", MODE_PRIVATE)
+                                            .getBoolean("auto_update_ksud", false)
+                                    ) {
+                                        KsuCli.autoSyncKsudIfNeeded()
                                     }
                                 }
                             }
@@ -279,7 +187,6 @@ class Launcher : ComponentActivity() {
         superUserViewModel = SuperUserViewModel()
         homeViewModel = HomeViewModel()
 
-        themeChangeObserver = ThemeUtils.registerThemeChangeObserver(this)
     }
 
     private fun initializeData() {
@@ -294,14 +201,12 @@ class Launcher : ComponentActivity() {
         DataRefreshUtils.startDataRefreshCoroutine(lifecycleScope)
         DataRefreshUtils.startSettingsMonitorCoroutine(lifecycleScope, this, settingsStateFlow)
 
-        ThemeUtils.initializeThemeSettings(this, settingsStateFlow)
     }
 
     override fun onResume() {
         try {
             super.onResume()
             resetTaskDescriptionToAppName()
-            ThemeUtils.onActivityResume()
 
             lifecycleScope.launch {
                 withContext(Dispatchers.IO) {
@@ -332,21 +237,11 @@ class Launcher : ComponentActivity() {
         }
     }
 
-    override fun onPause() {
-        try {
-            super.onPause()
-            ThemeUtils.onActivityPause(this)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
     override fun onDestroy() {
         try {
             if (isFinishing) {
                 ZipFileDetector.cleanupStagedFiles(pendingZipFiles.value)
             }
-            ThemeUtils.unregisterThemeChangeObserver(this, themeChangeObserver)
             super.onDestroy()
         } catch (e: Exception) {
             e.printStackTrace()
@@ -398,7 +293,7 @@ class Launcher : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun ShortcutIntentHandler(
     intentState: MutableStateFlow<Int>,
-    navigator: com.ramcosta.composedestinations.navigation.DestinationsNavigator
+    navigator: ManagerNavigator
 ) {
     val activity = androidx.activity.compose.LocalActivity.current ?: return
     val context = LocalContext.current
@@ -409,9 +304,7 @@ private fun ShortcutIntentHandler(
         when (type) {
             "module_action" -> {
                 val moduleId = intent.getStringExtra("module_id") ?: return@LaunchedEffect
-                navigator.navigate(ExecuteModuleActionScreenDestination(moduleId)) {
-                    launchSingleTop = true
-                }
+                navigator.navigate(ManagerRoute.ModuleAction(moduleId))
             }
 
             "module_webui" -> {

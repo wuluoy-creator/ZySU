@@ -180,7 +180,9 @@ fun computeKsudBundledVersion(dirty: Boolean): String {
 subprojects {
     plugins.withType(AndroidBasePlugin::class.java) {
         extensions.configure(ApplicationExtension::class.java) {
-            compileSdk = androidCompileSdkVersion
+            compileSdk {
+                version = release(androidCompileSdkVersion) { minorApiLevel = 1 }
+            }
             ndkVersion = androidCompileNdkVersion
             buildToolsVersion = androidBuildToolsVersion
 

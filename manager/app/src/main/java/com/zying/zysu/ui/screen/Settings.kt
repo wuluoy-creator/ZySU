@@ -1,5 +1,16 @@
 package com.zying.zysu.ui.screen
 
+import androidx.compose.foundation.selection.selectable
+import com.itos.coui.layout.Item
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.switch.Switch
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.layout.Divider
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -13,13 +24,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.rounded.FolderDelete
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -37,17 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
-import com.maxkeppeker.sheets.core.models.base.IconSource
-import com.maxkeppeler.sheets.list.models.ListOption
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.AppProfileTemplateScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.FlashScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.KernelPolicyScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.MountIsolationScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.DiagnosticsScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.AuthorizationPoliciesScreenDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.zying.zysu.BuildConfig
 import com.zying.zysu.Natives
 import com.zying.zysu.R
@@ -65,8 +58,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import ui.screen.moreSettings.MoreSettingsContent
 import ui.screen.moreSettings.PreferenceCategory
-import ui.screen.moreSettings.component.SettingsCard
-import ui.screen.moreSettings.component.SettingsIconBadge
+import com.itos.coui.layout.Group
 
 /**
  * @author ShirkNeko
@@ -76,12 +68,6 @@ private val SPACING_MEDIUM = 8.dp
 private val SPACING_LARGE = 16.dp
 private val defaultUmountMutex = Mutex()
 
-enum class SettingsItemPosition(val index: Int, val count: Int) {
-    First(0, 3),
-    Middle(1, 3),
-    Last(2, 3),
-    Only(0, 1)
-}
 
 private enum class SettingsWorkspaceCategory(val titleRes: Int) {
     Appearance(R.string.settings_category_appearance),
@@ -89,39 +75,39 @@ private enum class SettingsWorkspaceCategory(val titleRes: Int) {
     App(R.string.settings_category_app),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
-fun SettingScreen(navigator: DestinationsNavigator) {
+fun SettingScreen(navigator: ManagerNavigator) {
     var category by rememberSaveable { mutableStateOf<SettingsWorkspaceCategory?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val aboutDialog = rememberCustomDialog { AboutDialog(it) }
     val savedState = rememberSaveableStateHolder()
     BackHandler(enabled = category != null) { category = null }
-    YukiPageScaffold(
+    Page(
         topBar = {
-            if (category == null) SearchAppBar(
-                title = { YukiTopBarTitle(stringResource(R.string.settings)) },
-                searchText = query,
-                onSearchTextChange = { query = it },
-                onClearClick = { query = "" },
-                placeholder = { Text(stringResource(R.string.settings_search_hint)) },
-            ) else YukiTopAppBar(
+            if (category == null) SearchHeader(
+                title = { PageTitle(stringResource(R.string.settings)) },
+                query = query,
+                onQueryChange = { query = it },
+                onClose = { query = "" },
+                hint = stringResource(R.string.settings_search_hint),
+            ) else PageBar(
                 title = {
-                    YukiTopBarTitle(
+                    PageTitle(
                         text = stringResource(category?.titleRes ?: R.string.settings),
                     )
                 },
                 navigationIcon = {
                     if (category != null) {
-                        IconButton(onClick = { category = null }) {
-                            YukiIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                        GlyphButton(onClick = { category = null }) {
+                            Glyph(
+                                AppGlyph.ArrowBack,
+                                stringResource(R.string.back),
+                            )
                         }
                     }
                 },
             )
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
             savedState.SaveableStateProvider(category?.name ?: "index") {
@@ -135,10 +121,10 @@ fun SettingScreen(navigator: DestinationsNavigator) {
                             SettingsSearchTarget.Appearance -> category = SettingsWorkspaceCategory.Appearance
                             SettingsSearchTarget.Display -> category = SettingsWorkspaceCategory.Display
                             SettingsSearchTarget.App -> category = SettingsWorkspaceCategory.App
-                            SettingsSearchTarget.Authorization -> navigator.navigate(AuthorizationPoliciesScreenDestination)
-                            SettingsSearchTarget.Mount -> navigator.navigate(MountIsolationScreenDestination)
-                            SettingsSearchTarget.Kernel -> navigator.navigate(KernelPolicyScreenDestination())
-                            SettingsSearchTarget.Diagnostics -> navigator.navigate(DiagnosticsScreenDestination)
+                            SettingsSearchTarget.Authorization -> navigator.navigate(ManagerRoute.AuthorizationPolicies)
+                            SettingsSearchTarget.Mount -> navigator.navigate(ManagerRoute.MountIsolation)
+                            SettingsSearchTarget.Kernel -> navigator.navigate(ManagerRoute.KernelPolicy)
+                            SettingsSearchTarget.Diagnostics -> navigator.navigate(ManagerRoute.Diagnostics)
                             SettingsSearchTarget.About -> aboutDialog.show()
                         }
                     }
@@ -150,60 +136,60 @@ fun SettingScreen(navigator: DestinationsNavigator) {
 
 @Composable
 private fun SettingsWorkspaceIndex(
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
     contentPadding: PaddingValues,
     onCategory: (SettingsWorkspaceCategory) -> Unit,
 ) {
     val aboutDialog = rememberCustomDialog { AboutDialog(it) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(top = 4.dp, bottom = 16.dp + LocalBottomBarPadding.current)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(top = 4.dp, bottom = 16.dp)) {
         SettingsGroupCard(stringResource(R.string.settings_workspace_personalization)) {
             SettingItem(
-                icon = Icons.Filled.Palette,
+                icon = AppGlyph.Palette,
                 title = stringResource(R.string.settings_category_appearance),
                 summary = stringResource(R.string.settings_category_appearance_summary),
-                groupPosition = SettingsItemPosition.First,
+
                 onClick = { onCategory(SettingsWorkspaceCategory.Appearance) },
             )
             SettingItem(
-                icon = Icons.Filled.ViewList,
+                icon = AppGlyph.ViewList,
                 title = stringResource(R.string.settings_category_display),
                 summary = stringResource(R.string.settings_category_display_summary),
-                groupPosition = SettingsItemPosition.Last,
+
                 onClick = { onCategory(SettingsWorkspaceCategory.Display) },
             )
         }
         SettingsGroupCard(stringResource(R.string.settings_workspace_system)) {
             SettingItem(
-                icon = Icons.Filled.SystemUpdate,
+                icon = AppGlyph.SystemUpdate,
                 title = stringResource(R.string.settings_category_app),
                 summary = stringResource(R.string.settings_category_app_summary),
-                groupPosition = SettingsItemPosition.First,
+
                 onClick = { onCategory(SettingsWorkspaceCategory.App) },
             )
             KsuIsValid {
                 SettingItem(
-                    icon = Icons.Filled.Folder,
+                    icon = AppGlyph.Folder,
                     title = stringResource(R.string.settings_category_mount_isolation),
                     summary = stringResource(R.string.settings_category_mount_isolation_summary),
-                    onClick = { navigator.navigate(MountIsolationScreenDestination) },
+                    onClick = { navigator.navigate(ManagerRoute.MountIsolation) },
                 )
                 SettingItem(
-                    icon = Icons.Filled.Security,
+                    icon = AppGlyph.Security,
                     title = stringResource(R.string.settings_category_kernel),
                     summary = stringResource(R.string.settings_category_kernel_summary),
-                    onClick = { navigator.navigate(KernelPolicyScreenDestination()) },
+                    onClick = { navigator.navigate(ManagerRoute.KernelPolicy) },
                 )
             }
             SettingItem(
-                icon = Icons.Filled.BugReport,
+                icon = AppGlyph.BugReport,
                 title = stringResource(R.string.settings_category_diagnostics),
                 summary = stringResource(R.string.settings_category_diagnostics_summary),
-                onClick = { navigator.navigate(DiagnosticsScreenDestination) },
+                onClick = { navigator.navigate(ManagerRoute.Diagnostics) },
             )
             SettingItem(
-                icon = Icons.Filled.Info,
+                icon = AppGlyph.Info,
                 title = stringResource(R.string.about),
-                groupPosition = SettingsItemPosition.Last,
+
                 onClick = { aboutDialog.show() },
             )
         }
@@ -213,7 +199,7 @@ private fun SettingsWorkspaceIndex(
 /** Embedded by the authorization workspace; owns its existing policies and dialogs. */
 @Composable
 fun AuthorizationSettingsContent(
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val scope = rememberCoroutineScope()
@@ -223,11 +209,11 @@ fun AuthorizationSettingsContent(
         KsuIsValid {
             SettingsGroupCard(stringResource(R.string.settings_authorization_defaults)) {
                 SettingItem(
-                    icon = Icons.Filled.Fence,
+                    icon = AppGlyph.Fence,
                     title = stringResource(R.string.settings_profile_template),
                     summary = stringResource(R.string.settings_profile_template_summary),
-                    groupPosition = SettingsItemPosition.First,
-                    onClick = { navigator.navigate(AppProfileTemplateScreenDestination) },
+
+                    onClick = { navigator.navigate(ManagerRoute.Templates) },
                 )
                 val superKeyDialog = rememberCustomDialog { dismiss ->
                     SuperKeySettingsDialog(
@@ -240,7 +226,7 @@ fun AuthorizationSettingsContent(
                     )
                 }
                 SettingItem(
-                    icon = Icons.Filled.Key,
+                    icon = AppGlyph.Key,
                     title = stringResource(R.string.settings_superkey_management),
                     summary = stringResource(R.string.settings_superkey_management_summary),
                     onClick = { superKeyDialog.show() },
@@ -252,13 +238,12 @@ fun AuthorizationSettingsContent(
                         withContext(Dispatchers.IO) { Natives.isDefaultUmountModules() }
                     }
                 }
-                SwitchItem(
-                    icon = Icons.Rounded.FolderDelete,
+                ToggleRow(
+                    icon = AppGlyph.FolderDelete,
                     title = stringResource(R.string.settings_umount_modules_default),
                     summary = stringResource(R.string.settings_umount_modules_default_summary),
                     checked = umountChecked == true,
                     enabled = umountChecked != null && !savingUmount,
-                    groupPosition = SettingsItemPosition.Last,
                     onCheckedChange = { checked ->
                         if (!savingUmount && umountChecked != null) {
                             savingUmount = true
@@ -283,31 +268,29 @@ fun AuthorizationSettingsContent(
 }
 
 @Composable
-private fun UpdateUninstallSettingsContent(navigator: DestinationsNavigator, contentPadding: PaddingValues) {
+private fun UpdateUninstallSettingsContent(navigator: ManagerNavigator, contentPadding: PaddingValues) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     val loadingDialog = rememberLoadingDialog()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(bottom = 16.dp + LocalBottomBarPadding.current)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(bottom = 16.dp)) {
         SettingsGroupCard(stringResource(R.string.settings_category_app)) {
             var checkUpdate by rememberSaveable { mutableStateOf(prefs.getBoolean("check_update", true)) }
-            SwitchItem(
-                icon = Icons.Filled.Update,
+            ToggleRow(
+                icon = AppGlyph.Update,
                 title = stringResource(R.string.settings_check_update),
                 summary = stringResource(R.string.settings_check_update_summary),
                 checked = checkUpdate,
-                groupPosition = SettingsItemPosition.First,
                 onCheckedChange = { enabled ->
                     prefs.edit { putBoolean("check_update", enabled) }
                     checkUpdate = enabled
                 },
             )
             var autoUpdateKsud by rememberSaveable { mutableStateOf(prefs.getBoolean("auto_update_ksud", false)) }
-            SwitchItem(
-                icon = Icons.Filled.Sync,
+            ToggleRow(
+                icon = AppGlyph.Sync,
                 title = stringResource(R.string.settings_auto_update_ksud),
                 summary = stringResource(R.string.settings_auto_update_ksud_summary),
                 checked = autoUpdateKsud,
-                groupPosition = SettingsItemPosition.Last,
                 onCheckedChange = { enabled ->
                     prefs.edit { putBoolean("auto_update_ksud", enabled) }
                     autoUpdateKsud = enabled
@@ -316,7 +299,7 @@ private fun UpdateUninstallSettingsContent(navigator: DestinationsNavigator, con
         }
         KsuIsValid {
             SettingsGroupCard(stringResource(R.string.settings_uninstall)) {
-                UninstallItem(navigator, groupPosition = SettingsItemPosition.Only) {
+                UninstallItem(navigator) {
                     loadingDialog.withLoading(it)
                 }
             }
@@ -360,9 +343,9 @@ fun DiagnosticExportActions(additionalActions: (@Composable () -> Unit)? = null)
     }
     SettingsGroupCard(stringResource(R.string.nav_diagnostic_options)) {
         SettingItem(
-            icon = Icons.Filled.BugReport,
+            icon = AppGlyph.BugReport,
             title = stringResource(R.string.send_log),
-            groupPosition = if (additionalActions == null) SettingsItemPosition.Only else SettingsItemPosition.First,
+
             onClick = { showBottomsheet = true },
         )
         additionalActions?.invoke()
@@ -431,11 +414,7 @@ private fun SettingsGroupCard(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-        SettingsCard(title = title) {
-            Column(content = content)
-        }
-    }
+    Group(title = title, content = content)
 }
 
 @Composable
@@ -451,19 +430,19 @@ internal fun WebUIEngineSelector() {
     )
 
     SettingItem(
-        icon = Icons.Filled.WebAsset,
+        icon = AppGlyph.WebAsset,
         title = stringResource(R.string.use_webuix),
         summary = engineOptions.find { it.first == selectedEngine }?.second
             ?: stringResource(R.string.engine_auto_select),
-        groupPosition = SettingsItemPosition.Only,
+
         onClick = { showDialog = true }
     )
 
     if (showDialog) {
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = { showDialog = false },
-            title = { Text(stringResource(R.string.use_webuix)) },
-            text = {
+            heading = { AppText(stringResource(R.string.use_webuix)) },
+            body = {
                 Column {
                     engineOptions.forEach { (value, label) ->
                         Row(
@@ -477,36 +456,38 @@ internal fun WebUIEngineSelector() {
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(
+                            RadioControl(
                                 selected = selectedEngine == value,
-                                onClick = null
+                                onClick = null,
                             )
                             Spacer(modifier = Modifier.width(SPACING_MEDIUM))
-                            Text(text = label)
+                            AppText(text = label)
                         }
                     }
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { showDialog = false }) {
-                    Text(stringResource(R.string.cancel))
+            primaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { showDialog = false },
+                ) {
+                    AppText(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogBottomSheet(
     onDismiss: () -> Unit,
     onSaveLog: () -> Unit,
     onShareLog: () -> Unit
 ) {
-    ModalBottomSheet(
+    AppSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.clickHapticFeedback(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        surface = CouiTheme.colorScheme.surface,
     ) {
         Row(
             modifier = Modifier
@@ -515,13 +496,13 @@ private fun LogBottomSheet(
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             LogActionButton(
-                icon = Icons.Filled.Save,
+                icon = AppGlyph.Save,
                 text = stringResource(R.string.save_log),
                 onClick = onSaveLog
             )
 
             LogActionButton(
-                icon = Icons.Filled.Share,
+                icon = AppGlyph.Share,
                 text = stringResource(R.string.send_log),
                 onClick = onShareLog
             )
@@ -547,19 +528,19 @@ fun LogActionButton(
             modifier = Modifier
                 .size(56.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer)
+                .background(ZysuColors.accentWash)
         ) {
-            YukiIcon(
+            Glyph(
                 imageVector = icon,
                 contentDescription = text,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(24.dp)
+                tint = CouiTheme.colorScheme.onSurface,
+                modifier = Modifier.size(24.dp),
             )
         }
         Spacer(modifier = Modifier.height(SPACING_MEDIUM))
-        Text(
+        AppText(
             text = text,
-            style = MaterialTheme.typography.bodyMedium
+            style = ZysuType.supporting
         )
     }
 }
@@ -569,101 +550,22 @@ fun SettingItem(
     icon: ImageVector,
     title: String,
     summary: String? = null,
-    groupPosition: SettingsItemPosition = SettingsItemPosition.Middle,
     enabled: Boolean = true,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 76.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.5f)
-            .padding(horizontal = SPACING_LARGE, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        SettingsLeadingIcon(icon = icon)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            if (summary != null) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        YukiIcon(
-            imageVector = Icons.AutoMirrored.Filled.NavigateNext,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-    SettingsRowDivider(groupPosition)
-}
-
-@Composable
-fun SwitchItem(
-    icon: ImageVector,
-    title: String,
-    summary: String? = null,
-    checked: Boolean,
-    enabled: Boolean = true,
-    groupPosition: SettingsItemPosition = SettingsItemPosition.Middle,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 76.dp)
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onCheckedChange,
-            )
-            .alpha(if (enabled) 1f else 0.5f)
-            .padding(horizontal = SPACING_LARGE, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        SettingsIconBadge(icon = icon, selected = checked)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            if (summary != null) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        YukiSwitch(checked = checked, enabled = enabled, onCheckedChange = null)
-    }
-    SettingsRowDivider(groupPosition)
-}
-
-@Composable
-private fun SettingsRowDivider(groupPosition: SettingsItemPosition) {
-    if (groupPosition != SettingsItemPosition.Last && groupPosition != SettingsItemPosition.Only) {
-        HorizontalDivider(
-            modifier = Modifier.padding(start = 74.dp, end = 16.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-        )
-    }
-}
-
-@Composable
-private fun SettingsLeadingIcon(icon: ImageVector) {
-    SettingsIconBadge(icon = icon)
+    Item(
+        enabled = enabled,
+        onClick = onClick,
+        icon = { Glyph(icon, null, tint = CouiTheme.colorScheme.accentOnSurface) },
+        title = { AppText(title, style = ZysuType.heading) },
+        summary = summary?.let { { AppText(it, style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant) } },
+        trailing = { Glyph(AppGlyph.NavigateNext, null, tint = CouiTheme.colorScheme.onSurfaceVariant) },
+    )
 }
 
 @Composable
 fun UninstallItem(
-    navigator: DestinationsNavigator,
-    groupPosition: SettingsItemPosition = SettingsItemPosition.Middle,
+    navigator: ManagerNavigator,
     withLoading: suspend (suspend () -> Unit) -> Unit
 ) {
     val context = LocalContext.current
@@ -680,10 +582,10 @@ fun UninstallItem(
                 withLoading {
                     when (uninstallType) {
                         UninstallType.PERMANENT -> navigator.navigate(
-                            FlashScreenDestination(FlashIt.FlashUninstall)
+                            ManagerRoute.Flash(FlashIt.FlashUninstall)
                         )
                         UninstallType.RESTORE_STOCK_IMAGE -> navigator.navigate(
-                            FlashScreenDestination(FlashIt.FlashRestore)
+                            ManagerRoute.Flash(FlashIt.FlashRestore)
                         )
                         UninstallType.NONE -> Unit
                     }
@@ -693,159 +595,37 @@ fun UninstallItem(
     }
 
     SettingItem(
-        icon = Icons.Filled.Delete,
+        icon = AppGlyph.Delete,
         title = stringResource(id = R.string.settings_uninstall),
-        groupPosition = groupPosition,
         onClick = {
             uninstallDialog.show()
         }
     )
 }
 
-enum class UninstallType(val title: Int, val message: Int, val icon: ImageVector) {
-    PERMANENT(
-        R.string.settings_uninstall_permanent,
-        R.string.settings_uninstall_permanent_message,
-        Icons.Filled.DeleteForever
-    ),
-    RESTORE_STOCK_IMAGE(
-        R.string.settings_restore_stock_image,
-        R.string.settings_restore_stock_image_message,
-        Icons.AutoMirrored.Filled.Undo
-    ),
-    NONE(0, 0, Icons.Filled.Delete)
+enum class UninstallType(val title: Int, val message: Int) {
+    PERMANENT(R.string.settings_uninstall_permanent, R.string.settings_uninstall_permanent_message),
+    RESTORE_STOCK_IMAGE(R.string.settings_restore_stock_image, R.string.settings_restore_stock_image_message),
+    NONE(0, 0),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun rememberUninstallDialog(onSelected: (UninstallType) -> Unit): DialogHandle {
-    return rememberCustomDialog { dismiss ->
-        val options = listOf(
-            UninstallType.PERMANENT,
-            UninstallType.RESTORE_STOCK_IMAGE
-        )
-        val listOptions = options.map {
-            ListOption(
-                titleText = stringResource(it.title),
-                subtitleText = if (it.message != 0) stringResource(it.message) else null,
-                icon = IconSource(it.icon)
-            )
-        }
-
-        var selectedOption by remember { mutableStateOf<UninstallType?>(null) }
-
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
-                surface = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
-        ) {
-            YukiAlertDialog(
-                onDismissRequest = {
-                    dismiss()
-                },
-                title = {
-                    Text(
-                        text = stringResource(R.string.settings_uninstall),
-                    )
-                },
-                text = {
-                    Column(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        options.forEachIndexed { index, option ->
-                            val isSelected = selectedOption == option
-                            val backgroundColor = if (isSelected)
-                                MaterialTheme.colorScheme.primaryContainer
-                            else
-                                Color.Transparent
-                            val contentColor = if (isSelected)
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            else
-                                MaterialTheme.colorScheme.onSurface
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.medium)
-                                    .background(backgroundColor)
-                                    .clickable {
-                                        selectedOption = option
-                                    }
-                                    .padding(vertical = 12.dp, horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                YukiIcon(
-                                    imageVector = option.icon,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .padding(end = 16.dp)
-                                        .size(24.dp)
-                                )
-                                Column(
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        text = listOptions[index].titleText,
-                                        style = MaterialTheme.typography.titleMedium,
-                                    )
-                                    listOptions[index].subtitleText?.let {
-                                        Text(
-                                            text = it,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = if (isSelected)
-                                                contentColor.copy(alpha = 0.8f)
-                                            else
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                                if (isSelected) {
-                                    YukiIcon(
-                                        imageVector = Icons.Default.RadioButtonChecked,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                } else {
-                                    YukiIcon(
-                                        imageVector = Icons.Default.RadioButtonUnchecked,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            selectedOption?.let { onSelected(it) }
-                            dismiss()
-                        },
-                        enabled = selectedOption != null,
-                    ) {
-                        Text(
-                            text = stringResource(android.R.string.ok)
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            dismiss()
-                        }
-                    ) {
-                        Text(
-                            text = stringResource(android.R.string.cancel),
-                        )
-                    }
-                },
-                shape = MaterialTheme.shapes.extraLarge,
-                tonalElevation = 4.dp
+fun rememberUninstallDialog(onSelected: (UninstallType) -> Unit): DialogHandle = rememberCustomDialog { dismiss ->
+    val options = listOf(UninstallType.PERMANENT, UninstallType.RESTORE_STOCK_IMAGE)
+    var choice by remember { mutableStateOf<UninstallType?>(null) }
+    ManagerDialog(
+        title = stringResource(R.string.settings_uninstall), onDismissRequest = dismiss,
+        primary = CouiDialogAction(stringResource(android.R.string.ok), { choice?.let(onSelected); dismiss() }, enabled = choice != null),
+        secondary = CouiDialogAction(stringResource(android.R.string.cancel), dismiss),
+    ) {
+        options.forEachIndexed { index, option ->
+            if (index > 0) Divider()
+            val selected = choice == option
+            Item(
+                modifier = Modifier.selectable(selected, role = Role.RadioButton, onClick = { choice = option }),
+                title = { AppText(stringResource(option.title), style = ZysuType.heading) },
+                summary = { AppText(stringResource(option.message), color = CouiTheme.colorScheme.onSurfaceVariant, style = ZysuType.supporting) },
+                trailing = { RadioControl(selected, onClick = null) },
             )
         }
     }

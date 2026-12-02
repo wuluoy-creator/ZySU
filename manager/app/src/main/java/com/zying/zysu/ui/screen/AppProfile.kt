@@ -1,5 +1,15 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.layout.Divider
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
 import android.annotation.SuppressLint
 import androidx.annotation.StringRes
 import androidx.compose.animation.*
@@ -9,12 +19,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -38,28 +42,12 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.AppProfileTemplateScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.TemplateEditorScreenDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.zying.zysu.Natives
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.SwitchItem
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPageScaffold
-import com.zying.zysu.ui.component.YukiPanel
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
 import com.zying.zysu.ui.component.clickHapticFeedback
 import com.zying.zysu.ui.component.profile.AppProfileConfig
 import com.zying.zysu.ui.component.profile.RootProfileConfig
 import com.zying.zysu.ui.component.profile.TemplateConfig
-import com.zying.zysu.ui.theme.CardConfig
-import com.zying.zysu.ui.theme.CardConfig.cardAlpha
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardColors
-import com.zying.zysu.ui.theme.getCardElevation
 import com.zying.zysu.ui.util.*
 import com.zying.zysu.ui.viewmodel.SuperUserViewModel
 import com.zying.zysu.ui.viewmodel.getTemplateInfoById
@@ -69,17 +57,13 @@ import kotlinx.coroutines.launch
  * @author weishu
  * @date 2023/5/16.
  */
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
 fun AppProfileScreen(
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
     appInfo: SuperUserViewModel.AppInfo,
 ) {
     val context = LocalContext.current
     val snackBarHost = LocalSnackbarHost.current
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
     val scope = rememberCoroutineScope()
     val viewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
     val superUserViewModel = viewModel<SuperUserViewModel>(viewModelStoreOwner = viewModelStoreOwner)
@@ -103,19 +87,17 @@ fun AppProfileScreen(
         mutableStateOf(initialProfile)
     }
 
-    YukiPageScaffold(
+    Page(
         topBar = {
             TopBar(
                 title = if (isSharedUid) "UID ${appInfo.uid}" else appInfo.label,
                 onBack = dropUnlessResumed { navigator.popBackStack() },
-                scrollBehavior = scrollBehavior
-            )
+                )
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     ) { paddingValues ->
         AppProfileInner(
             modifier = Modifier
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
+
                 .verticalScroll(rememberScrollState())
                 .padding(paddingValues),
             packageName = appInfo.packageName,
@@ -135,11 +117,11 @@ fun AppProfileScreen(
             profile = profile,
             onViewTemplate = {
                 getTemplateInfoById(it)?.let { info ->
-                    navigator.navigate(TemplateEditorScreenDestination(info))
+                    navigator.navigate(ManagerRoute.TemplateEditor(info))
                 }
             },
             onManageTemplate = {
-                navigator.navigate(AppProfileTemplateScreenDestination())
+                navigator.navigate(ManagerRoute.Templates)
             },
             onProfileChange = {
                 scope.launch {
@@ -183,217 +165,201 @@ private fun AppProfileInner(
     onProfileChange: (Natives.Profile) -> Unit,
 ) {
     val isRootGranted = profile.allowSu
-    val cardColors = getCardColors(MaterialTheme.colorScheme.surfaceContainerLow)
+    val cardColors = CouiTheme.colorScheme.card
 
-    MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme.copy(
-            surface = if (CardConfig.isCustomBackgroundEnabled) {
-                Color.Transparent
+    Column(modifier = modifier) {
+        Panel(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = CouiShape(16.dp),
+            color = cardColors,
+        ) {
+            if (uidApps.size > 1) {
+                DetailRow(
+                    headlineContent = {
+                        AppText(
+                            text = "UID $uid",
+                            style = ZysuType.heading
+                        )
+                    },
+                    supportingContent = {
+                        AppText(
+                            text = stringResource(R.string.group_contains_apps, uidApps.size),
+                            style = ZysuType.supporting,
+                            color = CouiTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    leadingContent = {
+                        Glyph(
+                            imageVector = AppGlyph.Android,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                        )
+                    },
+                )
             } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            }
-        )
-    ) {
-        Column(modifier = modifier) {
-            ProfileSurface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = MaterialTheme.shapes.medium,
-                colors = cardColors,
-                elevation = getCardElevation(),
-            ) {
-                if (uidApps.size > 1) {
-                    ListItem(
-                        content = {
-                            Text(
-                                text = "UID $uid",
-                                style = MaterialTheme.typography.titleMedium
+                AppMenuBox(packageName) {
+                    DetailRow(
+                        headlineContent = {
+                            AppText(
+                                text = appLabel,
+                                style = ZysuType.heading
                             )
                         },
                         supportingContent = {
-                            Text(
-                                text = stringResource(R.string.group_contains_apps, uidApps.size),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            AppText(
+                                text = packageName,
+                                style = ZysuType.supporting,
+                                color = CouiTheme.colorScheme.onSurfaceVariant
                             )
                         },
-                        leadingContent = {
-                            YukiIcon(
-                                imageVector = Icons.Filled.Android,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                            )
-                        },
+                        leadingContent = appIcon,
                     )
-                } else {
-                    AppMenuBox(packageName) {
-                        ListItem(
-                            content = {
-                                Text(
-                                    text = appLabel,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                            },
-                            supportingContent = {
-                                Text(
-                                    text = packageName,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            leadingContent = appIcon,
-                        )
-                    }
                 }
             }
+        }
 
-            ProfileSurface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = MaterialTheme.shapes.medium,
-                colors = cardColors,
-                elevation = getCardElevation(),
+        Panel(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = CouiShape(16.dp),
+            color = cardColors,
+        ) {
+            ToggleRow(
+                icon = AppGlyph.Security,
+                title = stringResource(id = R.string.superuser),
+                checked = isRootGranted,
+                onCheckedChange = { onProfileChange(profile.copy(allowSu = it)) },
+            )
+        }
+
+        Crossfade(
+            targetState = isRootGranted,
+            label = "RootAccess"
+        ) { current ->
+            Column(
+                modifier = Modifier.padding(bottom = 6.dp + 48.dp + 6.dp /* SnackBar height */)
             ) {
-                SwitchItem(
-                    icon = Icons.Filled.Security,
-                    title = stringResource(id = R.string.superuser),
-                    checked = isRootGranted,
-                    onCheckedChange = { onProfileChange(profile.copy(allowSu = it)) },
-                )
-            }
+                if (current) {
+                    val initialMode = if (profile.rootUseDefault) {
+                        Mode.Default
+                    } else if (profile.rootTemplate != null) {
+                        Mode.Template
+                    } else {
+                        Mode.Custom
+                    }
+                    var mode by rememberSaveable {
+                        mutableStateOf(initialMode)
+                    }
 
-            Crossfade(
-                targetState = isRootGranted,
-                label = "RootAccess"
-            ) { current ->
-                Column(
-                    modifier = Modifier.padding(bottom = 6.dp + 48.dp + 6.dp /* SnackBar height */)
-                ) {
-                    if (current) {
-                        val initialMode = if (profile.rootUseDefault) {
-                            Mode.Default
-                        } else if (profile.rootTemplate != null) {
-                            Mode.Template
-                        } else {
-                            Mode.Custom
+                    Panel(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        shape = CouiShape(16.dp),
+                        color = cardColors,
+                    ) {
+                        ProfileBox(mode, true) {
+                            // template mode shouldn't change profile here!
+                            if (it == Mode.Default || it == Mode.Custom) {
+                                onProfileChange(
+                                    profile.copy(
+                                        rootUseDefault = it == Mode.Default,
+                                        rootTemplate = null
+                                    )
+                                )
+                            }
+                            mode = it
                         }
-                        var mode by rememberSaveable {
-                            mutableStateOf(initialMode)
-                        }
+                    }
 
-                        ProfileSurface(
+                    AnimatedVisibility(
+                        visible = mode != Mode.Default,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically()
+                    ) {
+                        Panel(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
-                            shape = MaterialTheme.shapes.medium,
-                            colors = cardColors,
-                            elevation = getCardElevation(),
+                            shape = CouiShape(16.dp),
+                            color = cardColors,
                         ) {
-                            ProfileBox(mode, true) {
-                                // template mode shouldn't change profile here!
-                                if (it == Mode.Default || it == Mode.Custom) {
-                                    onProfileChange(
-                                        profile.copy(
-                                            rootUseDefault = it == Mode.Default,
-                                            rootTemplate = null
-                                        )
-                                    )
-                                }
-                                mode = it
-                            }
-                        }
-
-                        AnimatedVisibility(
-                            visible = mode != Mode.Default,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically()
-                        ) {
-                            ProfileSurface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                shape = MaterialTheme.shapes.medium,
-                                colors = cardColors,
-                                elevation = getCardElevation(),
-                            ) {
-                                Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                                    Crossfade(
-                                        targetState = mode,
-                                        label = "ProfileMode"
-                                    ) { currentMode ->
-                                        when (currentMode) {
-                                            Mode.Template -> {
-                                                TemplateConfig(
-                                                    profile = profile,
-                                                    onViewTemplate = onViewTemplate,
-                                                    onManageTemplate = onManageTemplate,
-                                                    onProfileChange = onProfileChange
-                                                )
-                                            }
-
-                                            Mode.Custom -> {
-                                                RootProfileConfig(
-                                                    fixedName = true,
-                                                    profile = profile,
-                                                    onProfileChange = onProfileChange
-                                                )
-                                            }
-
-                                            else -> {}
+                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                                Crossfade(
+                                    targetState = mode,
+                                    label = "ProfileMode"
+                                ) { currentMode ->
+                                    when (currentMode) {
+                                        Mode.Template -> {
+                                            TemplateConfig(
+                                                profile = profile,
+                                                onViewTemplate = onViewTemplate,
+                                                onManageTemplate = onManageTemplate,
+                                                onProfileChange = onProfileChange
+                                            )
                                         }
+
+                                        Mode.Custom -> {
+                                            RootProfileConfig(
+                                                fixedName = true,
+                                                profile = profile,
+                                                onProfileChange = onProfileChange
+                                            )
+                                        }
+
+                                        else -> {}
                                     }
                                 }
                             }
                         }
-                    } else {
-                        val mode = if (profile.nonRootUseDefault) Mode.Default else Mode.Custom
+                    }
+                } else {
+                    val mode = if (profile.nonRootUseDefault) Mode.Default else Mode.Custom
 
-                        ProfileSurface(
+                    Panel(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        shape = CouiShape(16.dp),
+                        color = cardColors,
+                    ) {
+                        ProfileBox(mode, false) {
+                            onProfileChange(profile.copy(nonRootUseDefault = (it == Mode.Default)))
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = mode == Mode.Custom,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically()
+                    ) {
+                        Panel(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
-                            shape = MaterialTheme.shapes.medium,
-                            colors = cardColors,
-                            elevation = getCardElevation(),
+                            shape = CouiShape(16.dp),
+                            color = cardColors,
                         ) {
-                            ProfileBox(mode, false) {
-                                onProfileChange(profile.copy(nonRootUseDefault = (it == Mode.Default)))
-                            }
-                        }
-
-                        AnimatedVisibility(
-                            visible = mode == Mode.Custom,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically()
-                        ) {
-                            ProfileSurface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                shape = MaterialTheme.shapes.medium,
-                                colors = cardColors,
-                                elevation = getCardElevation(),
-                            ) {
-                                Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                                    AppProfileConfig(
-                                        fixedName = true,
-                                        profile = profile,
-                                        enabled = mode == Mode.Custom,
-                                        onProfileChange = onProfileChange
-                                    )
-                                }
+                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                                AppProfileConfig(
+                                    fixedName = true,
+                                    profile = profile,
+                                    enabled = mode == Mode.Custom,
+                                    onProfileChange = onProfileChange
+                                )
                             }
                         }
                     }
+                }
 
-                    if (uidApps.size > 1) {
-                        SharedUidAppsCard(
-                            apps = uidApps,
-                            cardColors = cardColors,
-                        )
-                    }
+                if (uidApps.size > 1) {
+                    SharedUidAppsCard(
+                        apps = uidApps,
+                        cardColors = cardColors,
+                    )
                 }
             }
         }
@@ -401,56 +367,45 @@ private fun AppProfileInner(
 }
 
 @Composable
-private fun ProfileSurface(
-    modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.medium,
-    colors: CardColors = CardDefaults.elevatedCardColors(),
-    elevation: CardElevation = CardDefaults.elevatedCardElevation(),
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    YukiPanel(modifier = modifier, content = content)
-}
-
-@Composable
 private fun SharedUidAppsCard(
     apps: List<SuperUserViewModel.AppInfo>,
-    cardColors: CardColors,
+    cardColors: Color,
 ) {
     val context = LocalContext.current
 
-    Text(
+    AppText(
         text = stringResource(R.string.group_contains_apps, apps.size),
-        style = MaterialTheme.typography.labelLarge,
+        style = ZysuType.heading,
         fontWeight = FontWeight.Normal,
-        color = MaterialTheme.colorScheme.primary,
+        color = CouiTheme.colorScheme.accent,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .padding(horizontal = 24.dp, vertical = 14.dp),
     )
     apps.forEachIndexed { index, app ->
-        val shape = ListItemDefaults.segmentedShapes(index, apps.size).shape
-        ListItem(
+        val shape = CouiPageDefaults.shape
+        DetailRow(
             modifier = Modifier
                 .padding(
                     horizontal = 16.dp,
-                    vertical = ListItemDefaults.SegmentedGap / 2,
+                    vertical = 0.dp / 2,
                 )
                 .clip(shape)
-                .border(getCardBorder(), shape)
+
                 .background(
-                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = cardAlpha)
+                    CouiTheme.colorScheme.card
                 ),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            content = {
-                Text(
+            container = Color.Transparent,
+            headlineContent = {
+                AppText(
                     text = app.label,
                     fontWeight = FontWeight.Normal,
                     maxLines = Int.MAX_VALUE,
                 )
             },
             supportingContent = {
-                Text(
+                AppText(
                     text = app.packageName,
                     maxLines = Int.MAX_VALUE,
                 )
@@ -476,30 +431,28 @@ private enum class Mode(@param:StringRes private val res: Int) {
         @Composable get() = stringResource(res)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopBar(
     title: String,
     onBack: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior? = null
+
 ) {
     val titleContent: @Composable () -> Unit = {
-        YukiTopBarTitle(
+        PageTitle(
             text = title,
         )
     }
     val navigationIcon: @Composable () -> Unit = {
-        IconButton(onClick = onBack) {
-            YukiIcon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.back)
+        GlyphButton(onClick = onBack) {
+            Glyph(
+                imageVector = AppGlyph.ArrowBack,
+                contentDescription = stringResource(R.string.back),
             )
         }
     }
-    YukiTopAppBar(
+    PageBar(
         title = titleContent,
         navigationIcon = navigationIcon,
-        scrollBehavior = scrollBehavior,
     )
 }
 
@@ -510,78 +463,73 @@ private fun ProfileBox(
     onModeChange: (Mode) -> Unit,
 ) {
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        ListItem(
-            content = {
-                Text(
+        DetailRow(
+            headlineContent = {
+                AppText(
                     text = stringResource(R.string.profile),
-                    style = MaterialTheme.typography.titleMedium
+                    style = ZysuType.heading
                 )
             },
             supportingContent = {
-                Text(
+                AppText(
                     text = mode.text,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = ZysuType.supporting,
                 )
             },
             leadingContent = {
-                YukiIcon(
-                    imageVector = Icons.Filled.AdminPanelSettings,
+                Glyph(
+                    imageVector = AppGlyph.AdminPanelSettings,
                     contentDescription = null,
                 )
             },
         )
 
-        HorizontalDivider(
-            thickness = Dp.Hairline,
-        )
+        Divider()
 
-        ListItem(
-            content = {
+        DetailRow(
+            headlineContent = {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
                 ) {
-                    FilterChip(
+                    ChoicePill(
                         selected = mode == Mode.Default,
                         onClick = { onModeChange(Mode.Default) },
                         label = {
-                            Text(
+                            AppText(
                                 text = stringResource(R.string.profile_default),
-                                style = MaterialTheme.typography.bodyMedium
+                                style = ZysuType.supporting
                             )
                         },
-                        shape = MaterialTheme.shapes.small
                     )
 
                     if (hasTemplate) {
-                        FilterChip(
+                        ChoicePill(
                             selected = mode == Mode.Template,
                             onClick = { onModeChange(Mode.Template) },
                             label = {
-                                Text(
+                                AppText(
                                     text = stringResource(R.string.profile_template),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = ZysuType.supporting
                                 )
                             },
-                            shape = MaterialTheme.shapes.small
                         )
                     }
 
-                    FilterChip(
+                    ChoicePill(
                         selected = mode == Mode.Custom,
                         onClick = { onModeChange(Mode.Custom) },
                         label = {
-                            Text(
+                            AppText(
                                 text = stringResource(R.string.profile_custom),
-                                style = MaterialTheme.typography.bodyMedium
+                                style = ZysuType.supporting
                             )
                         },
-                        shape = MaterialTheme.shapes.small
                     )
                 }
-            }
+            },
         )
     }
 }
@@ -614,80 +562,28 @@ private fun AppMenuBox(
             (touchPoint.x.toDp()) to (-touchPoint.y.toDp())
         }
 
-        DropdownMenu(
+        ActionMenu(
             expanded = expanded,
             modifier = Modifier.clickHapticFeedback(),
             offset = DpOffset(offsetX, offsetY),
             onDismissRequest = {
                 expanded = false
-            }
+            },
         ) {
-            AppMenuOption(
-                text = stringResource(id = R.string.launch_app),
-                onClick = {
+            add(CouiMenuItem(value = {
                     expanded = false
                     launchApp(packageName)
-                }
-            )
+                }, text = stringResource(id = R.string.launch_app)))
 
-            AppMenuOption(
-                text = stringResource(id = R.string.force_stop_app),
-                onClick = {
+            add(CouiMenuItem(value = {
                     expanded = false
                     forceStopApp(packageName)
-                }
-            )
+                }, text = stringResource(id = R.string.force_stop_app)))
 
-            AppMenuOption(
-                text = stringResource(id = R.string.restart_app),
-                onClick = {
+            add(CouiMenuItem(value = {
                     expanded = false
                     restartApp(packageName)
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun AppMenuOption(text: String, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
-        onClick = onClick
-    )
-}
-
-@Preview
-@Composable
-private fun AppProfilePreview() {
-    var profile by remember { mutableStateOf(Natives.Profile("")) }
-    MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme.copy(
-            surface = if (CardConfig.isCustomBackgroundEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Surface {
-            AppProfileInner(
-                packageName = "icu.nullptr.test",
-                appLabel = "Test",
-                uid = 10000,
-                uidApps = emptyList(),
-                appIcon = {
-                    YukiIcon(
-                        imageVector = Icons.Filled.Android,
-                        contentDescription = null,
-                    )
-                },
-                profile = profile,
-                onProfileChange = {
-                    profile = it
-                },
-            )
+                }, text = stringResource(id = R.string.restart_app)))
         }
     }
 }

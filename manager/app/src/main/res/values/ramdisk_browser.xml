@@ -1,0 +1,18 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="ramdisk_new_file" tools:ignore="MissingTranslation">New file</string>
+    <string name="ramdisk_new_directory" tools:ignore="MissingTranslation">New folder</string>
+    <string name="ramdisk_rename" tools:ignore="MissingTranslation">Rename</string>
+    <string name="ramdisk_symbolic_link" tools:ignore="MissingTranslation">Create symbolic link</string>
+    <string name="ramdisk_hard_link" tools:ignore="MissingTranslation">Create hard link</string>
+    <string name="ramdisk_permissions" tools:ignore="MissingTranslation">Permissions (octal)</string>
+    <string name="ramdisk_copy_entries" tools:ignore="MissingTranslation">Copy</string>
+    <string name="ramdisk_move_entries" tools:ignore="MissingTranslation">Move</string>
+    <string name="ramdisk_paste_entries" tools:ignore="MissingTranslation">Paste here</string>
+    <string name="ramdisk_import_file" tools:ignore="MissingTranslation">Import file</string>
+    <string name="ramdisk_export_file" tools:ignore="MissingTranslation">Export file</string>
+    <string name="ramdisk_file_name" tools:ignore="MissingTranslation">Name</string>
+    <string name="ramdisk_link_target" tools:ignore="MissingTranslation">Target path</string>
+    <string name="ramdisk_save_text" tools:ignore="MissingTranslation">Save file</string>
+    <string name="ramdisk_text_encoding" tools:ignore="MissingTranslation">Encoding</string>
+    <string name="ramdisk_reopen_encoding" tools:ignore="MissingTranslation">Reopen with encoding</string>
+</resources>

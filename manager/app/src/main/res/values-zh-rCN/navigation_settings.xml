@@ -2,7 +2,7 @@
     <string name="settings_workspace_personalization">个性化</string>
     <string name="settings_workspace_system">系统与支持</string>
     <string name="settings_category_appearance">外观</string>
-    <string name="settings_category_appearance_summary">主题、语言、背景与显示大小</string>
+    <string name="settings_category_appearance_summary">主题、语言和显示密度</string>
     <string name="settings_category_display">内容与显示</string>
     <string name="settings_category_display_summary">首页信息、模块详情与内容显隐</string>
     <string name="settings_category_app">更新与卸载</string>

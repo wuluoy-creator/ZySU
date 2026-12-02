@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Gagal memulihkan senarai dibenarkan: %1$s</string>
     <string name="backup_allowlist">Sandarkan Senarai Dibenarkan</string>
     <string name="restore_allowlist">Pulihkan Senarai Dibenarkan</string>
-    <string name="settings_custom_background">Latar belakang aplikasi tersuai</string>
-    <string name="settings_custom_background_summary">Pilih imej sebagai latar belakang</string>
     <string name="settings_change_background">Tukar imej latar belakang</string>
     <string name="settings_change_background_summary">Pilih imej baharu sambil mengekalkan kelegapan kad dan tetapan malap latar belakang</string>
-    <string name="settings_card_alpha">Ketelusan bar navigasi</string>
     <string name="home_android_version">Versi Android</string>
     <string name="home_device_model">Model peranti</string>
     <string name="su_not_allowed">Pemberian superuser kepada %s tidak dibenarkan</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Warna dinamik</string>
     <string name="dynamic_color_summary">Warna dinamik menggunakan tema sistem</string>
     <string name="choose_theme_color">Pilih warna tema</string>
-    <string name="color_default">Biru</string>
-    <string name="color_green">Hijau</string>
-    <string name="color_purple">Ungu</string>
-    <string name="color_orange">Jingga</string>
-    <string name="color_pink">Merah Jambu</string>
-    <string name="color_gray">Kelabu</string>
-    <string name="color_yellow">Kuning</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Pembersihan selesai</string>
     <string name="reboot_complete_msg">Adakah anda mahu but semula serta-merta?</string>
     <string name="yes">Ya</string>
     <string name="no">Tidak</string>
     <string name="home_ContributionCard_kernelsu">ZySU Penglihatan</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, cabang KernelSU yang lahir untuk keseronokan. Terima kasih khas kepada projek rasmi KernelSU serta SukiSU, Magisk, APatch dan yang lain atas sumbangan mereka.</string>
-    <string name="theme_color">Warna Tema</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Pembaikan/pemasangan LKM</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Penyembunyian status buka kunci didayakan, but semula untuk menerapkannya</string>
     <string name="hide_bl_disabled_toast">Penyembunyian status buka kunci dilumpuhkan</string>
     <string name="hide_bl_change_failed">Gagal menukar tetapan penyembunyian status buka kunci</string>
-    <string name="appearance_settings">Suaikan bar alat</string>
     <string name="back">Kembali</string>
-    <string name="background_set_success">Latar belakang berjaya ditetapkan</string>
-    <string name="background_removed">Latar belakang tersuai dialih keluar</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Pilih enjin WebUI yang hendak digunakan</string>
     <string name="engine_auto_select">Pemilihan Automatik</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Bahasa Aplikasi</string>
     <string name="language_system_default">Ikut Sistem</string>
-    <string name="settings_card_dim">Pelarasan Kegelapan Kad</string>
     <!-- Flash related -->
     <string name="error_code">kod ralat</string>
     <string name="check_log">Sila semak log</string>
@@ -465,8 +449,6 @@
     <string name="settings_webview_zygote_umount_summary">Nyahlekap modul daripada WebView zygote untuk mengelakkan kebocoran maklumat lekapan. Modul yang mengubah sumber WebView mungkin tidak berfungsi. Berkuat kuasa selepas but semula.</string>
     <string name="hide_seccomp_status">Sembunyikan status Seccomp</string>
     <string name="hide_seccomp_status_summary">Sembunyikan maklumat status Seccomp pada halaman utama</string>
-    <string name="predictive_back_gesture">Gerak isyarat kembali ramalan</string>
-    <string name="predictive_back_gesture_summary">Pratonton halaman sebelumnya mengikut gerak isyarat kembali. Dimatikan secara lalai</string>
     <string name="feature_control">Kawalan ciri</string>
     <string name="home_working_mode">Mod operasi</string>
     <string name="settings_superkey_management">Pengurusan SuperKey</string>

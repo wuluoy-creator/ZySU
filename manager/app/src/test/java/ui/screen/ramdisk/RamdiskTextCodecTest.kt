@@ -1,6 +1,5 @@
 package ui.screen.ramdisk
 
-import com.anatdx.yukifb.model.TextFileEncoding
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.nio.charset.Charset

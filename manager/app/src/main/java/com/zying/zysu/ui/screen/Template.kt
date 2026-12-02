@@ -1,5 +1,12 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
@@ -9,14 +16,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,20 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.TemplateEditorScreenDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import com.ramcosta.composedestinations.result.ResultRecipient
-import com.ramcosta.composedestinations.result.getOr
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiIconBadge
-import com.zying.zysu.ui.component.YukiPageScaffold
-import com.zying.zysu.ui.component.YukiPanel
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.component.YukiPullToRefreshBox
 import com.zying.zysu.ui.component.clickHapticFeedback
 import com.zying.zysu.ui.viewmodel.TemplateViewModel
 import kotlinx.coroutines.Dispatchers
@@ -53,33 +39,19 @@ import kotlinx.coroutines.launch
  * @date 2023/10/20.
  */
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
 fun AppProfileTemplateScreen(
-    navigator: DestinationsNavigator,
-    resultRecipient: ResultRecipient<TemplateEditorScreenDestination, Boolean>
+    navigator: ManagerNavigator,
 ) {
     val viewModel = viewModel<TemplateViewModel>()
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
-
-    LaunchedEffect(Unit) {
-        if (viewModel.templateList.isEmpty()) {
-            viewModel.fetchTemplates()
-        }
+    androidx.lifecycle.compose.LifecycleResumeEffect(viewModel) {
+        val refresh = scope.launch { viewModel.fetchTemplates() }
+        onPauseOrDispose { refresh.cancel() }
     }
 
-    // handle result from TemplateEditorScreen, refresh if needed
-    resultRecipient.onNavResult { result ->
-        if (result.getOr { false }) {
-            scope.launch { viewModel.fetchTemplates() }
-        }
-    }
-
-    YukiPageScaffold(
+    Page(
         topBar = {
             val context = LocalContext.current
             val clipboardManager = context.getSystemService<ClipboardManager>()
@@ -121,29 +93,28 @@ fun AppProfileTemplateScreen(
                         }
                     }
                 },
-                scrollBehavior = scrollBehavior
-            )
+                )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            FloatingCommand(
                 onClick = {
                     navigator.navigate(
-                        TemplateEditorScreenDestination(
+                        ManagerRoute.TemplateEditor(
                             TemplateViewModel.TemplateInfo(),
                             false
                         )
                     )
                 },
-                icon = { YukiIcon(Icons.Filled.Add, null) },
-                text = { Text(stringResource(id = R.string.app_profile_template_create)) },
-                shape = RoundedCornerShape(percent = 50),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                icon = { Glyph(
+                    AppGlyph.Add,
+                    null,
+                ) },
+                description = stringResource(id = R.string.app_profile_template_create),
             )
         },
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
-        YukiPullToRefreshBox(
+        RefreshRegion(
             modifier = Modifier.fillMaxSize(),
             isRefreshing = viewModel.isRefreshing,
             indicatorTopPadding = innerPadding.calculateTopPadding(),
@@ -154,7 +125,7 @@ fun AppProfileTemplateScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    ,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(
                     start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
@@ -180,38 +151,39 @@ fun AppProfileTemplateScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TemplateItem(
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
     template: TemplateViewModel.TemplateInfo,
 ) {
-    YukiPanel {
-        ListItem(
+    Panel {
+        DetailRow(
             modifier = Modifier
                 .defaultMinSize(minHeight = 88.dp)
                 .clickable {
-                    navigator.navigate(TemplateEditorScreenDestination(template, !template.local))
+                    navigator.navigate(ManagerRoute.TemplateEditor(template, !template.local))
                 },
-            colors = ListItemDefaults.colors(
-                containerColor = Color.Transparent,
-            ),
-            leadingContent = { YukiIconBadge(Icons.Filled.Security) },
-            trailingContent = { YukiIcon(Icons.AutoMirrored.Filled.NavigateNext, null) },
-            content = {
-                Text(
+            container = Color.Transparent,
+            leadingContent = { GlyphTile(AppGlyph.Security) },
+            trailingContent = { Glyph(
+                AppGlyph.NavigateNext,
+                null,
+            ) },
+            headlineContent = {
+                AppText(
                     text = template.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = ZysuType.heading,
                 )
             },
             supportingContent = {
                 Column {
-                    Text(
+                    AppText(
                         text = "${template.id}${if (template.author.isEmpty()) "" else "@${template.author}"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = MaterialTheme.typography.bodySmall.fontSize,
+                        style = ZysuType.supporting,
+                        fontSize = ZysuType.supporting.fontSize,
                     )
-                    Text(
+                    AppText(
                         text = template.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
                     )
                     FlowRow {
                         LabelText(label = "UID: ${template.uid}")
@@ -224,66 +196,73 @@ private fun TemplateItem(
                         }
                     }
                 }
-            }
+            },
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopBar(
     onBack: () -> Unit,
     onSync: () -> Unit = {},
     onImport: () -> Unit = {},
     onExport: () -> Unit = {},
-    scrollBehavior: TopAppBarScrollBehavior? = null
+
 ) {
     val title: @Composable () -> Unit = {
-        YukiTopBarTitle(text = stringResource(R.string.settings_profile_template))
+        PageTitle(text = stringResource(R.string.settings_profile_template))
     }
     val navigationIcon: @Composable () -> Unit = {
-        IconButton(onClick = onBack) {
-            YukiIcon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+        GlyphButton(onClick = onBack) {
+            Glyph(
+                AppGlyph.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+            )
         }
     }
     val actions: @Composable RowScope.() -> Unit = {
-        IconButton(onClick = onSync) {
-            YukiIcon(
-                Icons.Filled.Sync,
-                contentDescription = stringResource(id = R.string.app_profile_template_sync)
+        GlyphButton(onClick = onSync) {
+            Glyph(
+                AppGlyph.Sync,
+                contentDescription = stringResource(id = R.string.app_profile_template_sync),
             )
         }
 
         var showDropdown by remember { mutableStateOf(false) }
-        IconButton(onClick = { showDropdown = true }) {
-            YukiIcon(
-                imageVector = Icons.Filled.Archive,
-                contentDescription = stringResource(id = R.string.app_profile_import_export)
+        GlyphButton(onClick = { showDropdown = true }) {
+            Glyph(
+                imageVector = AppGlyph.Archive,
+                contentDescription = stringResource(id = R.string.app_profile_import_export),
             )
 
-            DropdownMenu(expanded = showDropdown, onDismissRequest = {
+            ActionMenu(
+                expanded = showDropdown,
+                onDismissRequest = {
                 showDropdown = false
-            }, modifier = Modifier.clickHapticFeedback()) {
-                DropdownMenuItem(text = {
-                    Text(stringResource(id = R.string.app_profile_import_from_clipboard))
-                }, onClick = {
+            },
+                modifier = Modifier.clickHapticFeedback(),
+            ) {
+                add(CouiMenuItem(
+                    value = {
                     onImport()
                     showDropdown = false
-                })
-                DropdownMenuItem(text = {
-                    Text(stringResource(id = R.string.app_profile_export_to_clipboard))
-                }, onClick = {
+                },
+                    text = stringResource(id = R.string.app_profile_import_from_clipboard),
+                ))
+                add(CouiMenuItem(
+                    value = {
                     onExport()
                     showDropdown = false
-                })
+                },
+                    text = stringResource(id = R.string.app_profile_export_to_clipboard),
+                ))
             }
         }
     }
-    YukiTopAppBar(
+    PageBar(
         title = title,
         navigationIcon = navigationIcon,
         actions = actions,
-        scrollBehavior = scrollBehavior,
     )
 }
 
@@ -293,15 +272,15 @@ fun LabelText(label: String) {
         modifier = Modifier
             .padding(top = 4.dp, end = 4.dp)
             .background(
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                ZysuColors.accentWash.copy(alpha = 0.65f),
                 shape = RoundedCornerShape(percent = 50)
             )
     ) {
-        Text(
+        AppText(
             text = label,
             modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            style = ZysuType.caption,
+            color = CouiTheme.colorScheme.onSurface,
         )
     }
 }

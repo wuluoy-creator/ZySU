@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">שחזור רשימת ההיתר נכשל: %1$s</string>
     <string name="backup_allowlist">גבה רשימת היתר</string>
     <string name="restore_allowlist">שחזר רשימת היתר</string>
-    <string name="settings_custom_background">רקע אפליקציה מותאם אישית</string>
-    <string name="settings_custom_background_summary">בחר תמונה כרקע</string>
     <string name="settings_change_background">החלפת תמונת הרקע</string>
     <string name="settings_change_background_summary">בחרו תמונה חדשה תוך שמירה על אטימות הכרטיסים והגדרות העמעום</string>
-    <string name="settings_card_alpha">שקיפות סרגל הניווט</string>
     <string name="home_android_version">גרסת Android</string>
     <string name="home_device_model">דגם המכשיר</string>
     <string name="su_not_allowed">הענקת הרשאת משתמש-על ל-%s אינה מותרת</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">צבעים דינמיים</string>
     <string name="dynamic_color_summary">צבעים דינמיים בעזרת ערכות הנושא של המערכת</string>
     <string name="choose_theme_color">בחר צבע לערכת הנושא</string>
-    <string name="color_default">כחול</string>
-    <string name="color_green">ירוק</string>
-    <string name="color_purple">סגול</string>
-    <string name="color_orange">כתום</string>
-    <string name="color_pink">ורוד</string>
-    <string name="color_gray">אפור</string>
-    <string name="color_yellow">צהוב</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">הניקוי הושלם</string>
     <string name="reboot_complete_msg">להפעיל מחדש מיד?</string>
     <string name="yes">כן</string>
     <string name="no">לא</string>
     <string name="home_ContributionCard_kernelsu">ZySU חזון</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, פיצול של KernelSU שנולד בשביל הכיף. תודה מיוחדת למיזם הרשמי של KernelSU, וכן ל־SukiSU, ל־Magisk, ל־APatch ולאחרים על תרומתם.</string>
-    <string name="theme_color">צבע ערכת הנושא</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">תיקון/התקנה של LKM</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">הסתרת מצב ביטול הנעילה הופעלה, הפעל מחדש כדי להחיל</string>
     <string name="hide_bl_disabled_toast">הסתרת מצב ביטול הנעילה הושבתה</string>
     <string name="hide_bl_change_failed">שינוי הגדרת הסתרת מצב ביטול הנעילה נכשל</string>
-    <string name="appearance_settings">התאם אישית את סרגל הכלים</string>
     <string name="back">חזרה</string>
-    <string name="background_set_success">הרקע הוגדר בהצלחה</string>
-    <string name="background_removed">הרקעים המותאמים אישית הוסרו</string>
     <!-- Webui X settings -->
     <string name="use_webuix">בחר את מנוע ה-WebUI לשימוש</string>
     <string name="engine_auto_select">בחירה אוטומטית</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">שפת האפליקציה</string>
     <string name="language_system_default">עקוב אחר המערכת</string>
-    <string name="settings_card_dim">כוונון כהות הכרטיס</string>
     <!-- Flash related -->
     <string name="error_code">קוד שגיאה</string>
     <string name="check_log">אנא בדוק את היומן</string>
@@ -450,8 +434,6 @@
     <string name="settings_webview_zygote_umount_summary">ניתוק עיגון המודולים מ-WebView zygote למניעת דליפת מידע על עיגונים. מודולים שמשנים משאבי WebView עלולים להפסיק לפעול. ייכנס לתוקף לאחר הפעלה מחדש.</string>
     <string name="hide_seccomp_status">הסתרת מצב Seccomp</string>
     <string name="hide_seccomp_status_summary">הסתרת מידע על מצב Seccomp בדף הבית</string>
-    <string name="predictive_back_gesture">מחוות חזרה חזויה</string>
-    <string name="predictive_back_gesture_summary">תצוגה מקדימה של הדף הקודם בהתאם למחוות החזרה. כבוי כברירת מחדל</string>
     <string name="feature_control">שליטה בתכונות</string>
     <string name="home_working_mode">מצב פעולה</string>
     <string name="settings_superkey_management">ניהול מפתח העל</string>

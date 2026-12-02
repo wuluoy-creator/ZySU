@@ -1,5 +1,11 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
 import android.content.Context
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
@@ -9,9 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -29,9 +32,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.*
 import com.zying.zysu.ui.util.*
@@ -108,21 +108,17 @@ private fun loadExcludedSubTypes(context: Context): Set<LogExclType> {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
-fun LogViewerScreen(navigator: DestinationsNavigator) {
+fun LogViewerScreen(navigator: ManagerNavigator) {
     LogViewerPage(navigator)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LogViewerPage(
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
     showBack: Boolean = true,
     sectionNavigation: @Composable () -> Unit = {},
 ) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     val snackBarHost = LocalSnackbarHost.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -265,12 +261,11 @@ internal fun LogViewerPage(
         loadPage(0, true)
     }
 
-    YukiPageScaffold(
+    Page(
         topBar = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 LogViewerTopBar(
-                    scrollBehavior = scrollBehavior,
-                    onBackClick = if (showBack) ({ navigator.navigateUp() }) else null,
+                    onBackClick = if (showBack) ({ navigator.popBackStack() }) else null,
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
                     onRefresh = onManualRefresh,
@@ -316,7 +311,7 @@ internal fun LogViewerPage(
                         else
                             excludedSubTypes + excl
                     },
-                    modifier = Modifier.widthIn(max = YukiPageMaxContentWidth)
+                    modifier = Modifier.widthIn(max = 840.dp)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
                 )
             }
@@ -326,7 +321,7 @@ internal fun LogViewerPage(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
+
         ) {
             if (filteredEntries.isEmpty()) {
                 Box(
@@ -334,7 +329,7 @@ internal fun LogViewerPage(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (isLoading && logEntries.isEmpty()) {
-                        CircularProgressIndicator()
+                        ActivityIndicator()
                     } else {
                         EmptyLogState(
                             hasLogs = logEntries.isNotEmpty(),
@@ -356,7 +351,6 @@ internal fun LogViewerPage(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogControlPanel(
     filterType: LogType?,
@@ -371,7 +365,6 @@ private fun LogControlPanel(
     onExcludeToggle: (LogExclType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var fileSelectorExpanded by rememberSaveable { mutableStateOf(false) }
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
     var controlsExpanded by rememberSaveable { mutableStateOf(false) }
     val selectedSource = remember(logSources, currentLogPath) {
@@ -406,7 +399,7 @@ private fun LogControlPanel(
         }
     }
 
-    YukiPanel(
+    Panel(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = SPACING_LARGE, vertical = SPACING_MEDIUM),
@@ -426,17 +419,17 @@ private fun LogControlPanel(
                         .clickable { controlsExpanded = !controlsExpanded },
                     verticalArrangement = Arrangement.spacedBy(SPACING_SMALL)
                 ) {
-                    Text(
+                    AppText(
                         text = selectedSourceLabel,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = ZysuType.heading,
+                        color = CouiTheme.colorScheme.accent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
+                    AppText(
                         text = summaryParts.joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -446,29 +439,21 @@ private fun LogControlPanel(
                     horizontalArrangement = Arrangement.spacedBy(SPACING_SMALL),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    FilledTonalIconButton(onClick = { showFilterSheet = true }) {
-                        BadgedBox(
-                            badge = {
-                                if (activeFilterCount > 0) {
-                                    Badge {
-                                        Text(if (activeFilterCount > 9) "9+" else activeFilterCount.toString())
-                                    }
-                                }
+                    GlyphButton(onClick = { showFilterSheet = true }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Glyph(AppGlyph.Tune, stringResource(R.string.log_viewer_filters))
+                            if (activeFilterCount > 0) {
+                                AppText(activeFilterCount.toString(), style = ZysuType.caption)
                             }
-                        ) {
-                            YukiIcon(
-                                imageVector = Icons.Filled.Tune,
-                                contentDescription = stringResource(R.string.log_viewer_filters)
-                            )
                         }
                     }
 
-                    FilledTonalIconButton(onClick = { controlsExpanded = !controlsExpanded }) {
-                        YukiIcon(
+                    GlyphButton(onClick = { controlsExpanded = !controlsExpanded }) {
+                        Glyph(
                             imageVector = if (controlsExpanded) {
-                                Icons.Filled.ExpandLess
+                                AppGlyph.ExpandLess
                             } else {
-                                Icons.Filled.ExpandMore
+                                AppGlyph.ExpandMore
                             },
                             contentDescription = stringResource(
                                 if (controlsExpanded) {
@@ -476,7 +461,7 @@ private fun LogControlPanel(
                                 } else {
                                     R.string.expand_menu
                                 }
-                            )
+                            ),
                         )
                     }
                 }
@@ -491,69 +476,26 @@ private fun LogControlPanel(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(SPACING_MEDIUM)
                 ) {
-                    ExposedDropdownMenuBox(
-                        modifier = Modifier.fillMaxWidth(),
-                        expanded = fileSelectorExpanded,
-                        onExpandedChange = {
-                            if (logSources.isNotEmpty()) {
-                                fileSelectorExpanded = it
-                            }
-                        }
-                    ) {
-                        OutlinedTextField(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                            readOnly = true,
-                            singleLine = true,
-                            value = selectedSourceLabel,
-                            onValueChange = {},
-                            enabled = logSources.isNotEmpty(),
-                            label = { Text(stringResource(R.string.log_viewer_select_file)) },
-                            trailingIcon = {
-                                YukiIcon(
-                                    if (fileSelectorExpanded) {
-                                        Icons.Filled.ArrowDropUp
-                                    } else {
-                                        Icons.Filled.ArrowDropDown
-                                    },
-                                    contentDescription = null
-                                )
-                            }
-                        )
-                        ExposedDropdownMenu(
-                            expanded = fileSelectorExpanded,
-                            onDismissRequest = { fileSelectorExpanded = false },
-                            modifier = Modifier.clickHapticFeedback(),
-                        ) {
-                            logSources.forEachIndexed { index, source ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            if (index == 0) {
-                                                "${source.displayName} (${stringResource(R.string.log_viewer_latest_file)})"
-                                            } else {
-                                                source.displayName
-                                            }
-                                        )
-                                    },
-                                    onClick = {
-                                        fileSelectorExpanded = false
-                                        onLogSourceSelected(source.path)
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    ChoiceField(
+                        title = stringResource(R.string.log_viewer_select_file),
+                        options = logSources.mapIndexed { index, source ->
+                            source.path to if (index == 0) "${source.displayName} (${stringResource(R.string.log_viewer_latest_file)})"
+                                else source.displayName
+                        },
+                        currentLabel = selectedSourceLabel,
+                        selected = logSources.firstOrNull { it.displayName == selectedSourceLabel }?.path,
+                        onSelect = onLogSourceSelected,
+                    )
 
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(SPACING_MEDIUM),
                         verticalArrangement = Arrangement.spacedBy(SPACING_SMALL)
                     ) {
-                        AssistChip(
+                        ChoicePill(
+                            selected = false,
                             onClick = { showFilterSheet = true },
                             label = {
-                                Text(
+                                AppText(
                                     stringResource(
                                         R.string.log_viewer_filter_summary,
                                         filterType?.displayName
@@ -562,19 +504,20 @@ private fun LogControlPanel(
                                 )
                             },
                             leadingIcon = {
-                                YukiIcon(
-                                    imageVector = Icons.Filled.FilterList,
+                                Glyph(
+                                    imageVector = AppGlyph.FilterList,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(18.dp),
                                 )
-                            }
+                            },
                         )
 
                         if (excludedLabels.isNotEmpty()) {
-                            AssistChip(
+                            ChoicePill(
+                                selected = false,
                                 onClick = { showFilterSheet = true },
                                 label = {
-                                    Text(
+                                    AppText(
                                         stringResource(
                                             R.string.log_viewer_exclude_summary,
                                             excludedLabels.joinToString()
@@ -582,43 +525,46 @@ private fun LogControlPanel(
                                     )
                                 },
                                 leadingIcon = {
-                                    YukiIcon(
-                                        imageVector = Icons.Filled.Block,
+                                    Glyph(
+                                        imageVector = AppGlyph.Block,
                                         contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(18.dp),
                                     )
-                                }
+                                },
                             )
                         }
 
-                        AssistChip(
+                        ChoicePill(
+                            selected = false,
                             onClick = {},
                             label = {
-                                Text(stringResource(R.string.log_viewer_showing_entries, logCount, totalCount))
-                            }
+                                AppText(stringResource(R.string.log_viewer_showing_entries, logCount, totalCount))
+                            },
                         )
 
                         if (pageInfo.totalPages > 0) {
-                            AssistChip(
+                            ChoicePill(
+                                selected = false,
                                 onClick = {},
                                 label = {
-                                    Text(
+                                    AppText(
                                         stringResource(
                                             R.string.log_viewer_page_info_compact,
                                             pageInfo.currentPage + 1,
                                             pageInfo.totalPages
                                         )
                                     )
-                                }
+                                },
                             )
                         }
 
                         if (logSources.isNotEmpty()) {
-                            AssistChip(
+                            ChoicePill(
+                                selected = false,
                                 onClick = {},
                                 label = {
-                                    Text(stringResource(R.string.log_viewer_file_count, logSources.size))
-                                }
+                                    AppText(stringResource(R.string.log_viewer_file_count, logSources.size))
+                                },
                             )
                         }
                     }
@@ -626,10 +572,10 @@ private fun LogControlPanel(
             }
 
             if (pageInfo.totalLogs >= MAX_TOTAL_LOGS) {
-                Text(
+                AppText(
                     text = stringResource(R.string.log_viewer_too_many_logs, MAX_TOTAL_LOGS),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    style = ZysuType.supporting,
+                    color = ZysuColors.danger
                 )
             }
         }
@@ -646,7 +592,6 @@ private fun LogControlPanel(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogFilterBottomSheet(
     filterType: LogType?,
@@ -655,10 +600,10 @@ private fun LogFilterBottomSheet(
     onExcludeToggle: (LogExclType) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
+    AppSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.clickHapticFeedback(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        surface = CouiTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
@@ -666,30 +611,30 @@ private fun LogFilterBottomSheet(
                 .padding(horizontal = SPACING_LARGE),
             verticalArrangement = Arrangement.spacedBy(SPACING_MEDIUM)
         ) {
-            Text(
+            AppText(
                 text = stringResource(R.string.log_viewer_filter_options),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
+                style = ZysuType.heading,
+                color = CouiTheme.colorScheme.accent
             )
 
-            Text(
+            AppText(
                 text = stringResource(R.string.log_viewer_filter_type),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary
+                style = ZysuType.heading,
+                color = CouiTheme.colorScheme.accent
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(SPACING_MEDIUM),
                 verticalArrangement = Arrangement.spacedBy(SPACING_MEDIUM)
             ) {
-                FilterChip(
+                ChoicePill(
                     onClick = { onFilterTypeSelected(null) },
-                    label = { Text(stringResource(R.string.log_viewer_all_types)) },
-                    selected = filterType == null
+                    label = { AppText(stringResource(R.string.log_viewer_all_types)) },
+                    selected = filterType == null,
                 )
                 LogType.entries.forEach { type ->
-                    FilterChip(
+                    ChoicePill(
                         onClick = { onFilterTypeSelected(if (filterType == type) null else type) },
-                        label = { Text(type.displayName) },
+                        label = { AppText(type.displayName) },
                         selected = filterType == type,
                         leadingIcon = {
                             Box(
@@ -697,15 +642,15 @@ private fun LogFilterBottomSheet(
                                     .size(8.dp)
                                     .background(type.color, CircleShape)
                             )
-                        }
+                        },
                     )
                 }
             }
 
-            Text(
+            AppText(
                 text = stringResource(R.string.log_viewer_exclude_subtypes),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary
+                style = ZysuType.heading,
+                color = CouiTheme.colorScheme.accent
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(SPACING_MEDIUM),
@@ -717,9 +662,9 @@ private fun LogFilterBottomSheet(
                         LogExclType.LOG_VIEWER_SELF_REFRESH -> stringResource(R.string.log_viewer_exclude_viewer_refresh)
                     }
 
-                    FilterChip(
+                    ChoicePill(
                         onClick = { onExcludeToggle(excl) },
-                        label = { Text(label) },
+                        label = { AppText(label) },
                         selected = excl in excludedSubTypes,
                         leadingIcon = {
                             Box(
@@ -727,7 +672,7 @@ private fun LogFilterBottomSheet(
                                     .size(8.dp)
                                     .background(excl.color, CircleShape)
                             )
-                        }
+                        },
                     )
                 }
             }
@@ -773,21 +718,19 @@ private fun LogList(
                     contentAlignment = Alignment.Center
                 ) {
                     if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp)
-                        )
+                        ActivityIndicator(modifier = Modifier.size(24.dp))
                     } else {
-                        Button(
+                        ActionButton(
                             onClick = onLoadMore,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            YukiIcon(
-                                imageVector = Icons.Filled.ExpandMore,
+                            Glyph(
+                                imageVector = AppGlyph.ExpandMore,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(SPACING_MEDIUM))
-                            Text(stringResource(R.string.log_viewer_load_more))
+                            AppText(stringResource(R.string.log_viewer_load_more))
                         }
                     }
                 }
@@ -800,10 +743,10 @@ private fun LogList(
                         .padding(SPACING_LARGE),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    AppText(
                         text = stringResource(R.string.log_viewer_all_logs_loaded),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -816,10 +759,10 @@ private fun LogEntryCard(entry: LogEntry) {
     var expanded by remember { mutableStateOf(false) }
     val expandLabel = stringResource(if (expanded) R.string.collapse_menu else R.string.expand_menu)
 
-    YukiPanel(
+    Panel(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge)
+            .clip(CouiPageDefaults.shape)
             .semantics { stateDescription = expandLabel }
             .clickable(role = Role.Button, onClickLabel = expandLabel) { expanded = !expanded },
     ) {
@@ -840,16 +783,16 @@ private fun LogEntryCard(entry: LogEntry) {
                             .size(12.dp)
                             .background(entry.type.color, CircleShape)
                     )
-                    Text(
+                    AppText(
                         text = entry.type.displayName,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = ZysuType.caption,
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Text(
+                AppText(
                     text = entry.timestamp,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -860,21 +803,21 @@ private fun LogEntryCard(entry: LogEntry) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(SPACING_SMALL)
             ) {
-                Text(
+                AppText(
                     text = "UID: ${entry.uid}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant
                 )
-                Text(
+                AppText(
                     text = "PID: ${entry.pid}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            Text(
+            AppText(
                 text = entry.comm,
-                style = MaterialTheme.typography.bodyMedium,
+                style = ZysuType.supporting,
                 fontWeight = FontWeight.Medium,
                 maxLines = if (expanded) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis
@@ -882,10 +825,10 @@ private fun LogEntryCard(entry: LogEntry) {
 
             if (entry.details.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(SPACING_SMALL))
-                Text(
+                AppText(
                     text = entry.details,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                     maxLines = if (expanded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -894,19 +837,19 @@ private fun LogEntryCard(entry: LogEntry) {
             if (expanded) {
                 Column {
                     Spacer(modifier = Modifier.height(SPACING_MEDIUM))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Divider(color = CouiTheme.colorScheme.outlineVariant)
                     Spacer(modifier = Modifier.height(SPACING_MEDIUM))
-                    Text(
+                    AppText(
                         text = stringResource(R.string.log_viewer_raw_log),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        style = ZysuType.caption,
+                        color = CouiTheme.colorScheme.accent
                     )
                     Spacer(modifier = Modifier.height(SPACING_SMALL))
-                    Text(
+                    AppText(
                         text = entry.rawLine,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = ZysuType.supporting,
                         fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = CouiTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -928,37 +871,36 @@ private fun EmptyLogState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(SPACING_LARGE)
         ) {
-            YukiIcon(
-                imageVector = if (hasLogs) Icons.Filled.FilterList else Icons.Filled.Description,
+            Glyph(
+                imageVector = if (hasLogs) AppGlyph.FilterList else AppGlyph.Description,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = CouiTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
+            AppText(
                 text = stringResource(
                     if (hasLogs) R.string.log_viewer_no_matching_logs
                     else R.string.log_viewer_no_logs
                 ),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = ZysuType.heading,
+                color = CouiTheme.colorScheme.onSurfaceVariant
             )
-            Button(onClick = onRefresh) {
-                YukiIcon(
-                    imageVector = Icons.Filled.Refresh,
+            ActionButton(onClick = onRefresh) {
+                Glyph(
+                    imageVector = AppGlyph.Refresh,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(SPACING_MEDIUM))
-                Text(stringResource(R.string.log_viewer_refresh))
+                AppText(stringResource(R.string.log_viewer_refresh))
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogViewerTopBar(
-    scrollBehavior: TopAppBarScrollBehavior? = null,
+
     onBackClick: (() -> Unit)?,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
@@ -967,20 +909,28 @@ private fun LogViewerTopBar(
     manageLogsTitle: String,
     onClearLogs: () -> Unit,
 ) {
-    SearchAppBar(
-        title = { YukiTopBarTitle(stringResource(if (onBackClick == null) R.string.nav_authorization else R.string.log_viewer_title)) },
-        searchText = searchQuery,
-        onSearchTextChange = onSearchQueryChange,
-        onClearClick = { onSearchQueryChange("") },
-        placeholder = { Text(stringResource(R.string.log_viewer_search_placeholder)) },
+    SearchHeader(
+        title = { PageTitle(stringResource(if (onBackClick == null) R.string.nav_authorization else R.string.log_viewer_title)) },
+        query = searchQuery,
+        onQueryChange = onSearchQueryChange,
+        onClose = { onSearchQueryChange("") },
+        hint = stringResource(R.string.log_viewer_search_placeholder),
         onBackClick = onBackClick,
-        scrollBehavior = scrollBehavior,
         dropdownContent = {
-            IconButton(onClick = onRefresh) {
-                YukiIcon(Icons.Filled.Refresh, stringResource(R.string.log_viewer_refresh))
+            GlyphButton(onClick = onRefresh) {
+                Glyph(
+                    AppGlyph.Refresh,
+                    stringResource(R.string.log_viewer_refresh),
+                )
             }
-            IconButton(onClick = onClearLogs, enabled = canManageLogs) {
-                YukiIcon(Icons.Filled.DeleteSweep, manageLogsTitle)
+            GlyphButton(
+                onClick = onClearLogs,
+                enabled = canManageLogs,
+            ) {
+                Glyph(
+                    AppGlyph.DeleteSweep,
+                    manageLogsTitle,
+                )
             }
         },
     )

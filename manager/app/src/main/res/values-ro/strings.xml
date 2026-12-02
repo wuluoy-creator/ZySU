@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">Restaurarea listei de permisiuni a eșuat: %1$s</string>
     <string name="backup_allowlist">Copie de rezervă a listei de permisiuni</string>
     <string name="restore_allowlist">Restaurează lista de permisiuni</string>
-    <string name="settings_custom_background">Fundal personalizat al aplicației</string>
-    <string name="settings_custom_background_summary">Selectați o imagine ca fundal</string>
     <string name="settings_change_background">Schimbă imaginea de fundal</string>
     <string name="settings_change_background_summary">Alegeți o imagine nouă păstrând opacitatea cardurilor și setările de întunecare</string>
-    <string name="settings_card_alpha">Transparența barei de navigare</string>
     <string name="home_android_version">Versiune Android</string>
     <string name="home_device_model">Modelul dispozitivului</string>
     <string name="su_not_allowed">Acordarea privilegiilor de superutilizator pentru %s nu este permisă</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">Culori dinamice</string>
     <string name="dynamic_color_summary">Culori dinamice folosind temele sistemului</string>
     <string name="choose_theme_color">Alegeți o culoare de temă</string>
-    <string name="color_default">Albastru</string>
-    <string name="color_green">Verde</string>
-    <string name="color_purple">Mov</string>
-    <string name="color_orange">Portocaliu</string>
-    <string name="color_pink">Roz</string>
-    <string name="color_gray">Gri</string>
-    <string name="color_yellow">Galben</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Curățare finalizată</string>
     <string name="reboot_complete_msg">Reporniți imediat?</string>
     <string name="yes">Da</string>
     <string name="no">Nu</string>
     <string name="home_ContributionCard_kernelsu">ZySU Viziune</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, o ramură a KernelSU creată pentru distracție. Mulțumiri speciale proiectului oficial KernelSU, precum și proiectelor SukiSU, Magisk, APatch și altora pentru contribuțiile lor.</string>
-    <string name="theme_color">Culoarea temei</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Reparare/instalare LKM</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">Ascunderea stării de deblocare activată, reporniți pentru a aplica</string>
     <string name="hide_bl_disabled_toast">Ascunderea stării de deblocare dezactivată</string>
     <string name="hide_bl_change_failed">Schimbarea setării de ascundere a stării de deblocare a eșuat</string>
-    <string name="appearance_settings">Personalizează bara de instrumente</string>
     <string name="back">Înapoi</string>
-    <string name="background_set_success">Fundal setat cu succes</string>
-    <string name="background_removed">Fundaluri personalizate eliminate</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Selectați motorul WebUI de utilizat</string>
     <string name="engine_auto_select">Selectare automată</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Limba aplicației</string>
     <string name="language_system_default">Urmează sistemul</string>
-    <string name="settings_card_dim">Ajustarea întunecimii cardului</string>
     <!-- Flash related -->
     <string name="error_code">cod de eroare</string>
     <string name="check_log">Vă rugăm să verificați jurnalul</string>
@@ -452,8 +436,6 @@
     <string name="settings_webview_zygote_umount_summary">Demontează modulele din WebView zygote pentru a preveni divulgarea informațiilor de montare. Modulele care modifică resursele WebView pot înceta să funcționeze. Se aplică după repornire.</string>
     <string name="hide_seccomp_status">Ascunde starea Seccomp</string>
     <string name="hide_seccomp_status_summary">Ascunde informațiile de stare Seccomp de pe pagina principală</string>
-    <string name="predictive_back_gesture">Gest de revenire predictiv</string>
-    <string name="predictive_back_gesture_summary">Previzualizează pagina anterioară în timpul gestului de revenire. Dezactivat implicit.</string>
     <string name="feature_control">Controlul funcțiilor</string>
     <string name="home_working_mode">Mod de funcționare</string>
     <string name="settings_superkey_management">Gestionarea SuperKey</string>

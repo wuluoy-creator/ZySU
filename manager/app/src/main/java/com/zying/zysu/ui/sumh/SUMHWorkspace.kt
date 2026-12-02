@@ -1,12 +1,13 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -21,7 +22,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiIcon
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as Controller
 import com.zying.zysu.ui.util.rememberSnackbarController
 import com.zying.zysu.ui.util.LocalSnackbarHost
@@ -263,26 +263,32 @@ fun SUMHWorkspace(
             Column(Modifier.offset(y = scrollTopInset).zIndex(1f)) {
                 if (loadError != null) {
                     val errorBackground = if (scrollTopInset > 0.dp) {
-                        Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        Modifier.background(CouiTheme.colorScheme.card)
                     } else Modifier
                     Row(
                         modifier = Modifier.fillMaxWidth().then(errorBackground).padding(horizontalPadding),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
+                        AppText(
                             text = loadError.orEmpty(),
                             modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            style = ZysuType.supporting,
+                            color = ZysuColors.danger,
                         )
-                        IconButton(onClick = ::loadData, enabled = !isLoading && !saving) {
-                            YukiIcon(Icons.Filled.Refresh, stringResource(R.string.sumh_rules_refresh))
+                        GlyphButton(
+                            onClick = ::loadData,
+                            enabled = !isLoading && !saving,
+                        ) {
+                            Glyph(
+                                AppGlyph.Refresh,
+                                stringResource(R.string.sumh_rules_refresh),
+                            )
                         }
                     }
                 }
                 if (isLoading || saving || rulesRefreshing || logLoading || logClearing) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    ProgressTrack(modifier = Modifier.fillMaxWidth())
                 }
             }
             Box(if (inlineContent) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth()) {
@@ -293,7 +299,7 @@ fun SUMHWorkspace(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             CompositionLocalProvider(LocalSnackbarHost provides snackbar) { settingsHeader() }
-                            if (isLoading) CircularProgressIndicator(Modifier.padding(16.dp))
+                            if (isLoading) ActivityIndicator(Modifier.padding(16.dp))
                         }
                     } else when (section) {
                         SUMHSection.Status -> StatusTab(
@@ -319,8 +325,14 @@ fun SUMHWorkspace(
                             header = { CompositionLocalProvider(LocalSnackbarHost provides snackbar) { settingsHeader() } },
                             contentPadding = scrollPadding,
                             headingActions = {
-                                IconButton(onClick = ::loadData, enabled = !isLoading && !saving) {
-                                    YukiIcon(Icons.Filled.Refresh, stringResource(R.string.sumh_rules_refresh))
+                                GlyphButton(
+                                    onClick = ::loadData,
+                                    enabled = !isLoading && !saving,
+                                ) {
+                                    Glyph(
+                                        AppGlyph.Refresh,
+                                        stringResource(R.string.sumh_rules_refresh),
+                                    )
                                 }
                             },
                         )
@@ -362,6 +374,9 @@ fun SUMHWorkspace(
                 }
             }
         }
-        if (!inlineContent) SnackbarHost(snackbar.hostState, Modifier.align(Alignment.BottomCenter))
+        if (!inlineContent) ZysuSnackbar(
+            snackbar,
+            Modifier.align(Alignment.BottomCenter),
+        )
     }
 }

@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">Wiederherstellung der erlaubten Liste fehlgeschlagen: %1$s</string>
     <string name="backup_allowlist">Sicherungsliste</string>
     <string name="restore_allowlist">Allowlist wiederherstellen</string>
-    <string name="settings_custom_background">Eigener App-Hintergrund</string>
-    <string name="settings_custom_background_summary">Wählen Sie ein Bild als Hintergrund</string>
     <string name="settings_change_background">Hintergrundbild ändern</string>
     <string name="settings_change_background_summary">Wählen Sie ein neues Bild und behalten Sie Karten-Deckkraft und Abdunklung bei</string>
-    <string name="settings_card_alpha">Transparenz der Navigationsleiste</string>
     <string name="home_android_version">Androidversion</string>
     <string name="home_device_model">Geräteausführung</string>
     <string name="su_not_allowed">Superuser %s zu erlauben ist nicht erlaubt</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">Dynamische Farbe</string>
     <string name="dynamic_color_summary">Dynamische Farben mit System-Themes</string>
     <string name="choose_theme_color">Wähle eine Theme-Farbe</string>
-    <string name="color_default">Blau</string>
-    <string name="color_green">Grün</string>
-    <string name="color_purple">Lila</string>
-    <string name="color_orange">Orange</string>
-    <string name="color_pink">Pink</string>
-    <string name="color_gray">Grau</string>
-    <string name="color_yellow">Gelb</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Scrubbing abgeschlossen</string>
     <string name="reboot_complete_msg">Ob sofort neu gestartet werden soll?</string>
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
     <string name="home_ContributionCard_kernelsu">ZySU-Vision</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, ein KernelSU-Fork, der aus Spaß entstanden ist. Besonderer Dank gilt dem offiziellen KernelSU-Projekt sowie SukiSU, Magisk, APatch und anderen für ihre Beiträge.</string>
-    <string name="theme_color">Themenfarbe</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM Reparatur/Installation</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">Verbergen des Entsperrstatus aktiviert, zum Anwenden neu starten</string>
     <string name="hide_bl_disabled_toast">Verbergen des Entsperrstatus deaktiviert</string>
     <string name="hide_bl_change_failed">Einstellung zum Verbergen des Entsperrstatus konnte nicht geändert werden</string>
-    <string name="appearance_settings">Passt die Symbolleiste an.</string>
     <string name="back">Zurück</string>
-    <string name="background_set_success">Hintergrund erfolgreich gesetzt</string>
-    <string name="background_removed">Eigene Hintergründe entfernt</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Wähle die zu verwendende WebUI-Engine</string>
     <string name="engine_auto_select">Automatisch auswählen</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">App Sprache</string>
     <string name="language_system_default">Folge Systemeinstellung</string>
-    <string name="settings_card_dim">Kartenfinsternis Anpassung</string>
     <!-- Flash related -->
     <string name="error_code">fehlercode</string>
     <string name="check_log">Bitte überprüfen Sie das Log</string>
@@ -452,8 +436,6 @@
     <string name="settings_webview_zygote_umount_summary">Module aus WebView zygote aushängen, um das Offenlegen von Mount-Informationen zu verhindern. Dadurch können Module, die WebView-Ressourcen ändern, unwirksam werden. Wird nach einem Neustart wirksam.</string>
     <string name="hide_seccomp_status">Seccomp-Status verbergen</string>
     <string name="hide_seccomp_status_summary">Seccomp-Status auf der Startseite verbergen</string>
-    <string name="predictive_back_gesture">Vorausschauende Zurück-Geste</string>
-    <string name="predictive_back_gesture_summary">Beim Zurückgehen eine Vorschau der vorherigen Seite passend zur Geste anzeigen. Standardmäßig deaktiviert.</string>
     <string name="feature_control">Funktionssteuerung</string>
     <string name="home_working_mode">Betriebsmodus</string>
     <string name="settings_superkey_management">SuperKey-Verwaltung</string>

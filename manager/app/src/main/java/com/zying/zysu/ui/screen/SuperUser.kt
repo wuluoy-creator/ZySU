@@ -1,5 +1,16 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.switch.Switch
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -9,11 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -36,26 +42,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.AppProfileScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.AuthorizationPoliciesScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.AuthorizationRecordsScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.SuperUserScreenDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.zying.zysu.Natives
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.LocalBottomBarPadding
 import com.zying.zysu.ui.component.ListOverview
-import com.zying.zysu.ui.component.SearchAppBar
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPageScaffold
-import com.zying.zysu.ui.component.YukiPullToRefreshBox
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.theme.CardConfig
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardShape
 import com.zying.zysu.ui.util.module.ModuleModify
 import com.zying.zysu.ui.util.rememberSnackbarController
 import com.zying.zysu.ui.viewmodel.SortType
@@ -70,22 +59,19 @@ private data class AuthorizationChange(
     val batch: Boolean = false,
 )
 
-@Destination<RootGraph>
 @Composable
-fun SuperUserScreen(navigator: DestinationsNavigator) {
+fun SuperUserScreen(navigator: ManagerNavigator) {
     AuthorizationWorkspace(navigator)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SuperUserPage(navigator: DestinationsNavigator) {
+internal fun SuperUserPage(navigator: ManagerNavigator) {
     val viewModel = viewModel<SuperUserViewModel>()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val resources = LocalResources.current
     val snackbar = rememberSnackbarController()
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var showOptions by rememberSaveable { mutableStateOf(false) }
     var managedUid by rememberSaveable { mutableStateOf<Int?>(null) }
     var pendingChange by remember { mutableStateOf<AuthorizationChange?>(null) }
@@ -110,7 +96,7 @@ internal fun SuperUserPage(navigator: DestinationsNavigator) {
     LaunchedEffect(viewModel.search, accessFilter, viewModel.currentSortType, viewModel.showSystemApps) {
         listState.scrollToItem(0)
     }
-    WorkspaceOperationGuard(busy, SuperUserScreenDestination.route)
+    WorkspaceOperationGuard(busy, ManagerRoute.Authorization)
     BackHandler(viewModel.showBatchActions || busy) { if (!busy) viewModel.exitBatchMode() }
 
     fun applyChange(change: AuthorizationChange) {
@@ -141,20 +127,30 @@ internal fun SuperUserPage(navigator: DestinationsNavigator) {
         else applyChange(change)
     }
 
-    YukiPageScaffold(
+    Page(
         topBar = {
             Column {
                 if (viewModel.showBatchActions) {
-                    YukiTopAppBar(
-                        title = { YukiTopBarTitle(stringResource(R.string.authorization_selected_count, selectedGroups.size)) },
+                    PageBar(
+                        title = { PageTitle(stringResource(R.string.authorization_selected_count, selectedGroups.size)) },
                         navigationIcon = {
-                            IconButton(onClick = viewModel::exitBatchMode, enabled = !busy) {
-                                YukiIcon(Icons.Filled.Close, stringResource(R.string.cancel))
+                            GlyphButton(
+                                onClick = viewModel::exitBatchMode,
+                                enabled = !busy,
+                            ) {
+                                Glyph(
+                                    AppGlyph.Close,
+                                    stringResource(R.string.cancel),
+                                )
                             }
                         },
                         actions = {
-                            TextButton(onClick = { viewModel.selectGroups(displayedGroups) }, enabled = !busy && displayedGroups.isNotEmpty()) {
-                                Text(stringResource(R.string.authorization_select_visible))
+                            ActionButton(
+                                variant = ActionVariant.Quiet,
+                                onClick = { viewModel.selectGroups(displayedGroups) },
+                                enabled = !busy && displayedGroups.isNotEmpty(),
+                            ) {
+                                AppText(stringResource(R.string.authorization_select_visible))
                             }
                         },
                     )
@@ -164,36 +160,43 @@ internal fun SuperUserPage(navigator: DestinationsNavigator) {
                         onClear = viewModel::clearSelection,
                     )
                 } else {
-                    SearchAppBar(
-                        title = { YukiTopBarTitle(stringResource(R.string.nav_authorization)) },
-                        searchText = viewModel.search,
-                        onSearchTextChange = { viewModel.search = it },
-                        onClearClick = { viewModel.search = "" },
-                        placeholder = { Text(stringResource(R.string.authorization_search_hint)) },
+                    SearchHeader(
+                        title = { PageTitle(stringResource(R.string.nav_authorization)) },
+                        query = viewModel.search,
+                        onQueryChange = { viewModel.search = it },
+                        onClose = { viewModel.search = "" },
+                        hint = stringResource(R.string.authorization_search_hint),
                         navigationActions = {
-                            AuthorizationShortcut(Icons.Outlined.Tune, stringResource(R.string.nav_policies), enabled = !busy) {
-                                navigator.navigate(AuthorizationPoliciesScreenDestination)
+                            AuthorizationShortcut(AppGlyph.Tune, stringResource(R.string.nav_policies), enabled = !busy) {
+                                navigator.navigate(ManagerRoute.AuthorizationPolicies)
                             }
-                            AuthorizationShortcut(Icons.Outlined.History, stringResource(R.string.nav_records), enabled = !busy) {
-                                navigator.navigate(AuthorizationRecordsScreenDestination)
+                            AuthorizationShortcut(AppGlyph.History, stringResource(R.string.nav_records), enabled = !busy) {
+                                navigator.navigate(ManagerRoute.AuthorizationRecords)
                             }
                         },
                         dropdownContent = {
-                            IconButton(onClick = { showOptions = true }, enabled = !busy) {
-                                YukiIcon(Icons.Filled.MoreVert, stringResource(R.string.authorization_options))
+                            GlyphButton(
+                                onClick = { showOptions = true },
+                                enabled = !busy,
+                            ) {
+                                Glyph(
+                                    AppGlyph.MoreVert,
+                                    stringResource(R.string.authorization_options),
+                                )
                             }
                         },
-                        scrollBehavior = scrollBehavior,
                     )
                 }
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (busy) ProgressTrack(modifier = Modifier.fillMaxWidth())
             }
         },
-        snackbarHost = { SnackbarHost(snackbar.hostState, Modifier.padding(bottom = LocalBottomBarPadding.current)) },
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        snackbarHost = { ZysuSnackbar(
+            snackbar,
+            Modifier.padding(bottom = 0.dp),
+        ) },
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
-        YukiPullToRefreshBox(
+        RefreshRegion(
             modifier = Modifier.fillMaxSize().imePadding(),
             indicatorTopPadding = innerPadding.calculateTopPadding(),
             isRefreshing = viewModel.isRefreshing,
@@ -201,12 +204,12 @@ internal fun SuperUserPage(navigator: DestinationsNavigator) {
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
                     end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
                     top = innerPadding.calculateTopPadding() + 12.dp,
-                    bottom = innerPadding.calculateBottomPadding() + LocalBottomBarPadding.current + 24.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -269,7 +272,7 @@ internal fun SuperUserPage(navigator: DestinationsNavigator) {
         AuthorizationAppSheet(
             group = group, busy = busy,
             onDismiss = { managedUid = null },
-            onEditProfile = { app -> managedUid = null; navigator.navigate(AppProfileScreenDestination(app)) },
+            onEditProfile = { app -> managedUid = null; navigator.navigate(ManagerRoute.Profile(app)) },
             onPermissionChange = { allow, unmount -> requestChange(AuthorizationChange(listOf(group), allow, unmount)) },
         )
     }
@@ -278,13 +281,15 @@ internal fun SuperUserPage(navigator: DestinationsNavigator) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AuthorizationShortcut(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
-        tooltip = { PlainTooltip { Text(label) } }, state = rememberTooltipState(),
-    ) { IconButton(onClick = onClick, enabled = enabled) { YukiIcon(icon, label) } }
+    GlyphButton(
+        onClick = onClick,
+        enabled = enabled,
+    ) { Glyph(
+        icon,
+        label,
+    ) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -303,29 +308,31 @@ private fun AuthorizationAppRow(
     val modulesUnmounted = remember(group.uid, group.profile) {
         !group.allowSu && Natives.uidShouldUmount(group.uid)
     }
-    Surface(
-        modifier = Modifier.fillMaxWidth(), shape = getCardShape(), border = getCardBorder(),
-        color = (if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow).copy(alpha = CardConfig.cardAlpha),
+    SurfaceBox(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CouiPageDefaults.shape,
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
+        color = (if (selected) ZysuColors.accentWash else CouiTheme.colorScheme.card).copy(alpha = 1f),
     ) {
-        ListItem(
-            modifier = Modifier.clip(getCardShape()).combinedClickable(
+        DetailRow(
+            modifier = Modifier.clip(CouiPageDefaults.shape).combinedClickable(
                 enabled = enabled, onClick = onClick,
                 onLongClickLabel = stringResource(R.string.authorization_select), onLongClick = onLongClick,
             ),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            container = Color.Transparent,
             leadingContent = {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current).data(group.mainApp.packageInfo).build(),
                     contentDescription = null, modifier = Modifier.size(44.dp),
                 )
             },
-            content = { Text(group.mainApp.label, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) },
+            headlineContent = { AppText(group.mainApp.label, maxLines = 2, overflow = TextOverflow.Ellipsis, style = ZysuType.heading) },
             supportingContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(group.mainApp.packageName, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
+                    AppText(group.mainApp.packageName, style = ZysuType.supporting, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    AppText(
                         if (group.apps.size > 1) stringResource(R.string.authorization_shared_uid_count, group.uid, group.apps.size) else "UID ${group.uid}",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = ZysuType.caption,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (group.uid >= 100000) AuthorizationBadge(stringResource(R.string.list_user_profile, group.uid / 100000))
@@ -337,9 +344,19 @@ private fun AuthorizationAppRow(
             },
             trailingContent = {
                 if (selecting) {
-                    Checkbox(checked = selected, onCheckedChange = { onClick() }, enabled = enabled, modifier = Modifier.semantics { contentDescription = selectLabel })
+                    CheckControl(
+                        checked = selected,
+                        onCheckedChange = { onClick() },
+                        enabled = enabled,
+                        modifier = Modifier.semantics { contentDescription = selectLabel },
+                    )
                 } else {
-                    Switch(checked = group.allowSu, onCheckedChange = onToggleRoot, enabled = enabled, modifier = Modifier.semantics { contentDescription = rootLabel })
+                    Switch(
+                        checked = group.allowSu,
+                        onCheckedChange = onToggleRoot,
+                        enabled = enabled,
+                        modifier = Modifier.semantics { contentDescription = rootLabel },
+                    )
                 }
             },
         )
@@ -348,11 +365,11 @@ private fun AuthorizationAppRow(
 
 @Composable
 private fun AuthorizationBadge(label: String, emphasized: Boolean = false) {
-    Surface(
-        shape = MaterialTheme.shapes.extraSmall,
-        color = if (emphasized) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-    ) { Text(label, Modifier.padding(horizontal = 6.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall) }
+    SurfaceBox(
+        shape = CouiShape(8.dp),
+        color = if (emphasized) ZysuColors.accentWash else CouiTheme.colorScheme.container,
+        contentColor = if (emphasized) CouiTheme.colorScheme.onSurface else CouiTheme.colorScheme.onSurfaceVariant,
+    ) { AppText(label, Modifier.padding(horizontal = 6.dp, vertical = 3.dp), style = ZysuType.caption) }
 }
 
 @Composable
@@ -362,56 +379,98 @@ private fun AuthorizationBatchBar(enabled: Boolean, onChange: (Boolean, Boolean?
         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilledTonalButton(onClick = { onChange(true, null) }, enabled = enabled, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.authorization_grant)) }
-        OutlinedButton(onClick = { onChange(false, null) }, enabled = enabled, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.authorization_revoke)) }
+        ActionButton(
+            variant = ActionVariant.Tonal,
+            onClick = { onChange(true, null) },
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) { AppText(stringResource(R.string.authorization_grant)) }
+        ActionButton(
+            variant = ActionVariant.Outline,
+            onClick = { onChange(false, null) },
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) { AppText(stringResource(R.string.authorization_revoke)) }
         Box {
-            IconButton(onClick = { showMore = true }, enabled = enabled) { YukiIcon(Icons.Filled.MoreVert, stringResource(R.string.authorization_batch_more)) }
-            DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.authorization_unmount_enable)) }, onClick = { showMore = false; onChange(false, true) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.authorization_unmount_disable)) }, onClick = { showMore = false; onChange(false, false) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.authorization_clear_selection)) }, onClick = { showMore = false; onClear() })
+            GlyphButton(
+                onClick = { showMore = true },
+                enabled = enabled,
+            ) { Glyph(
+                AppGlyph.MoreVert,
+                stringResource(R.string.authorization_batch_more),
+            ) }
+            ActionMenu(
+                expanded = showMore,
+                onDismissRequest = { showMore = false },
+            ) {
+                add(CouiMenuItem(
+                    value = { showMore = false; onChange(false, true) },
+                    text = stringResource(R.string.authorization_unmount_enable),
+                ))
+                add(CouiMenuItem(
+                    value = { showMore = false; onChange(false, false) },
+                    text = stringResource(R.string.authorization_unmount_disable),
+                ))
+                add(CouiMenuItem(
+                    value = { showMore = false; onClear() },
+                    text = stringResource(R.string.authorization_clear_selection),
+                ))
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AuthorizationOptionsSheet(viewModel: SuperUserViewModel, onDismiss: () -> Unit, onRefresh: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit) {
     val systemLabel = stringResource(R.string.show_system_apps)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AppSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.authorization_options), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.titleLarge)
-            ListItem(
-                content = { Text(systemLabel) },
-                supportingContent = { Text(stringResource(R.string.authorization_system_hint)) },
-                trailingContent = { Switch(checked = viewModel.showSystemApps, onCheckedChange = viewModel::updateShowSystemApps, modifier = Modifier.semantics { contentDescription = systemLabel }) },
+            AppText(stringResource(R.string.authorization_options), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = ZysuType.pageTitle)
+            DetailRow(
+                headlineContent = { AppText(systemLabel) },
+                supportingContent = { AppText(stringResource(R.string.authorization_system_hint)) },
+                trailingContent = { Switch(
+                    checked = viewModel.showSystemApps,
+                    onCheckedChange = viewModel::updateShowSystemApps,
+                    modifier = Modifier.semantics { contentDescription = systemLabel },
+                ) },
             )
-            Text(stringResource(R.string.sort_options), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.titleSmall)
+            AppText(stringResource(R.string.sort_options), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = ZysuType.heading)
             SortType.entries.forEach { sort ->
                 Row(
                     Modifier.fillMaxWidth().selectable(selected = viewModel.currentSortType == sort, role = Role.RadioButton, onClick = { viewModel.updateCurrentSortType(sort) })
                         .padding(horizontal = 24.dp).heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    RadioButton(selected = viewModel.currentSortType == sort, onClick = null)
-                    Text(stringResource(sort.displayNameRes), style = MaterialTheme.typography.bodyMedium)
+                    RadioControl(
+                        selected = viewModel.currentSortType == sort,
+                        onClick = null,
+                    )
+                    AppText(stringResource(sort.displayNameRes), style = ZysuType.supporting)
                 }
             }
-            HorizontalDivider(Modifier.padding(vertical = 12.dp, horizontal = 24.dp))
-            AuthorizationOption(Icons.Filled.Refresh, stringResource(R.string.refresh), onRefresh)
-            AuthorizationOption(Icons.Filled.Save, stringResource(R.string.backup_allowlist), onBackup)
-            AuthorizationOption(Icons.Filled.Restore, stringResource(R.string.restore_allowlist), onRestore)
+            Divider(Modifier.padding(vertical = 12.dp, horizontal = 24.dp))
+            AuthorizationOption(AppGlyph.Refresh, stringResource(R.string.refresh), onRefresh)
+            AuthorizationOption(AppGlyph.Save, stringResource(R.string.backup_allowlist), onBackup)
+            AuthorizationOption(AppGlyph.Restore, stringResource(R.string.restore_allowlist), onRestore)
         }
     }
 }
 
 @Composable
 private fun AuthorizationOption(icon: ImageVector, label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)) {
-        YukiIcon(icon, null)
+    ActionButton(
+        variant = ActionVariant.Quiet,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+    ) {
+        Glyph(
+            icon,
+            null,
+        )
         Spacer(Modifier.width(16.dp))
-        Text(label, Modifier.weight(1f), textAlign = TextAlign.Start)
+        AppText(label, Modifier.weight(1f), textAlign = TextAlign.Start)
     }
 }
 
@@ -423,34 +482,51 @@ private fun AuthorizationConfirmDialog(change: AuthorizationChange, onDismiss: (
         change.allowSu -> R.string.authorization_grant
         else -> R.string.authorization_revoke
     }
-    AlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
-        icon = { YukiIcon(Icons.Filled.Security, null) }, title = { Text(stringResource(title)) },
-        text = {
+        leading = { Glyph(
+            AppGlyph.Security,
+            null,
+        ) },
+        heading = { AppText(stringResource(title)) },
+        body = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(if (change.allowSu) R.string.authorization_grant_warning else R.string.authorization_change_warning))
-                if (change.umountModules != null) Text(stringResource(R.string.authorization_unmount_warning))
-                if (change.groups.any { it.apps.size > 1 }) Text(stringResource(R.string.authorization_shared_warning))
-                Text(stringResource(R.string.authorization_affected_count, change.groups.size), fontWeight = FontWeight.SemiBold)
+                AppText(stringResource(if (change.allowSu) R.string.authorization_grant_warning else R.string.authorization_change_warning))
+                if (change.umountModules != null) AppText(stringResource(R.string.authorization_unmount_warning))
+                if (change.groups.any { it.apps.size > 1 }) AppText(stringResource(R.string.authorization_shared_warning))
+                AppText(stringResource(R.string.authorization_affected_count, change.groups.size), fontWeight = FontWeight.SemiBold)
                 change.groups.forEach { group ->
                     Column {
-                        Text(group.mainApp.label, style = MaterialTheme.typography.bodyMedium)
-                        Text("UID ${group.uid} · ${group.packageNames.joinToString()}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        AppText(group.mainApp.label, style = ZysuType.supporting)
+                        AppText("UID ${group.uid} · ${group.packageNames.joinToString()}", style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(title)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        primaryActions = { ActionButton(
+            variant = ActionVariant.Quiet,
+            onClick = onConfirm,
+        ) { AppText(stringResource(title)) } },
+        secondaryActions = { ActionButton(
+            variant = ActionVariant.Quiet,
+            onClick = onDismiss,
+        ) { AppText(stringResource(R.string.cancel)) } },
     )
 }
 
 @Composable
 private fun AuthorizationLoadError(refreshing: Boolean, onRetry: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
+    SurfaceBox(
+        color = ZysuColors.dangerWash,
+        shape = CouiShape(16.dp),
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.authorization_load_failed), style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = onRetry, enabled = !refreshing) { Text(stringResource(R.string.authorization_retry)) }
+            AppText(stringResource(R.string.authorization_load_failed), style = ZysuType.supporting)
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onRetry,
+                enabled = !refreshing,
+            ) { AppText(stringResource(R.string.authorization_retry)) }
         }
     }
 }
@@ -459,13 +535,21 @@ private fun AuthorizationLoadError(refreshing: Boolean, onRetry: () -> Unit) {
 private fun AuthorizationEmptyState(loading: Boolean, filtered: Boolean, onReset: () -> Unit, onRefresh: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (loading) {
-            CircularProgressIndicator()
-            Text(stringResource(R.string.authorization_loading), style = MaterialTheme.typography.bodyMedium)
+            ActivityIndicator()
+            AppText(stringResource(R.string.authorization_loading), style = ZysuType.supporting)
         } else {
-            YukiIcon(Icons.Filled.SearchOff, null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(if (filtered) R.string.authorization_empty_filtered else R.string.authorization_empty), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = if (filtered) onReset else onRefresh) { Text(stringResource(if (filtered) R.string.authorization_reset_filters else R.string.refresh)) }
+            Glyph(
+                AppGlyph.SearchOff,
+                null,
+                modifier = Modifier.size(40.dp),
+                tint = CouiTheme.colorScheme.onSurfaceVariant,
+            )
+            AppText(stringResource(R.string.no_apps_found), style = ZysuType.heading)
+            AppText(stringResource(if (filtered) R.string.authorization_empty_filtered else R.string.authorization_empty), style = ZysuType.supporting, textAlign = TextAlign.Center, color = CouiTheme.colorScheme.onSurfaceVariant)
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = if (filtered) onReset else onRefresh,
+            ) { AppText(stringResource(if (filtered) R.string.authorization_reset_filters else R.string.refresh)) }
         }
     }
 }

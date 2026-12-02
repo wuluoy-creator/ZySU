@@ -1,18 +1,16 @@
 package com.zying.zysu.ui.webui
 
-import com.zying.zysu.ui.theme.ThemeManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,8 +18,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import com.zying.zysu.BuildConfig
 import com.zying.zysu.R
-import com.zying.zysu.ui.theme.KernelSUTheme
-import com.zying.zysu.ui.theme.ThemeConfig
+import com.zying.zysu.ui.theme.ZysuTheme
 import com.zying.zysu.ui.util.listModules
 import com.zying.zysu.ui.util.setTaskDescriptionLabel
 import com.dergoogler.mmrl.hybridwebui.interfaces.prebuilt.FileChooserInterface
@@ -37,27 +34,34 @@ import org.json.JSONArray
 
 class WebUIXActivity : WXActivity() {
     private var hostedView by mutableStateOf<WebUIXHost?>(null)
-    private val themeReady = CompletableDeferred<Pair<ColorScheme, Boolean>>()
+    private val themeReady = CompletableDeferred<WebUiPalette>()
+    private val dialogs = mutableStateListOf<WebUiDialogRequest>()
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        ThemeManager.loadThemeMode(this)
-        ThemeManager.loadThemeColors(this)
-        ThemeManager.loadDynamicColorState(this)
-        super.onCreate(savedInstanceState)
+    internal fun enqueueDialog(request: WebUiDialogRequest) {
+        if (isFinishing || isDestroyed) request.onClose() else dialogs.add(request)
     }
 
     override suspend fun onRender(scope: CoroutineScope) {
         super.onRender(scope)
         setContent {
-            KernelSUTheme {
-                val colors = MaterialTheme.colorScheme
-                val dark = ThemeConfig.forceDarkMode ?: isSystemInDarkTheme()
-                SideEffect { themeReady.complete(colors to dark) }
+            ZysuTheme {
+                val palette = webUiPalette()
+                SideEffect { themeReady.complete(palette) }
                 val content = hostedView
                 if (content == null) {
                     WebUILoadingScreen(onBack = ::finishAndRemoveTask)
                 } else {
                     AndroidView(factory = { content.view }, modifier = Modifier.fillMaxSize())
+                }
+                dialogs.firstOrNull()?.let { request ->
+                    key(request) {
+                        WebUiDialog(request) { action ->
+                            if (dialogs.firstOrNull() === request) {
+                                dialogs.removeAt(0)
+                                action()
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -77,7 +81,7 @@ class WebUIXActivity : WXActivity() {
             }
             if (!initPlatform()) failInitialization(getString(R.string.operation_failed))
 
-            val (colors, dark) = themeReady.await()
+            val palette = themeReady.await()
             val prefs = getSharedPreferences("settings", MODE_PRIVATE)
             val platformVersion = PlatformManager.get(-1) { moduleManager.versionCode }
             val options = WebUIOptions(
@@ -88,8 +92,8 @@ class WebUIXActivity : WXActivity() {
                 disableGlobalExitConfirm = true,
                 forceKillWebUIProcess = false,
                 pluginsEnabled = true,
-                isDarkMode = dark,
-                colorScheme = colors,
+                isDarkMode = palette.dark,
+                colorScheme = palette.colors,
                 userAgentString = "ZySU/${BuildConfig.VERSION_NAME} (Linux; Android ${Build.VERSION.RELEASE}; ${Build.MODEL}; KsuNext/$platformVersion)",
                 cls = WebUIXActivity::class.java,
             )
@@ -125,6 +129,9 @@ class WebUIXActivity : WXActivity() {
     }
 
     override fun onDestroy() {
+        val pendingDialogs = dialogs.toList()
+        dialogs.clear()
+        pendingDialogs.forEach { it.onClose() }
         val content = view
         super.onDestroy()
         content?.let {

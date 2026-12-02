@@ -1,5 +1,14 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.chip.ChipTabRow
+import com.itos.coui.chip.CouiChipTabItem
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -8,10 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -31,33 +36,20 @@ import com.zying.zysu.BuildConfig
 import com.zying.zysu.Natives
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.KsuIsValid
-import com.zying.zysu.ui.component.LiquidGlassSurface
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPageScaffold
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.component.YukiPanel
-import com.zying.zysu.ui.component.YukiIconBadge
 import com.zying.zysu.ui.sumh.SUMHSection
 import com.zying.zysu.ui.sumh.SUMHWorkspace
 import com.zying.zysu.ui.sumh.SUMHTabs
 import com.zying.zysu.ui.sumh.ConfigSection
 import com.zying.zysu.ui.util.LocalNavigationLeaveGuard
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.*
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import ui.screen.feature.FeatureControlContent
 import ui.screen.feature.FeatureControlState
 import ui.screen.feature.IsolationKernelSettings
 import ui.screen.feature.SuperuserLogSetting
 import ui.screen.moreSettings.MoreSettingsContent
 import ui.screen.moreSettings.PreferenceCategory
-import ui.screen.moreSettings.component.MoreSettingsItemPosition
-import ui.screen.moreSettings.component.SettingsCard
+import com.itos.coui.layout.Group
 
 /** Tabs share the page header's wallpaper-aware material and grow with wrapped labels. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WorkspaceTabs(
     labels: List<String>,
@@ -65,66 +57,50 @@ internal fun WorkspaceTabs(
     onSelected: (Int) -> Unit,
     enabled: Boolean = true,
 ) {
+    if (labels.isEmpty()) return
+    val index = selected.coerceIn(labels.indices)
     val focusManager = LocalFocusManager.current
-    val scrollTabs = labels.size > 3 || androidx.compose.ui.platform.LocalDensity.current.fontScale *
-        com.zying.zysu.ui.theme.AppearancePreferences.fontScale > 1.3f
-    LiquidGlassSurface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
-        samplePageBackdrop = false,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
-                .then(if (scrollTabs) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
-                .padding(4.dp).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            labels.forEachIndexed { index, label ->
-                val isSelected = index == selected
-                Box(
-                    modifier = (if (scrollTabs) Modifier.widthIn(min = 96.dp) else Modifier.weight(1f))
-                        .fillMaxHeight().heightIn(min = 48.dp)
-                        .clip(MaterialTheme.shapes.large)
-                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
-                        .selectable(selected = isSelected, enabled = enabled, role = Role.Tab) {
-                            focusManager.clearFocus()
-                            onSelected(index)
-                        }
-                        .padding(horizontal = 8.dp, vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = (if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
-                            .copy(alpha = if (enabled) 1f else 0.5f),
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+    val select: (Int) -> Unit = {
+        focusManager.clearFocus()
+        onSelected(it)
+    }
+    val frame = Modifier.fillMaxWidth().background(CouiTheme.colorScheme.background)
+        .padding(horizontal = 16.dp, vertical = 8.dp)
+    if (android.os.Build.VERSION.SDK_INT >= 34 && LocalPageTopBar.current) {
+        ChipTabRow(modifier = frame, items = labels.mapIndexed { i, label -> CouiChipTabItem(i, label) },
+            selectedKey = index, enabled = enabled, onSelectedKeyChange = { select(it as Int) })
+    } else {
+        Row(frame.horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            labels.forEachIndexed { i, label -> ChoicePill(selected = i == index, enabled = enabled,
+                onClick = { select(i) }, label = { AppText(label, maxLines = 1) }) }
         }
     }
 }
 
 /** The header and tabs float above the page's scroll viewport. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WorkspaceScaffold(
     title: String,
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
     showBack: Boolean = true,
     navigationEnabled: Boolean = true,
     tabs: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    YukiPageScaffold(
+    Page(
         topBar = {
             Column {
-                YukiTopAppBar(
-                    title = { YukiTopBarTitle(title) },
+                PageBar(
+                    title = { PageTitle(title) },
                     navigationIcon = {
-                        if (showBack) IconButton(enabled = navigationEnabled, onClick = { navigator.navigateUp() }) {
-                            YukiIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
+                        if (showBack) GlyphButton(
+                            enabled = navigationEnabled,
+                            onClick = { navigator.popBackStack() },
+                        ) {
+                            Glyph(
+                                AppGlyph.ArrowBack,
+                                stringResource(R.string.back),
+                            )
                         }
                     },
                 )
@@ -136,33 +112,34 @@ private fun WorkspaceScaffold(
 }
 
 @Composable
-internal fun AuthorizationWorkspace(navigator: DestinationsNavigator) {
+internal fun AuthorizationWorkspace(navigator: ManagerNavigator) {
     SuperUserPage(navigator)
 }
 
-@Destination<RootGraph>
 @Composable
-fun AuthorizationPoliciesScreen(navigator: DestinationsNavigator) {
+fun AuthorizationPoliciesScreen(navigator: ManagerNavigator) {
     WorkspaceScaffold(stringResource(R.string.nav_policies), navigator) { padding ->
         AuthorizationSettingsContent(navigator, contentPadding = padding)
     }
 }
 
-@Destination<RootGraph>
 @Composable
-fun AuthorizationRecordsScreen(navigator: DestinationsNavigator) {
+fun AuthorizationRecordsScreen(navigator: ManagerNavigator) {
     KsuIsValid {
         if (rememberAuthorizationLogsEnabled()) {
             LogViewerPage(navigator)
         } else {
             WorkspaceScaffold(stringResource(R.string.nav_records), navigator) { padding ->
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp)) {
-                    YukiPanel {
+                    Panel {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            YukiIconBadge(Icons.Outlined.History)
-                            Text(stringResource(R.string.nav_records_disabled), style = MaterialTheme.typography.bodyLarge)
-                            OutlinedButton(onClick = { navigator.navigate(DiagnosticsScreenDestination) }) {
-                                Text(stringResource(R.string.settings_category_diagnostics))
+                            GlyphTile(AppGlyph.History)
+                            AppText(stringResource(R.string.nav_records_disabled), style = ZysuType.body)
+                            ActionButton(
+                                variant = ActionVariant.Outline,
+                                onClick = { navigator.navigate(ManagerRoute.Diagnostics) },
+                            ) {
+                                AppText(stringResource(R.string.settings_category_diagnostics))
                             }
                         }
                     }
@@ -172,28 +149,25 @@ fun AuthorizationRecordsScreen(navigator: DestinationsNavigator) {
     }
 }
 
-@Destination<RootGraph>
 @Composable
-@Suppress("UNUSED_PARAMETER") // Keep the old navigation argument for restored back stacks.
-fun KernelPolicyScreen(navigator: DestinationsNavigator, initialPage: Int = 0) {
+fun KernelPolicyScreen(navigator: ManagerNavigator) {
     var saving by remember { mutableStateOf(false) }
-    WorkspaceOperationGuard(saving, KernelPolicyScreenDestination.route)
+    WorkspaceOperationGuard(saving, ManagerRoute.KernelPolicy)
     WorkspaceScaffold(stringResource(R.string.nav_kernel_policy), navigator, navigationEnabled = !saving) { padding ->
         KsuIsValid {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
                 FeatureControlContent(onSavingChanged = { saving = it }, scrollable = false)
                 MoreSettingsContent(PreferenceCategory.Advanced, scrollable = false)
                 Box(Modifier.padding(horizontal = 16.dp)) {
-                    SettingsCard { WebUIEngineSelector() }
+                    Group { WebUIEngineSelector() }
                 }
             }
         }
     }
 }
 
-@Destination<RootGraph>
 @Composable
-fun MountIsolationScreen(navigator: DestinationsNavigator) {
+fun MountIsolationScreen(navigator: ManagerNavigator) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val sections = listOf(SUMHSection.Mount, SUMHSection.Isolation, SUMHSection.Rules,
         SUMHSection.Kstat, SUMHSection.Maps)
@@ -214,7 +188,7 @@ fun MountIsolationScreen(navigator: DestinationsNavigator) {
             }
         }
     }
-    WorkspaceOperationGuard(saving, MountIsolationScreenDestination.route)
+    WorkspaceOperationGuard(saving, ManagerRoute.MountIsolation)
     WorkspaceScaffold(stringResource(R.string.settings_category_mount_isolation), navigator, navigationEnabled = !saving, tabs = {
         SUMHTabs(section, enabled = !saving, sections = sections) { selected = sections.indexOf(it) }
     }) { padding ->
@@ -232,15 +206,14 @@ fun MountIsolationScreen(navigator: DestinationsNavigator) {
     }
 }
 
-@Destination<RootGraph>
 @Composable
-fun DiagnosticsScreen(navigator: DestinationsNavigator) {
+fun DiagnosticsScreen(navigator: ManagerNavigator) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var sumhSaving by remember { mutableStateOf(false) }
     var suLogSaving by remember { mutableStateOf(false) }
     val saving = sumhSaving || suLogSaving
     val pages = rememberSaveableStateHolder()
-    WorkspaceOperationGuard(saving, DiagnosticsScreenDestination.route)
+    WorkspaceOperationGuard(saving, ManagerRoute.Diagnostics)
     val rootAvailable = remember { Natives.isManager && Natives.version != null }
     val currentPage = if (rootAvailable) selected else 0
     val labels = buildList {
@@ -261,17 +234,17 @@ fun DiagnosticsScreen(navigator: DestinationsNavigator) {
                     {
                         SuperuserLogSetting(
                             enabled = !saving,
-                            groupPosition = if (logsEnabled) MoreSettingsItemPosition.Middle else MoreSettingsItemPosition.Last,
+
                             onSavingChanged = { suLogSaving = it },
                         )
                         if (logsEnabled) {
                             SettingItem(
-                                icon = Icons.Outlined.History,
+                                icon = AppGlyph.History,
                                 title = stringResource(R.string.nav_records),
                                 summary = stringResource(R.string.nav_records_summary),
                                 enabled = !saving,
-                                groupPosition = SettingsItemPosition.Last,
-                                onClick = { navigator.navigate(AuthorizationRecordsScreenDestination) },
+
+                                onClick = { navigator.navigate(ManagerRoute.AuthorizationRecords) },
                             )
                         }
                     }
@@ -312,7 +285,7 @@ private fun rememberAuthorizationLogsEnabled(): Boolean {
 
 /** Prevent navigation from disposing an operation while its progress is visible. */
 @Composable
-internal fun WorkspaceOperationGuard(busy: Boolean, route: String) {
+internal fun WorkspaceOperationGuard(busy: Boolean, route: ManagerRoute) {
     val guard = LocalNavigationLeaveGuard.current
     val owner = remember { Any() }
     DisposableEffect(busy, route, guard) {

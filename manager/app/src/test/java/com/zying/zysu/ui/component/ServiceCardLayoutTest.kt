@@ -1,10 +1,11 @@
 package com.zying.zysu.ui.component
 
+import com.zying.zysu.ui.component.SurfaceBox
+import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -63,68 +64,9 @@ class ServiceCardLayoutTest {
         capture("paired-320")
     }
 
-    @Test fun compactGridServicesKeepReadableRowsAndIndependentDetailsAt177dp() {
-        var syncs = 0
-        var refreshes = 0
-        show {
-            CompositionLocalProvider(LocalCompactHomeServices provides true) {
-                Column(Modifier.width(177.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KsudFixture(Modifier.fillMaxWidth().testTag("ksud-card"), sync = { syncs++ })
-                    SumhFixture(Modifier.fillMaxWidth().testTag("sumh-card"), refresh = { refreshes++ })
-                }
-            }
-        }
-        listOf("ksud", "sumh").forEach { service ->
-            val card = compose.onNodeWithTag("$service-card").getUnclippedBoundsInRoot()
-            assertTrue((card.bottom - card.top).value < 136f, "Healthy compact service must be smaller than the normal card")
-            compose.onNodeWithTag("service-$service-value").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
-            listOf("header", "value", "status").forEach { row ->
-                val bounds = compose.onNodeWithTag("service-$service-$row", useUnmergedTree = true).getUnclippedBoundsInRoot()
-                assertTrue(bounds.left >= card.left && bounds.right <= card.right && bounds.bottom <= card.bottom)
-            }
-            compose.onNodeWithTag("service-$service-header", useUnmergedTree = true).performTouchInput { click() }
-        }
-        compose.onNodeWithText(compose.activity.getString(R.string.service_card_version)).assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.service_card_protocol)).assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.home_ksud_verified)).assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.home_sumh_views_on)).assertIsDisplayed()
-        assertEquals(1, syncs)
-        assertEquals(1, refreshes)
-        capture("compact-177", "grid-main-compact-service-ui")
-        compose.onNodeWithTag("service-ksud-value").performClick()
-        compose.onNodeWithText(longVersion, substring = true).assertIsDisplayed()
-        assertEquals(1, syncs)
-        compose.onNodeWithText(compose.activity.getString(android.R.string.ok)).performClick()
-        compose.onNodeWithTag("service-sumh-value").performClick()
-        compose.onNodeWithText(longProtocol, substring = true).assertIsDisplayed()
-        assertEquals(1, refreshes)
-    }
 
-    @Test fun compactWarningsGrowAndLoadingStillLeavesDetailsEnabled() {
-        val diagnostic = "Kernel protocol mismatch with additional runtime diagnostics that must remain readable."
-        show {
-            CompositionLocalProvider(LocalCompactHomeServices provides true) {
-                Column(Modifier.width(177.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KsudFixture(Modifier.fillMaxWidth().testTag("ksud-card"), loading = true)
-                    SUMHStatusSummaryCard(SUMHUiAdapter.SUMHStatus.AVAILABLE, longProtocol,
-                        system.copy(sumhMismatch = true, mismatchMessage = diagnostic), {},
-                        modifier = Modifier.fillMaxWidth().testTag("sumh-card"))
-                }
-            }
-        }
-        compose.onNodeWithTag("ksud-card").assertIsNotEnabled()
-        compose.onNodeWithTag("service-ksud-value").assertIsEnabled().performClick()
-        compose.onNodeWithText(longVersion, substring = true).assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(android.R.string.ok)).performClick()
-        val before = compose.onNodeWithTag("sumh-card").getUnclippedBoundsInRoot()
-        compose.onNodeWithText(compose.activity.getString(R.string.home_sumh_show_error)).performClick()
-        compose.onNodeWithText(diagnostic).assertIsDisplayed()
-        val after = compose.onNodeWithTag("sumh-card").getUnclippedBoundsInRoot()
-        assertTrue(after.bottom - after.top > before.bottom - before.top)
-        val detail = compose.onNodeWithText(diagnostic).getUnclippedBoundsInRoot()
-        assertTrue(detail.bottom <= after.bottom && detail.right <= after.right)
-        capture("compact-warning", "grid-main-compact-service-ui")
-    }
+
+
 
     @Test fun largeFontFullWidthCardsGrowWithoutTruncatingLabelsOrStatus() {
         show(fontScale = 2f, dark = true) {
@@ -222,8 +164,8 @@ class ServiceCardLayoutTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                    Surface(Modifier.fillMaxSize()) { Column(Modifier.fillMaxWidth().padding(16.dp)) { content() } }
+                CouiTheme(darkTheme = dark) {
+                    SurfaceBox(Modifier.fillMaxSize()) { Column(Modifier.fillMaxWidth().padding(16.dp)) { content() } }
                 }
             }
         }

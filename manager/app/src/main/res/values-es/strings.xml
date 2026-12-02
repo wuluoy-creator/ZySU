@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Restauración de lista de permisos falló: %1$s</string>
     <string name="backup_allowlist">Copia de seguridad lista</string>
     <string name="restore_allowlist">Restaurar lista de permisos</string>
-    <string name="settings_custom_background">Fondo de aplicación personalizado</string>
-    <string name="settings_custom_background_summary">Seleccionar una imagen como fondo</string>
     <string name="settings_change_background">Cambiar imagen de fondo</string>
     <string name="settings_change_background_summary">Elige una imagen nueva y conserva la opacidad de las tarjetas y el oscurecimiento</string>
-    <string name="settings_card_alpha">Transparencia de la barra de navegación</string>
     <string name="home_android_version">Versión de Android</string>
     <string name="home_device_model">Modelo del dispositivo</string>
     <string name="su_not_allowed">No se permite conceder superusuario a %s</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Color dinámico</string>
     <string name="dynamic_color_summary">Colores dinámicos usando temas del sistema</string>
     <string name="choose_theme_color">Elegir un color de tema</string>
-    <string name="color_default">Azul</string>
-    <string name="color_green">Verde</string>
-    <string name="color_purple">Morado</string>
-    <string name="color_orange">Naranja</string>
-    <string name="color_pink">Rosa</string>
-    <string name="color_gray">Gris</string>
-    <string name="color_yellow">Amarillo</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Desguace completo</string>
     <string name="reboot_complete_msg">¿Reiniciar inmediatamente?</string>
     <string name="yes">Si</string>
     <string name="no">No</string>
     <string name="home_ContributionCard_kernelsu">ZySU Visión</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, una bifurcación de KernelSU nacida para divertirse. Un agradecimiento especial al proyecto oficial KernelSU, así como a SukiSU, Magisk, APatch y otros por sus contribuciones.</string>
-    <string name="theme_color">Color del tema</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Reparación/instalación de LKM</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Ocultación del estado de desbloqueo activada, reinicia para aplicar</string>
     <string name="hide_bl_disabled_toast">Ocultación del estado de desbloqueo desactivada</string>
     <string name="hide_bl_change_failed">No se pudo cambiar el ajuste de ocultación del estado de desbloqueo</string>
-    <string name="appearance_settings">Personalizar la barra de herramientas.</string>
     <string name="back">Retorno</string>
-    <string name="background_set_success">Fondo establecido correctamente</string>
-    <string name="background_removed">Eliminar fondo personalizado</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Seleccione el motor WebUI a usar</string>
     <string name="engine_auto_select">Selección automática</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Idioma de la aplicación</string>
     <string name="language_system_default">Seguir sistema</string>
-    <string name="settings_card_dim">Ajuste de oscuridad de tarjeta</string>
     <!-- Flash related -->
     <string name="error_code">código de error</string>
     <string name="check_log">Por favor, compruebe el registro</string>
@@ -450,8 +434,6 @@
     <string name="settings_webview_zygote_umount_summary">Desmontar los módulos de WebView zygote para evitar filtraciones de información de montaje. Esto puede impedir que funcionen los módulos que modifican recursos de WebView. Se aplica tras reiniciar.</string>
     <string name="hide_seccomp_status">Ocultar estado de Seccomp</string>
     <string name="hide_seccomp_status_summary">Ocultar el estado de Seccomp en la página de inicio</string>
-    <string name="predictive_back_gesture">Gesto de retroceso predictivo</string>
-    <string name="predictive_back_gesture_summary">Previsualizar la página anterior durante el gesto de retroceso. Desactivado de forma predeterminada.</string>
     <string name="feature_control">Control de funciones</string>
     <string name="home_working_mode">Modo de funcionamiento</string>
     <string name="settings_superkey_management">Gestión de SuperKey</string>

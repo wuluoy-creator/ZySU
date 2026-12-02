@@ -179,11 +179,8 @@
     <string name="allowlist_restore_failed">Allowlist restore failed: %1$s</string>
     <string name="backup_allowlist">Backup Allowlist</string>
     <string name="restore_allowlist">Restore Allowlist</string>
-    <string name="settings_custom_background">Custom App Background</string>
-    <string name="settings_custom_background_summary">Select an image as background</string>
     <string name="settings_change_background">Change background image</string>
     <string name="settings_change_background_summary">Choose a new image while keeping card opacity and dim settings</string>
-    <string name="settings_card_alpha">Navigation bar transparency</string>
     <string name="home_android_version">Android version</string>
     <string name="home_device_model">Device model</string>
     <string name="su_not_allowed">Granting superuser to %s is not allowed</string>
@@ -221,23 +218,12 @@
     <string name="dynamic_color_title">Dynamic colours</string>
     <string name="dynamic_color_summary">Dynamic colours using system themes</string>
     <string name="choose_theme_color">Choose a theme colour</string>
-    <string name="color_default">Blue</string>
-    <string name="color_green">Green</string>
-    <string name="color_purple">Purple</string>
-    <string name="color_orange">Orange</string>
-    <string name="color_pink">Pink</string>
-    <string name="color_gray">Gray</string>
-    <string name="color_yellow">Yellow</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Scrubbing complete</string>
     <string name="reboot_complete_msg">Whether to reboot immediately？</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="home_ContributionCard_kernelsu">ZySU Vision</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, a KernelSU fork born for fun. Special thanks to the official KernelSU project, SukiSU, Magisk, APatch, and others for their contributions.</string>
-    <string name="predictive_back_gesture" tools:ignore="MissingTranslation">Predictive back gesture</string>
-    <string name="predictive_back_gesture_summary" tools:ignore="MissingTranslation">Preview the previous page while swiping back. Off by default.</string>
-    <string name="theme_color">Theme Color</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM repair/installation</string>
@@ -253,10 +239,7 @@
     <string name="hide_bl_enabled_toast">Unlock Status Hide enabled, reboot to apply</string>
     <string name="hide_bl_disabled_toast">Unlock Status Hide disabled</string>
     <string name="hide_bl_change_failed">Failed to change Unlock Status Hide setting</string>
-    <string name="appearance_settings">Customize the toolbar</string>
     <string name="back">Comeback</string>
-    <string name="background_set_success">Background set successfully</string>
-    <string name="background_removed">Removed custom backgrounds</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Select the WebUI engine to use</string>
     <string name="engine_auto_select">Automatic Selection</string>
@@ -280,7 +263,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">App Language</string>
     <string name="language_system_default">Follow System</string>
-    <string name="settings_card_dim">Card Darkness Adjustment</string>
     <!-- Flash related -->
     <string name="error_code">error code</string>
     <string name="check_log">Please check the log</string>
@@ -677,4 +659,5 @@
     <string name="module_preinit_unsupported" tools:ignore="MissingTranslation">preinit skipped: not supported by the current kernel</string>
     <string name="webui_downloads" tools:ignore="MissingTranslation">WebUI downloads</string>
     <string name="webui_download_saved" tools:ignore="MissingTranslation">Saved to Downloads: %1$s</string>
+    <string name="ui_operation_loading" tools:ignore="MissingTranslation">Working…</string>
 </resources>

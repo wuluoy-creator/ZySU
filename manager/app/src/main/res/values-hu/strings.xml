@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Az engedélyezési lista visszaállítása sikertelen: %1$s</string>
     <string name="backup_allowlist">Engedélyezési lista mentése</string>
     <string name="restore_allowlist">Engedélyezési lista visszaállítása</string>
-    <string name="settings_custom_background">Egyéni alkalmazás háttér</string>
-    <string name="settings_custom_background_summary">Válasszon egy képet háttérként</string>
     <string name="settings_change_background">Háttérkép cseréje</string>
     <string name="settings_change_background_summary">Válasszon új képet a kártyák átlátszatlanságának és a háttér sötétítésének megtartásával</string>
-    <string name="settings_card_alpha">Navigációs sáv átlátszósága</string>
     <string name="home_android_version">Android verzió</string>
     <string name="home_device_model">Eszköz modellje</string>
     <string name="su_not_allowed">A rendszergazdai jogosultság megadása nem engedélyezett ennek: %s</string>
@@ -190,14 +187,6 @@
     <string name="dynamic_color_title">Dinamikus színek</string>
     <string name="dynamic_color_summary">Dinamikus színek a rendszertémák alapján</string>
     <string name="choose_theme_color">Válasszon témaszínt</string>
-    <string name="color_default">Kék</string>
-    <string name="color_green">Zöld</string>
-    <string name="color_purple">Lila</string>
-    <string name="color_orange">Narancs</string>
-    <string name="color_pink">Rózsaszín</string>
-    <string name="color_gray">Szürke</string>
-    <string name="color_yellow">Sárga</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Tisztítás befejezve</string>
     <string name="reboot_complete_msg">Újraindítja most azonnal?</string>
     <string name="yes">Igen</string>
@@ -205,7 +194,6 @@
     <string name="home_ContributionCard_kernelsu">ZySU Látás
 A</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, egy szórakozás kedvéért született KernelSU-elágazás. Külön köszönet a hivatalos KernelSU projekt, a SukiSU, a Magisk, az APatch és más projektek hozzájárulásaiért.</string>
-    <string name="theme_color">Témaszín</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM javítás/telepítés</string>
@@ -220,10 +208,7 @@ A</string>
     <string name="hide_bl_enabled_toast">Feloldási állapot elrejtése engedélyezve, indítsa újra az alkalmazáshoz</string>
     <string name="hide_bl_disabled_toast">Feloldási állapot elrejtése letiltva</string>
     <string name="hide_bl_change_failed">Nem sikerült módosítani a feloldási állapot elrejtésének beállítását</string>
-    <string name="appearance_settings">Eszköztár testreszabása</string>
     <string name="back">Vissza</string>
-    <string name="background_set_success">Háttér sikeresen beállítva</string>
-    <string name="background_removed">Egyéni hátterek eltávolítva</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Válassza ki a használni kívánt WebUI motort</string>
     <string name="engine_auto_select">Automatikus kiválasztás</string>
@@ -247,7 +232,6 @@ A</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Alkalmazás nyelve</string>
     <string name="language_system_default">Rendszer követése</string>
-    <string name="settings_card_dim">Kártya sötétségének beállítása</string>
     <!-- Flash related -->
     <string name="error_code">hibakód</string>
     <string name="check_log">Kérjük, ellenőrizze a naplót</string>
@@ -451,8 +435,6 @@ A</string>
     <string name="settings_webview_zygote_umount_summary">Leválasztja a modulokat a WebView zygote-ból a csatolási adatok kiszivárgásának megakadályozására. A WebView erőforrásait módosító modulok működésképtelenné válhatnak. Újraindítás után lép életbe.</string>
     <string name="hide_seccomp_status">Seccomp állapotának elrejtése</string>
     <string name="hide_seccomp_status_summary">A Seccomp állapotadatainak elrejtése a kezdőlapon</string>
-    <string name="predictive_back_gesture">Prediktív visszalépési gesztus</string>
-    <string name="predictive_back_gesture_summary">A visszalépési gesztust követve megjeleníti az előző oldal előnézetét. Alapértelmezés szerint kikapcsolva</string>
     <string name="feature_control">Funkciók vezérlése</string>
     <string name="home_working_mode">Működési mód</string>
     <string name="settings_superkey_management">Szuperkulcs kezelése</string>

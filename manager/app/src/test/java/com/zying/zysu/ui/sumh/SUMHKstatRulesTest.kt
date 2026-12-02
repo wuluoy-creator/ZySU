@@ -1,11 +1,10 @@
 package com.zying.zysu.ui.sumh
 
+import com.zying.zysu.ui.component.SurfaceBox
+import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -49,7 +48,7 @@ class SUMHKstatRulesTest {
     fun runtimeStatusKeepsSavedAndActiveCountsSeparate() {
         val config = SUMHUiAdapter.SUMHPConfig(kstatRules = listOf(
             SUMHUiAdapter.KstatPathRule("/system/target", "/system/source", "identity")))
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             KstatRulesSettings(config, SUMHUiAdapter.SUMHStatus.AVAILABLE,
                 SUMHUiAdapter.FeaturesResult(1 shl 17, listOf("managed_kstat")), true,
                 {}, null, SUMHUiAdapter.ManagedKstatStatus(0, "7"))
@@ -63,7 +62,7 @@ class SUMHKstatRulesTest {
     fun missingRuntimeStatusIsUnknownEvenWithSavedRules() {
         val config = SUMHUiAdapter.SUMHPConfig(kstatRules = listOf(
             SUMHUiAdapter.KstatPathRule("/system/target", "/system/source", "identity")))
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             KstatRulesSettings(config, SUMHUiAdapter.SUMHStatus.AVAILABLE,
                 SUMHUiAdapter.FeaturesResult(1 shl 17, listOf("managed_kstat")), true,
                 {}, null)
@@ -78,7 +77,7 @@ class SUMHKstatRulesTest {
         val source = "/system/" + "source".repeat(32)
         val config = SUMHUiAdapter.SUMHPConfig(kstatRules = listOf(
             SUMHUiAdapter.KstatPathRule(target, source, "identity")))
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             KstatRulesSettings(config, SUMHUiAdapter.SUMHStatus.AVAILABLE,
                 SUMHUiAdapter.FeaturesResult(0, emptyList()), true, {}, null)
         } } }
@@ -183,8 +182,8 @@ class SUMHKstatRulesTest {
         dark: Boolean = false,
         onChanged: (SUMHUiAdapter.SUMHPConfig) -> Unit,
     ) {
-        compose.setContent { MaterialTheme(colorScheme = if (dark) darkColorScheme() else MaterialTheme.colorScheme) {
-            Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme(darkTheme = dark) {
+            SurfaceBox(Modifier.fillMaxSize()) {
                 KstatRulesSettings(config, SUMHUiAdapter.SUMHStatus.AVAILABLE,
                     SUMHUiAdapter.FeaturesResult(1 shl 17, listOf("managed_kstat")), true,
                     onChanged, null)

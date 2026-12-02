@@ -1,5 +1,9 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.menu.CouiMenuItem
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -7,15 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -107,18 +102,33 @@ internal fun SUMHConfigBackupActions(
         }
     }
 
-    IconButton(onClick = { menuOpen = true }, enabled = enabled) {
-        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.sumh_backup_menu))
+    GlyphButton(
+        onClick = { menuOpen = true },
+        enabled = enabled,
+    ) {
+        Glyph(
+            AppGlyph.MoreVert,
+            contentDescription = stringResource(R.string.sumh_backup_menu),
+        )
     }
-    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-        DropdownMenuItem(text = { Text(stringResource(R.string.sumh_backup_export)) }, onClick = {
+    ActionMenu(
+        expanded = menuOpen,
+        onDismissRequest = { menuOpen = false },
+    ) {
+        add(CouiMenuItem(
+            value = {
             menuOpen = false
             exportLauncher.launch("sumh-backup.json")
-        })
-        DropdownMenuItem(text = { Text(stringResource(R.string.sumh_backup_import)) }, onClick = {
+        },
+            text = stringResource(R.string.sumh_backup_export),
+        ))
+        add(CouiMenuItem(
+            value = {
             menuOpen = false
             importLauncher.launch(arrayOf("application/json", "text/plain"))
-        })
+        },
+            text = stringResource(R.string.sumh_backup_import),
+        ))
     }
 
     preview?.let { (backup, current) ->
@@ -129,27 +139,29 @@ internal fun SUMHConfigBackupActions(
         }.sorted().toList()
         val addedPaths = backup.hidePaths.filterNot { it in existing }
         val removedPaths = current.hidePaths.filterNot { it in desired }
-        AlertDialog(
+        ModalPanel(
             onDismissRequest = { preview = null },
-            title = { Text(stringResource(R.string.sumh_backup_preview_title)) },
-            text = {
+            heading = { AppText(stringResource(R.string.sumh_backup_preview_title)) },
+            body = {
                 Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-                    Text(stringResource(
+                    AppText(stringResource(
                         R.string.sumh_backup_preview_body,
                         changedFields.size,
                         addedPaths.size,
                         removedPaths.size,
                     ) + "\n\n" + stringResource(R.string.sumh_backup_scope_note))
-                    if (changedFields.isNotEmpty()) Text("\n" + stringResource(R.string.sumh_backup_changed_fields) +
+                    if (changedFields.isNotEmpty()) AppText("\n" + stringResource(R.string.sumh_backup_changed_fields) +
                         "\n" + changedFields.joinToString("\n"))
-                    if (addedPaths.isNotEmpty()) Text("\n" + stringResource(R.string.sumh_backup_paths_add) +
+                    if (addedPaths.isNotEmpty()) AppText("\n" + stringResource(R.string.sumh_backup_paths_add) +
                         "\n" + addedPaths.joinToString("\n") { it.take(200) })
-                    if (removedPaths.isNotEmpty()) Text("\n" + stringResource(R.string.sumh_backup_paths_remove) +
+                    if (removedPaths.isNotEmpty()) AppText("\n" + stringResource(R.string.sumh_backup_paths_remove) +
                         "\n" + removedPaths.joinToString("\n") { it.take(200) })
                 }
             },
-            confirmButton = {
-                TextButton(onClick = {
+            primaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = {
                     preview = null
                     onBusyChanged(true)
                     scope.launch {
@@ -161,20 +173,24 @@ internal fun SUMHConfigBackupActions(
                             snackbar.showSnackbar("$importFailed: ${error.message.orEmpty()}")
                         } finally { onBusyChanged(false) }
                     }
-                }) { Text(stringResource(R.string.sumh_backup_restore)) }
+                },
+                ) { AppText(stringResource(R.string.sumh_backup_restore)) }
             },
-            dismissButton = {
-                TextButton(onClick = { preview = null }) { Text(stringResource(R.string.cancel)) }
+            secondaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { preview = null },
+                ) { AppText(stringResource(R.string.cancel)) }
             },
         )
     }
     result?.let { outcome ->
-        AlertDialog(
+        ModalPanel(
             onDismissRequest = { result = null },
-            title = { Text(stringResource(R.string.sumh_backup_result_title)) },
-            text = {
+            heading = { AppText(stringResource(R.string.sumh_backup_result_title)) },
+            body = {
                 Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-                    Text(stringResource(
+                    AppText(stringResource(
                         R.string.sumh_backup_result_body,
                         if (outcome.configPersisted) stringResource(R.string.sumh_backup_yes) else stringResource(R.string.sumh_backup_no),
                         outcome.addedPaths,
@@ -187,8 +203,11 @@ internal fun SUMHConfigBackupActions(
                             (if (outcome.errors.size > 8) "\n+${outcome.errors.size - 8}" else "") else ""))
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { result = null }) { Text(stringResource(R.string.sumh_backup_close)) }
+            primaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { result = null },
+                ) { AppText(stringResource(R.string.sumh_backup_close)) }
             },
         )
     }

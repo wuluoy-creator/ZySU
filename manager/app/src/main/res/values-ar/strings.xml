@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">فشل استعادة القائمة المسموحة: %1$s</string>
     <string name="backup_allowlist">قائمة النسخ الاحتياطي</string>
     <string name="restore_allowlist">استعادة قائمة المسموح بها</string>
-    <string name="settings_custom_background">خلفية التطبيق المخصصة</string>
-    <string name="settings_custom_background_summary">حدد صورة كخلفية</string>
     <string name="settings_change_background">تغيير صورة الخلفية</string>
     <string name="settings_change_background_summary">اختر صورة جديدة مع الاحتفاظ بإعدادات عتامة البطاقات وتعتيم الخلفية</string>
-    <string name="settings_card_alpha">شفافية شريط التنقل</string>
     <string name="home_android_version">‏إصدار Android</string>
     <string name="home_device_model">نوع الجهاز</string>
     <string name="su_not_allowed">لا يسمح بمنح المستخدم المتميز ل %s</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">لون ديناميكية</string>
     <string name="dynamic_color_summary">الألوان الديناميكية باستخدام سمات النظام</string>
     <string name="choose_theme_color">اختر لون السمة</string>
-    <string name="color_default">أزرق</string>
-    <string name="color_green">أخضر</string>
-    <string name="color_purple">أرجواني</string>
-    <string name="color_orange">برتقالي</string>
-    <string name="color_pink">وردي</string>
-    <string name="color_gray">رمادي</string>
-    <string name="color_yellow">الأصفر</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">اكتمل التشويش</string>
     <string name="reboot_complete_msg">هل تريد إعادة التشغيل فوراً؟</string>
     <string name="yes">نعم</string>
     <string name="no">لايوجد</string>
     <string name="home_ContributionCard_kernelsu">رؤية ZySU</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU، فرع من KernelSU وُلد من أجل المتعة. شكر خاص لمشروع KernelSU الرسمي وSukiSU وMagisk وAPatch وغيرهم على مساهماتهم.</string>
-    <string name="theme_color">ألوان المظهر</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">إصلاح/تثبيت LKM</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">تم تفعيل إخفاء حالة إلغاء القفل، أعد التشغيل للتطبيق</string>
     <string name="hide_bl_disabled_toast">تم تعطيل إخفاء حالة إلغاء القفل</string>
     <string name="hide_bl_change_failed">فشل تغيير إعداد إخفاء حالة إلغاء القفل</string>
-    <string name="appearance_settings">تخصيص شريط الأدوات</string>
     <string name="back">عد مرة أخرى</string>
-    <string name="background_set_success">تم تعيين الخلفية بنجاح</string>
-    <string name="background_removed">إزالة خلفيات مخصصة</string>
     <!-- Webui X settings -->
     <string name="use_webuix">حدد محرك WebUI لاستخدامه</string>
     <string name="engine_auto_select">اختيار تلقائي</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">لغة التطبيق</string>
     <string name="language_system_default">اتبع النظام</string>
-    <string name="settings_card_dim">تعديل ظلام البطاقة</string>
     <!-- Flash related -->
     <string name="error_code">رمز الخطأ</string>
     <string name="check_log">يرجى التحقق من السجل</string>
@@ -452,8 +436,6 @@
     <string name="settings_webview_zygote_umount_summary">إلغاء تركيب الوحدات من WebView zygote لمنع تسريب معلومات التركيب. قد تتوقف الوحدات التي تعدّل موارد WebView عن العمل. يسري بعد إعادة التشغيل.</string>
     <string name="hide_seccomp_status">إخفاء حالة Seccomp</string>
     <string name="hide_seccomp_status_summary">إخفاء معلومات حالة Seccomp في الصفحة الرئيسية</string>
-    <string name="predictive_back_gesture">إيماءة الرجوع التنبؤية</string>
-    <string name="predictive_back_gesture_summary">معاينة الصفحة السابقة مع حركة إيماءة الرجوع. معطّل افتراضيًا</string>
     <string name="feature_control">التحكم في الميزات</string>
     <string name="home_working_mode">وضع العمل</string>
     <string name="settings_superkey_management">إدارة المفتاح الفائق</string>

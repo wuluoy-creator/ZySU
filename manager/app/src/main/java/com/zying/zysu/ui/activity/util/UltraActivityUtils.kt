@@ -1,7 +1,8 @@
 package com.zying.zysu.ui.activity.util
 
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
 import android.content.Context
-import androidx.compose.runtime.Composable
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.zying.zysu.Natives
 import app.entry.Launcher
@@ -16,26 +17,13 @@ import kotlinx.coroutines.launch
 import java.util.*
 import android.net.Uri
 import androidx.lifecycle.lifecycleScope
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.zying.zysu.ui.component.ZipFileDetector
 import com.zying.zysu.ui.component.ZipFileInfo
 import com.zying.zysu.ui.component.ZipType
 import com.zying.zysu.ui.component.Ak3FlashOptions
-import com.ramcosta.composedestinations.generated.destinations.FlashScreenDestination
 import com.zying.zysu.ui.screen.FlashIt
 import kotlinx.coroutines.withContext
 import androidx.core.content.edit
-
-object AnimatedBottomBar {
-    @Composable
-    fun AnimatedBottomBarWrapper(
-        showBottomBar: Boolean,
-        content: @Composable () -> Unit
-    ) {
-        // Navigation already animates the destination; keep frequent tab changes immediate.
-        if (showBottomBar) content()
-    }
-}
 
 object UltraActivityUtils {
 
@@ -52,7 +40,7 @@ object UltraActivityUtils {
         activity: Launcher,
         zipFiles: List<ZipFileInfo>,
         ak3Options: Ak3FlashOptions?,
-        navigator: DestinationsNavigator
+        navigator: ManagerNavigator
     ) {
         activity.lifecycleScope.launch {
             val moduleUris = zipFiles.filter { it.type == ZipType.MODULE }.map { it.uri }
@@ -60,7 +48,7 @@ object UltraActivityUtils {
 
             if (kernelFile != null && moduleUris.isEmpty() && ak3Options != null) {
                 navigator.navigate(
-                    FlashScreenDestination(
+                    ManagerRoute.Flash(
                         FlashIt.FlashAk3(
                             zipPath = kernelFile.stagedPath,
                             targetSlot = ak3Options.targetSlot,
@@ -70,7 +58,7 @@ object UltraActivityUtils {
                 )
             } else if (moduleUris.isNotEmpty() && kernelFile == null) {
                 navigator.navigate(
-                    FlashScreenDestination(
+                    ManagerRoute.Flash(
                         FlashIt.FlashModules(ArrayList(moduleUris))
                     )
                 )

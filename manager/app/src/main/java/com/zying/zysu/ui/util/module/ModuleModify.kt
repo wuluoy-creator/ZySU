@@ -1,5 +1,8 @@
 package com.zying.zysu.ui.util.module
 
+import com.zying.zysu.ui.util.NoticeDuration
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -8,12 +11,10 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import com.zying.zysu.ui.util.SnackbarController
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiAlertDialog
 import com.zying.zysu.ui.component.LoadingDialogHandle
 import com.zying.zysu.ui.component.rememberLoadingDialog
 import com.zying.zysu.ui.viewmodel.SuperUserViewModel
@@ -35,30 +36,36 @@ object ModuleModify {
         onDismiss: () -> Unit
     ) {
         if (showDialog) {
-            YukiAlertDialog(
+            ModalPanel(
                 onDismissRequest = onDismiss,
-                title = {
-                    Text(
+                heading = {
+                    AppText(
                         text = stringResource(R.string.allowlist_restore_confirm_title)
                     )
                 },
-                text = {
-                    Text(
+                body = {
+                    AppText(
                         text = stringResource(R.string.allowlist_restore_confirm_message) + "\n\n" +
                             stringResource(R.string.allowlist_json_restore_confirm),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = ZysuType.supporting
                     )
                 },
-                confirmButton = {
-                    TextButton(onClick = onConfirm) {
-                        Text(stringResource(R.string.confirm))
+                primaryActions = {
+                    ActionButton(
+                        variant = ActionVariant.Quiet,
+                        onClick = onConfirm,
+                    ) {
+                        AppText(stringResource(R.string.confirm))
                     }
                 },
-                dismissButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.cancel))
+                secondaryActions = {
+                    ActionButton(
+                        variant = ActionVariant.Quiet,
+                        onClick = onDismiss,
+                    ) {
+                        AppText(stringResource(R.string.cancel))
                     }
-                }
+                },
             )
         }
     }
@@ -79,7 +86,7 @@ object ModuleModify {
                 withContext(Dispatchers.Main) {
                     snackBarHost.showSnackbar(
                         context.getString(R.string.allowlist_backup_success),
-                        duration = SnackbarDuration.Long
+                        duration = NoticeDuration.Long
                     )
                 }
 
@@ -89,7 +96,7 @@ object ModuleModify {
                 withContext(Dispatchers.Main) {
                     snackBarHost.showSnackbar(
                         context.getString(R.string.allowlist_backup_failed, e.message),
-                        duration = SnackbarDuration.Long
+                        duration = NoticeDuration.Long
                     )
                 }
             }
@@ -122,7 +129,7 @@ object ModuleModify {
             withContext(Dispatchers.Main) {
                 snackBarHost.showSnackbar(
                     context.getString(R.string.allowlist_restore_failed, restoreError(context, e)),
-                    duration = SnackbarDuration.Long
+                    duration = NoticeDuration.Long
                 )
             }
             return
@@ -141,7 +148,7 @@ object ModuleModify {
 
             snackBarHost.showSnackbar(
                 context.getString(R.string.allowlist_restore_success),
-                duration = SnackbarDuration.Long
+                duration = NoticeDuration.Long
             )
 
         } catch (e: Exception) {
@@ -153,7 +160,7 @@ object ModuleModify {
             )
             snackBarHost.showSnackbar(
                 context.getString(R.string.allowlist_restore_failed, restoreError(context, e)),
-                duration = SnackbarDuration.Long
+                duration = NoticeDuration.Long
             )
         }
     }

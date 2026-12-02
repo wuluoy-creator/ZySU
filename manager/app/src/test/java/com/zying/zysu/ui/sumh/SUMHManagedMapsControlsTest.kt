@@ -1,5 +1,7 @@
 package com.zying.zysu.ui.sumh
 
+import com.zying.zysu.ui.component.SurfaceBox
+import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
@@ -7,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -42,7 +41,7 @@ class SUMHManagedMapsControlsTest {
     fun failedSaveRetainsLiteralDraftUntilRefreshedDefinitionArrives() {
         val saved = mutableStateOf(emptyList<MapsPathRule>())
         var request = emptyList<MapsPathRule>()
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             ManagedMapsControls(saved.value, true, SUMHFeatureSupport.Supported, true, { request = it })
         } } }
         compose.onNodeWithText(compose.activity.getString(R.string.sumh_maps_path_add)).performClick()
@@ -66,7 +65,7 @@ class SUMHManagedMapsControlsTest {
     fun unsupportedKernelAllowsRemovingSavedRulesButNotAdding() {
         var request: List<MapsPathRule>? = null
         val rule = MapsPathRule("/target", "/replacement")
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             ManagedMapsControls(listOf(rule), true, SUMHFeatureSupport.Unsupported, false, { request = it })
         } } }
         compose.onNodeWithText(compose.activity.getString(R.string.sumh_maps_path_add)).assertIsNotEnabled()
@@ -81,7 +80,7 @@ class SUMHManagedMapsControlsTest {
         val mapsEnabled = mutableStateOf(false)
         val support = mutableStateOf(SUMHFeatureSupport.Supported)
         var requests = 0
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             ManagedMapsControls(listOf(MapsPathRule("/target", "/replacement")), true, support.value,
                 mapsEnabled.value, {}, onRetryApply = { requests++ })
         } } }
@@ -96,7 +95,7 @@ class SUMHManagedMapsControlsTest {
 
     @Test
     fun pendingApplyHasOnlyTheSharedConfigurationRetryAction() {
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             SettingsTab(
                 config = SUMHUiAdapter.SUMHPConfig(enableMapsSpoof = true,
                     mapsRules = listOf(MapsPathRule("/target", "/replacement"))),
@@ -114,7 +113,7 @@ class SUMHManagedMapsControlsTest {
     fun addingPathRuleEnablesMapsWithoutASeparateSwitch() {
         val initial = SUMHUiAdapter.SUMHPConfig()
         var requested: SUMHUiAdapter.SUMHPConfig? = null
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             SettingsTab(initial, SUMHUiAdapter.SUMHStatus.AVAILABLE,
                 SUMHUiAdapter.FeaturesResult(0, listOf("maps_spoof", "managed_maps")),
                 true, false, {}, { requested = it }, SUMHSection.Maps)
@@ -134,7 +133,7 @@ class SUMHManagedMapsControlsTest {
     fun savedDisabledRulesCanBeActivatedAndLastDeletionKeepsRuntimeFiltering() {
         val savedRule = MapsPathRule("/data/target", "/system/replacement")
         val config = mutableStateOf(SUMHUiAdapter.SUMHPConfig(mapsRules = listOf(savedRule)))
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             SettingsTab(config.value, SUMHUiAdapter.SUMHStatus.AVAILABLE,
                 SUMHUiAdapter.FeaturesResult(0, listOf("maps_spoof", "managed_maps")),
                 true, false, {}, { config.value = it }, SUMHSection.Maps)
@@ -160,7 +159,7 @@ class SUMHManagedMapsControlsTest {
         val restoration = StateRestorationTester(compose)
         val saved = mutableStateOf(listOf(MapsPathRule("/first", "/replacement"), MapsPathRule("/second", "/other")))
         val requests = mutableListOf<List<MapsPathRule>>()
-        restoration.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        restoration.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 ManagedMapsControls(saved.value, true, SUMHFeatureSupport.Supported, true, { requests += it })
             }
@@ -200,7 +199,7 @@ class SUMHManagedMapsControlsTest {
         val longPath = "/" + "directory/".repeat(180) + "file "
         val saved = mutableStateOf(listOf(MapsPathRule(longPath, "/replacement")))
         var requests = 0
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             ManagedMapsControls(saved.value, true, SUMHFeatureSupport.Supported, true, { requests++ })
         } } }
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.sumh_maps_path_edit_label, longPath)).performClick()
@@ -217,7 +216,7 @@ class SUMHManagedMapsControlsTest {
     fun overBudgetDraftShowsInlineErrorAndCanBeShortenedBeforeSaving() {
         val rules = List(14) { MapsPathRule("/" + "a".repeat(3890) + it.toString().padStart(4, '0'), "/r") }
         var requests = 0
-        compose.setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme { SurfaceBox(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 ManagedMapsControls(rules, true, SUMHFeatureSupport.Supported, true, { requests++ })
             }
@@ -241,7 +240,7 @@ class SUMHManagedMapsControlsTest {
     @Config(qualifiers = "zh-rCN-w760dp-h360dp-land-xhdpi")
     fun darkLandscapeLargeTextKeepsSaveAndFieldErrorsReachable() {
         RuntimeEnvironment.setFontScale(2f)
-        compose.setContent { MaterialTheme(colorScheme = darkColorScheme()) { Surface(Modifier.fillMaxSize()) {
+        compose.setContent { CouiTheme(darkTheme = true) { SurfaceBox(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 ManagedMapsControls(emptyList(), true, SUMHFeatureSupport.Supported, true, {})
             }

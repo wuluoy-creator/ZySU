@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">Ripristino della lista consentiti non riuscito: %1$s</string>
     <string name="backup_allowlist">Backup lista consentiti</string>
     <string name="restore_allowlist">Ripristina lista consentiti</string>
-    <string name="settings_custom_background">Sfondo personalizzato dell\'app</string>
-    <string name="settings_custom_background_summary">Seleziona un\'immagine come sfondo</string>
     <string name="settings_change_background">Cambia immagine di sfondo</string>
     <string name="settings_change_background_summary">Scegli una nuova immagine mantenendo l’opacità delle schede e l’oscuramento dello sfondo</string>
-    <string name="settings_card_alpha">Trasparenza barra di navigazione</string>
     <string name="home_android_version">Versione Android</string>
     <string name="home_device_model">Modello del dispositivo</string>
     <string name="su_not_allowed">Concedere i privilegi di superutente a %s non è consentito</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">Colori dinamici</string>
     <string name="dynamic_color_summary">Colori dinamici basati sui temi di sistema</string>
     <string name="choose_theme_color">Scegli un colore del tema</string>
-    <string name="color_default">Blu</string>
-    <string name="color_green">Verde</string>
-    <string name="color_purple">Viola</string>
-    <string name="color_orange">Arancione</string>
-    <string name="color_pink">Rosa</string>
-    <string name="color_gray">Grigio</string>
-    <string name="color_yellow">Giallo</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Pulizia completata</string>
     <string name="reboot_complete_msg">Riavviare subito?</string>
     <string name="yes">Sì</string>
     <string name="no">No</string>
     <string name="home_ContributionCard_kernelsu">ZySU Visione</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, un fork di KernelSU nato per il divertimento. Un ringraziamento speciale al progetto ufficiale KernelSU, a SukiSU, Magisk, APatch e agli altri per i loro contributi.</string>
-    <string name="theme_color">Colore del tema</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Riparazione/installazione LKM</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">Occultamento dello stato di sblocco abilitato, riavvia per applicare</string>
     <string name="hide_bl_disabled_toast">Occultamento dello stato di sblocco disabilitato</string>
     <string name="hide_bl_change_failed">Impossibile modificare l\'impostazione di occultamento dello stato di sblocco</string>
-    <string name="appearance_settings">Personalizza la barra degli strumenti</string>
     <string name="back">Indietro</string>
-    <string name="background_set_success">Sfondo impostato correttamente</string>
-    <string name="background_removed">Sfondi personalizzati rimossi</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Seleziona il motore WebUI da usare</string>
     <string name="engine_auto_select">Selezione automatica</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Lingua dell\'app</string>
     <string name="language_system_default">Segui il sistema</string>
-    <string name="settings_card_dim">Regolazione oscurità schede</string>
     <!-- Flash related -->
     <string name="error_code">codice di errore</string>
     <string name="check_log">Controlla il registro</string>
@@ -452,8 +436,6 @@
     <string name="settings_webview_zygote_umount_summary">Smonta i moduli da WebView zygote per evitare la divulgazione delle informazioni di montaggio. I moduli che modificano le risorse WebView potrebbero non funzionare più. Ha effetto dopo il riavvio.</string>
     <string name="hide_seccomp_status">Nascondi stato di Seccomp</string>
     <string name="hide_seccomp_status_summary">Nascondi le informazioni sullo stato di Seccomp nella pagina iniziale</string>
-    <string name="predictive_back_gesture">Gesto Indietro predittivo</string>
-    <string name="predictive_back_gesture_summary">Mostra un’anteprima della pagina precedente durante il gesto Indietro. Disattivato per impostazione predefinita.</string>
     <string name="feature_control">Controllo delle funzioni</string>
     <string name="home_working_mode">Modalità operativa</string>
     <string name="settings_superkey_management">Gestione di SuperKey</string>

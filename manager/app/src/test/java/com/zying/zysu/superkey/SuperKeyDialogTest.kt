@@ -1,8 +1,8 @@
 package com.zying.zysu.superkey
 
+import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasSetTextAction
@@ -59,7 +59,7 @@ class SuperKeyDialogTest {
         val submitted = AtomicReference<String?>(null)
         val state = SuperKeyDialogState().apply { show() }
         compose.setContent {
-            MaterialTheme {
+            CouiTheme {
                 SuperKeyDialog(
                     state = state,
                     onAuthenticate = { key ->

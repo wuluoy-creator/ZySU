@@ -1,5 +1,13 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
+import com.zying.zysu.ui.navigation.rememberManagerNavigator
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,13 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -37,20 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.ComponentActivity
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.FlashScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.ModuleScreenDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import com.ramcosta.composedestinations.navigation.EmptyDestinationsNavigator
 import com.zying.zysu.R
 import com.zying.zysu.data.repository.ModuleRepositoryProvider
 import com.zying.zysu.superkey.SuperKeyHelper
 import com.zying.zysu.ui.component.KeyEventBlocker
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPanel
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
 import com.zying.zysu.ui.util.*
 import com.zying.zysu.ui.util.module.ModuleUtils
 import com.zying.zysu.ui.viewmodel.ModuleViewModel
@@ -112,10 +103,8 @@ fun updateModuleInstallStatus(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Destination<RootGraph>
-fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
+fun FlashScreen(navigator: ManagerNavigator, flashIt: FlashIt) {
     val context = LocalContext.current
 
     val isExternalInstall = remember {
@@ -147,8 +136,6 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
     val snackBarHost = rememberSnackbarController()
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
     val viewModel: ModuleViewModel = viewModel()
 
     val errorCodeString = stringResource(R.string.error_code)
@@ -322,7 +309,7 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
                     scope.launch {
                         try {
                             delay(500)
-                            navigator.navigate(FlashScreenDestination(nextFlash))
+                            navigator.navigate(ManagerRoute.Flash(nextFlash))
                         } finally {
                             moduleAdvancePending = false
                         }
@@ -355,7 +342,7 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
                 viewModel.markNeedRefresh()
                 viewModel.fetchModuleList()
                 if (flashIt is FlashIt.FlashModules || flashIt is FlashIt.FlashModuleUpdate) {
-                    navigator.navigate(ModuleScreenDestination)
+                    navigator.navigate(ManagerRoute.Modules)
                 } else {
                     navigator.popBackStack()
                 }
@@ -367,7 +354,7 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
         onBack()
     }
 
-    Scaffold(
+    Page(
         topBar = {
             TopBar(
                 currentFlashingStatus.value,
@@ -385,18 +372,17 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
                         snackBarHost.showSnackbar(logSavedString.format(file.absolutePath))
                     }
                 },
-                scrollBehavior = scrollBehavior
-            )
+                )
         },
         floatingActionButton = {
             if (showCompletionAction) {
-                ExtendedFloatingActionButton(
+                FloatingCommand(
                     onClick = {
                         if (!offerReboot) {
                             onBack()
-                            return@ExtendedFloatingActionButton
+                            return@FloatingCommand
                         }
-                        if (rebootPending) return@ExtendedFloatingActionButton
+                        if (rebootPending) return@FloatingCommand
                         rebootPending = true
                         scope.launch {
                             val accepted = try {
@@ -413,32 +399,27 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
                             }
                         }
                     },
-                    modifier = Modifier.semantics { if (rebootPending) disabled() },
+                    enabled = !rebootPending,
                     icon = {
                         if (rebootPending) {
-                            CircularProgressIndicator(
+                            ActivityIndicator(
                                 modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = CouiTheme.colorScheme.onAccent,
                                 strokeWidth = 2.dp,
                             )
                         } else {
-                            YukiIcon(
-                                if (offerReboot) Icons.Filled.Refresh else Icons.Filled.Close,
+                            Glyph(
+                                if (offerReboot) AppGlyph.Refresh else AppGlyph.Close,
                                 contentDescription = actionLabel,
                             )
                         }
                     },
-                    text = { Text(actionLabel) },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50),
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    expanded = !rebootPending,
+                    description = actionLabel,
                 )
             }
         },
-        snackbarHost = { SnackbarHost(hostState = snackBarHost.hostState) },
-        contentWindowInsets = WindowInsets.safeDrawing,
-        containerColor = MaterialTheme.colorScheme.background
+        snackbarHost = { ZysuSnackbar(controller = snackBarHost) },
+        containerColor = CouiTheme.colorScheme.background,
     ) { innerPadding ->
         KeyEventBlocker {
             it.key == Key.VolumeDown || it.key == Key.VolumeUp
@@ -448,7 +429,7 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
             modifier = Modifier
                 .fillMaxSize(1f)
                 .padding(innerPadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
+                ,
         ) {
             when (flashIt) {
                 is FlashIt.FlashModules -> {
@@ -479,22 +460,22 @@ fun FlashScreen(navigator: DestinationsNavigator, flashIt: FlashIt) {
                 else -> Unit
             }
 
-            YukiPanel(
+            Panel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Box(Modifier.fillMaxSize().verticalScroll(scrollState)) {
                     LaunchedEffect(text) {
                         scrollState.animateScrollTo(scrollState.maxValue)
                     }
-                    Text(
+                    AppText(
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
                         text = text,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = ZysuType.supporting,
                         fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = CouiTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -508,9 +489,9 @@ private fun FlashOperationProgressBar(
     status: FlashingStatus,
 ) {
     FlashProgressSurface {
-        Text(
+        AppText(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = ZysuType.heading,
             fontWeight = FontWeight.Bold,
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -534,15 +515,15 @@ fun ModuleInstallProgressBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
+                AppText(
                     text = currentModuleName.ifEmpty { stringResource(R.string.module) },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = ZysuType.heading,
                     fontWeight = FontWeight.Bold
                 )
 
-                Text(
+                AppText(
                     text = "$currentIndex/$totalCount",
-                    style = MaterialTheme.typography.titleMedium
+                    style = ZysuType.heading
                 )
             }
 
@@ -562,19 +543,19 @@ fun ModuleInstallProgressBar(
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        YukiIcon(
-                            imageVector = Icons.Outlined.Warning,
+                        Glyph(
+                            imageVector = AppGlyph.Warning,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp)
+                            tint = ZysuColors.danger,
+                            modifier = Modifier.size(16.dp),
                         )
 
                         Spacer(modifier = Modifier.width(4.dp))
 
-                        Text(
+                        AppText(
                             text = stringResource(R.string.module_failed_count, failedModules.size),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error
+                            style = ZysuType.supporting,
+                            color = ZysuColors.danger
                         )
                     }
 
@@ -585,16 +566,16 @@ fun ModuleInstallProgressBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
-                                shape = MaterialTheme.shapes.small
+                                ZysuColors.dangerWash.copy(alpha = 0.3f),
+                                shape = CouiShape(12.dp)
                             )
                             .padding(8.dp)
                     ) {
                         failedModules.forEach { moduleName ->
-                            Text(
+                            AppText(
                                 text = "? $moduleName",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                                style = ZysuType.supporting,
+                                color = CouiTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -606,57 +587,56 @@ fun ModuleInstallProgressBar(
 @Composable
 private fun FlashStatusProgressIndicator(status: FlashingStatus) {
     val progressColor = when (status) {
-        FlashingStatus.FLASHING -> MaterialTheme.colorScheme.primary
-        FlashingStatus.SUCCESS -> MaterialTheme.colorScheme.tertiary
-        FlashingStatus.FAILED -> MaterialTheme.colorScheme.error
+        FlashingStatus.FLASHING -> CouiTheme.colorScheme.accent
+        FlashingStatus.SUCCESS -> ZysuColors.success
+        FlashingStatus.FAILED -> ZysuColors.danger
     }
 
     if (status == FlashingStatus.FLASHING) {
-        LinearWavyProgressIndicator(
+        ProgressTrack(
             modifier = Modifier.fillMaxWidth(),
             color = progressColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            trackColor = CouiTheme.colorScheme.container,
         )
     } else {
-        LinearWavyProgressIndicator(
+        ProgressTrack(
             progress = { 1f },
             modifier = Modifier.fillMaxWidth(),
             color = progressColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            trackColor = CouiTheme.colorScheme.container,
         )
     }
 }
 
 @Composable
 private fun FlashProgressSurface(content: @Composable ColumnScope.() -> Unit) {
-    YukiPanel(
+    Panel(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
                 horizontal = 16.dp,
                 vertical = 8.dp,
-            )
+            ),
     ) { Column(Modifier.padding(20.dp), content = content) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopBar(
     status: FlashingStatus,
     moduleStatus: ModuleInstallStatus = ModuleInstallStatus(),
     onBack: () -> Unit,
     onSave: () -> Unit = {},
-    scrollBehavior: TopAppBarScrollBehavior? = null
+
 ) {
     val statusColor = when(status) {
-        FlashingStatus.FLASHING -> MaterialTheme.colorScheme.primary
-        FlashingStatus.SUCCESS -> MaterialTheme.colorScheme.tertiary
-        FlashingStatus.FAILED -> MaterialTheme.colorScheme.error
+        FlashingStatus.FLASHING -> CouiTheme.colorScheme.accent
+        FlashingStatus.SUCCESS -> ZysuColors.success
+        FlashingStatus.FAILED -> ZysuColors.danger
     }
 
     val title: @Composable () -> Unit = {
         Column {
-            YukiTopBarTitle(
+            PageTitle(
                 text = stringResource(
                     when (status) {
                         FlashingStatus.FLASHING -> R.string.flashing
@@ -668,38 +648,37 @@ private fun TopBar(
             )
 
             if (moduleStatus.failedModules.isNotEmpty()) {
-                Text(
+                AppText(
                     text = stringResource(
                         R.string.module_failed_count,
                         moduleStatus.failedModules.size,
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    style = ZysuType.supporting,
+                    color = ZysuColors.danger
                 )
             }
         }
     }
     val navigationIcon: @Composable () -> Unit = {
-        IconButton(onClick = onBack) {
-            YukiIcon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+        GlyphButton(onClick = onBack) {
+            Glyph(
+                imageVector = AppGlyph.ArrowBack,
                 contentDescription = stringResource(R.string.back),
             )
         }
     }
     val actions: @Composable RowScope.() -> Unit = {
-        IconButton(onClick = onSave) {
-            YukiIcon(
-                imageVector = Icons.Filled.Save,
+        GlyphButton(onClick = onSave) {
+            Glyph(
+                imageVector = AppGlyph.Save,
                 contentDescription = stringResource(id = R.string.save_log),
             )
         }
     }
-    YukiTopAppBar(
+    PageBar(
         title = title,
         navigationIcon = navigationIcon,
         actions = actions,
-        scrollBehavior = scrollBehavior,
     )
 }
 
@@ -860,10 +839,4 @@ fun flashIt(
         FlashIt.FlashRestore -> restoreBoot(onFinish, onStdout, onStderr)
         FlashIt.FlashUninstall -> uninstallPermanently(onFinish, onStdout, onStderr)
     }
-}
-
-@Preview
-@Composable
-fun FlashScreenPreview() {
-    FlashScreen(EmptyDestinationsNavigator, FlashIt.FlashUninstall)
 }

@@ -1,5 +1,10 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -13,9 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,9 +41,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiAlertDialog
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.sumh.util.*
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as Controller
 import com.zying.zysu.ui.util.SnackbarController
@@ -248,85 +247,179 @@ internal fun UserHideRulesScreen(
             contentPadding = contentPadding,
             header = {
                 SUMHRuleOverview(stringResource(R.string.sumh_workspace_rules), headingActions = {
-                    IconButton(onClick = { refresh++ }, enabled = !working && !loading) {
-                        YukiIcon(Icons.Filled.Refresh, stringResource(R.string.sumh_rules_refresh))
+                    GlyphButton(
+                        onClick = { refresh++ },
+                        enabled = !working && !loading,
+                    ) {
+                        Glyph(
+                            AppGlyph.Refresh,
+                            stringResource(R.string.sumh_rules_refresh),
+                        )
                     }
                     Box {
-                        IconButton(onClick = { menu = true }) { YukiIcon(Icons.Filled.MoreVert, stringResource(R.string.sumh_rules_more)) }
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.sumh_rules_import)) }, enabled = !working,
-                                onClick = { menu = false; openEditor(bulk = true) })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.sumh_user_rules_copy_visible)) }, enabled = visible.isNotEmpty(),
-                                onClick = { menu = false; copy(visible.filter { it.persisted }.map { it.src }) })
-                            if (result != null) DropdownMenuItem(text = { Text(stringResource(R.string.sumh_rules_last_result)) },
-                                onClick = { menu = false; details = true })
+                        GlyphButton(onClick = { menu = true }) { Glyph(
+                            AppGlyph.MoreVert,
+                            stringResource(R.string.sumh_rules_more),
+                        ) }
+                        ActionMenu(
+                            menu,
+                            { menu = false },
+                        ) {
+                            add(CouiMenuItem(
+                                value = { menu = false; openEditor(bulk = true) },
+                                text = stringResource(R.string.sumh_rules_import),
+                                enabled = !working,
+                            ))
+                            add(CouiMenuItem(
+                                value = { menu = false; copy(visible.filter { it.persisted }.map { it.src }) },
+                                text = stringResource(R.string.sumh_user_rules_copy_visible),
+                                enabled = visible.isNotEmpty(),
+                            ))
+                            if (result != null) add(CouiMenuItem(
+                                value = { menu = false; details = true },
+                                text = stringResource(R.string.sumh_rules_last_result),
+                            ))
                         }
                     }
                 }) {
                     SUMHRuleActions {
-                        FilledTonalButton(onClick = { openEditor() }, enabled = !working, modifier = Modifier.heightIn(min = 48.dp)) {
-                            YukiIcon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sumh_user_hide_add))
+                        ActionButton(
+                            variant = ActionVariant.Tonal,
+                            onClick = { openEditor() },
+                            enabled = !working,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Glyph(
+                                AppGlyph.Add,
+                                null,
+                            ); Spacer(Modifier.width(8.dp)); AppText(stringResource(R.string.sumh_user_hide_add))
                         }
                         Box {
-                            TextButton(onClick = { filterMenu = true }) { Text(stringResource(filter.title, visible.size)); YukiIcon(Icons.Filled.ArrowDropDown, null) }
-                            DropdownMenu(filterMenu, { filterMenu = false }) {
+                            ActionButton(
+                                variant = ActionVariant.Quiet,
+                                onClick = { filterMenu = true },
+                            ) { AppText(stringResource(filter.title, visible.size)); Glyph(
+                                AppGlyph.ArrowDropDown,
+                                null,
+                            ) }
+                            ActionMenu(
+                                filterMenu,
+                                { filterMenu = false },
+                            ) {
                                 UserHideFilter.entries.forEach { choice ->
-                                    DropdownMenuItem(text = { Text(stringResource(choice.title, filterUserHideRules(rules, query, choice).size)) },
-                                        onClick = { filter = choice; filterMenu = false })
+                                    add(CouiMenuItem(
+                                        value = { filter = choice; filterMenu = false },
+                                        text = stringResource(choice.title, filterUserHideRules(rules, query, choice).size),
+                                    ))
                                 }
                             }
                         }
-                        TextButton(onClick = { selecting = !selecting; selection = emptySet() }, enabled = !working && rules.isNotEmpty()) {
-                            Text(stringResource(if (selecting) R.string.sumh_rules_done else R.string.sumh_rules_select))
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
+                            onClick = { selecting = !selecting; selection = emptySet() },
+                            enabled = !working && rules.isNotEmpty(),
+                        ) {
+                            AppText(stringResource(if (selecting) R.string.sumh_rules_done else R.string.sumh_rules_select))
                         }
                     }
-                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
-                        singleLine = true, label = { Text(stringResource(R.string.sumh_user_rules_search)) },
-                        leadingIcon = { YukiIcon(Icons.Filled.Search, null) }, trailingIcon = {
-                            if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { YukiIcon(Icons.Filled.Close, stringResource(R.string.sumh_user_rules_clear_search)) }
-                        })
-                    if (loading || working) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    FormField(
+                        query,
+                        { query = it },
+                        Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { AppText(stringResource(R.string.sumh_user_rules_search)) },
+                        leadingIcon = { Glyph(
+                            AppGlyph.Search,
+                            null,
+                        ) },
+                        trailingIcon = {
+                            if (query.isNotEmpty()) GlyphButton(onClick = { query = "" }) { Glyph(
+                                AppGlyph.Close,
+                                stringResource(R.string.sumh_user_rules_clear_search),
+                            ) }
+                        },
+                    )
+                    if (loading || working) ProgressTrack(modifier = Modifier.fillMaxWidth())
                     if (working && operation.total > 0) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.sumh_rules_progress, operation.progress, operation.total), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { operation.stop.set(true) }) { Text(stringResource(R.string.sumh_rules_stop)) }
+                        AppText(stringResource(R.string.sumh_rules_progress, operation.progress, operation.total), Modifier.weight(1f), style = ZysuType.supporting)
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
+                            onClick = { operation.stop.set(true) },
+                        ) { AppText(stringResource(R.string.sumh_rules_stop)) }
                     }
                     error?.let {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(it, Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { refresh++ }, enabled = !loading && !working) { Text(stringResource(R.string.retry)) }
+                            AppText(it, Modifier.weight(1f), color = ZysuColors.danger, style = ZysuType.supporting)
+                            ActionButton(
+                                variant = ActionVariant.Quiet,
+                                onClick = { refresh++ },
+                                enabled = !loading && !working,
+                            ) { AppText(stringResource(R.string.retry)) }
                         }
                     }
-                    if (!kernelAvailable) Text(stringResource(R.string.sumh_user_rules_kernel_unavailable),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!kernelAvailable) AppText(stringResource(R.string.sumh_user_rules_kernel_unavailable),
+                        style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
                     result?.takeUnless { dismissedResult }?.let {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { details = true }, modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.sumh_user_rules_result, it.completedCount, it.failedCount))
-                                YukiIcon(Icons.Filled.ChevronRight, null)
+                            ActionButton(
+                                variant = ActionVariant.Quiet,
+                                onClick = { details = true },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                AppText(stringResource(R.string.sumh_user_rules_result, it.completedCount, it.failedCount))
+                                Glyph(
+                                    AppGlyph.ChevronRight,
+                                    null,
+                                )
                             }
-                            IconButton(onClick = { dismissedResult = true }) { YukiIcon(Icons.Filled.Close, stringResource(R.string.sumh_rules_dismiss_result)) }
+                            GlyphButton(onClick = { dismissedResult = true }) { Glyph(
+                                AppGlyph.Close,
+                                stringResource(R.string.sumh_rules_dismiss_result),
+                            ) }
                         }
                     }
                     if (selecting) FlowRow(Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.sumh_user_rules_selected, selection.size, selected.count { it in visible }), style = MaterialTheme.typography.labelMedium)
-                        TextButton(onClick = { selection = toggleVisibleUserHideSelection(selection, visiblePaths) }, enabled = !working && visiblePaths.isNotEmpty()) {
-                            Text(stringResource(if (visiblePaths.isNotEmpty() && selection.containsAll(visiblePaths)) R.string.sumh_rules_deselect_visible else R.string.sumh_user_rules_select_visible))
+                        AppText(stringResource(R.string.sumh_user_rules_selected, selection.size, selected.count { it in visible }), style = ZysuType.caption)
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
+                            onClick = { selection = toggleVisibleUserHideSelection(selection, visiblePaths) },
+                            enabled = !working && visiblePaths.isNotEmpty(),
+                        ) {
+                            AppText(stringResource(if (visiblePaths.isNotEmpty() && selection.containsAll(visiblePaths)) R.string.sumh_rules_deselect_visible else R.string.sumh_user_rules_select_visible))
                         }
-                        TextButton(onClick = { selection = invertVisibleUserHideSelection(selection, visiblePaths) }, enabled = !working && visiblePaths.isNotEmpty()) {
-                            Text(stringResource(R.string.sumh_rules_invert_visible))
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
+                            onClick = { selection = invertVisibleUserHideSelection(selection, visiblePaths) },
+                            enabled = !working && visiblePaths.isNotEmpty(),
+                        ) {
+                            AppText(stringResource(R.string.sumh_rules_invert_visible))
                         }
                     }
                 }
             })
-        if (selecting && selection.isNotEmpty()) YukiPanel(Modifier.padding(horizontal = 18.dp).padding(bottom = 12.dp)) {
+        if (selecting && selection.isNotEmpty()) Panel(Modifier.padding(horizontal = 18.dp).padding(bottom = 12.dp)) {
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { copy(selected.map { it.src }) }) { Text(stringResource(R.string.sumh_rules_copy)) }
-                TextButton(onClick = { mutate(SUMHHideAction.Retry, selected.filter { it.persisted }.map { it.src }) },
-                    enabled = canEdit && kernelAvailable && selected.any { it.persisted }) { Text(stringResource(R.string.retry)) }
-                TextButton(onClick = { remove = selected.map { it.src } }, enabled = canEdit,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.delete)) }
-                TextButton(onClick = { selection = emptySet() }, enabled = !working) { Text(stringResource(R.string.sumh_user_rules_clear_selection)) }
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { copy(selected.map { it.src }) },
+                ) { AppText(stringResource(R.string.sumh_rules_copy)) }
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { mutate(SUMHHideAction.Retry, selected.filter { it.persisted }.map { it.src }) },
+                    enabled = canEdit && kernelAvailable && selected.any { it.persisted },
+                ) { AppText(stringResource(R.string.retry)) }
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { remove = selected.map { it.src } },
+                    enabled = canEdit,
+                    ink = ZysuColors.danger,
+                ) { AppText(stringResource(R.string.delete)) }
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { selection = emptySet() },
+                    enabled = !working,
+                ) { AppText(stringResource(R.string.sumh_user_rules_clear_selection)) }
             }
         }
     }
@@ -340,23 +433,43 @@ internal fun UserHideRulesScreen(
             })
     }
     remove?.let { paths ->
-        YukiAlertDialog(onDismissRequest = { remove = null }, title = { Text(stringResource(R.string.sumh_user_rules_remove_count, paths.size)) },
-            text = { LazyColumn(Modifier.heightIn(max = 320.dp)) { items(paths) { Text(it, Modifier.padding(vertical = 4.dp), fontFamily = FontFamily.Monospace) } } },
-            confirmButton = { TextButton(enabled = canEdit, onClick = { remove = null; mutate(SUMHHideAction.Remove, paths) }) { Text(stringResource(R.string.sumh_user_hide_remove)) } },
-            dismissButton = { TextButton(onClick = { remove = null }) { Text(stringResource(R.string.sumh_rules_cancel)) } })
+        ModalPanel(
+            onDismissRequest = { remove = null },
+            heading = { AppText(stringResource(R.string.sumh_user_rules_remove_count, paths.size)) },
+            body = { LazyColumn(Modifier.heightIn(max = 320.dp)) { items(paths) { AppText(it, Modifier.padding(vertical = 4.dp), fontFamily = FontFamily.Monospace) } } },
+            primaryActions = { ActionButton(
+                variant = ActionVariant.Quiet,
+                enabled = canEdit,
+                onClick = { remove = null; mutate(SUMHHideAction.Remove, paths) },
+            ) { AppText(stringResource(R.string.sumh_user_hide_remove)) } },
+            secondaryActions = { ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = { remove = null },
+            ) { AppText(stringResource(R.string.sumh_rules_cancel)) } },
+        )
     }
-    if (details && result != null) YukiAlertDialog(onDismissRequest = { details = false },
-        title = { Text(stringResource(R.string.sumh_user_rules_result, result.completedCount, result.failedCount)) },
-        text = { LazyColumn(Modifier.heightIn(max = 400.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Text(stringResource(R.string.sumh_user_rules_result_note)) }
-            if (result.omittedFailures > 0) item { Text(stringResource(R.string.sumh_user_rules_result_omitted, result.omittedFailures)) }
-            if (result.shortenedErrors) item { Text(stringResource(R.string.sumh_user_rules_result_shortened)) }
-            items(result.failures) { Text("${it.path}\n${it.error}", style = MaterialTheme.typography.bodySmall) }
-        } }, confirmButton = { TextButton(onClick = { details = false }) { Text(stringResource(R.string.sumh_rules_done)) } },
-        dismissButton = { if (result.failures.isNotEmpty()) TextButton(enabled = canEdit && (result.action != SUMHHideAction.Retry || kernelAvailable), onClick = {
+    if (details && result != null) ModalPanel(
+        onDismissRequest = { details = false },
+        heading = { AppText(stringResource(R.string.sumh_user_rules_result, result.completedCount, result.failedCount)) },
+        body = { LazyColumn(Modifier.heightIn(max = 400.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { AppText(stringResource(R.string.sumh_user_rules_result_note)) }
+            if (result.omittedFailures > 0) item { AppText(stringResource(R.string.sumh_user_rules_result_omitted, result.omittedFailures)) }
+            if (result.shortenedErrors) item { AppText(stringResource(R.string.sumh_user_rules_result_shortened)) }
+            items(result.failures) { AppText("${it.path}\n${it.error}", style = ZysuType.supporting) }
+        } },
+        primaryActions = { ActionButton(
+            variant = ActionVariant.Quiet,
+            onClick = { details = false },
+        ) { AppText(stringResource(R.string.sumh_rules_done)) } },
+        secondaryActions = { if (result.failures.isNotEmpty()) ActionButton(
+            variant = ActionVariant.Quiet,
+            enabled = canEdit && (result.action != SUMHHideAction.Retry || kernelAvailable),
+            onClick = {
             details = false
             if (result.action == SUMHHideAction.Remove) remove = result.failures.map { it.path } else mutate(result.action, result.failures.map { it.path })
-        }) { Text(stringResource(R.string.sumh_user_rules_retry_failed, result.failures.size)) } })
+        },
+        ) { AppText(stringResource(R.string.sumh_user_rules_retry_failed, result.failures.size)) } },
+    )
 }
 
 private val UserHideFilter.title: Int get() = when (this) {
@@ -380,9 +493,12 @@ internal fun UserHideRuleList(
         if (header != null) item(key = "overview", contentType = "overview") { header() }
         if (rules.isEmpty() && showEmpty) item {
             SUMHRuleCard {
-                Text(stringResource(if (filtered) R.string.sumh_rules_no_match else R.string.sumh_user_rules_empty),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (filtered) TextButton(onClick = onClearFilter) { Text(stringResource(R.string.sumh_rules_clear_filter)) }
+                AppText(stringResource(if (filtered) R.string.sumh_rules_no_match else R.string.sumh_user_rules_empty),
+                    style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
+                if (filtered) ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = onClearFilter,
+                ) { AppText(stringResource(R.string.sumh_rules_clear_filter)) }
             }
         }
         items(rules, key = { it.src }) { rule ->
@@ -395,20 +511,47 @@ internal fun UserHideRuleList(
                     onLongClick = { if (selecting) onSelect(rule.src) else onLongSelect(rule) },
                     onClick = { if (selecting) onSelect(rule.src) else if (rule.persisted) onEdit(rule) else menu = true })) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (selecting) Checkbox(rule.src in selection, null, enabled = enabled, modifier = Modifier.padding(end = 12.dp))
-                    Text(rule.src, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+                    if (selecting) CheckControl(
+                        rule.src in selection,
+                        null,
+                        enabled = enabled,
+                        modifier = Modifier.padding(end = 12.dp),
+                    )
+                    AppText(rule.src, fontFamily = FontFamily.Monospace, style = ZysuType.supporting)
                 }
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (!rule.persisted) stringResource(R.string.sumh_user_rules_runtime_only)
+                    AppText(if (!rule.persisted) stringResource(R.string.sumh_user_rules_runtime_only)
                         else if (rule.hideState == null) stringResource(R.string.sumh_user_rules_unknown) else userHideStatus(rule),
-                        modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        modifier = Modifier.weight(1f), style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
                     if (!selecting) Box {
-                        IconButton(onClick = { menu = true }, enabled = enabled) { YukiIcon(Icons.Filled.MoreVert, stringResource(R.string.sumh_rules_more)) }
-                        DropdownMenu(menu, { menu = false }) {
-                            if (rule.persisted) DropdownMenuItem(text = { Text(stringResource(R.string.sumh_rules_edit)) }, onClick = { menu = false; onEdit(rule) })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.sumh_rules_copy)) }, onClick = { menu = false; onCopy(rule) })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.sumh_hide_retry)) }, enabled = retryEnabled && rule.persisted, onClick = { menu = false; onRetry(rule) })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.sumh_user_hide_remove)) }, onClick = { menu = false; onRemove(rule) })
+                        GlyphButton(
+                            onClick = { menu = true },
+                            enabled = enabled,
+                        ) { Glyph(
+                            AppGlyph.MoreVert,
+                            stringResource(R.string.sumh_rules_more),
+                        ) }
+                        ActionMenu(
+                            menu,
+                            { menu = false },
+                        ) {
+                            if (rule.persisted) add(CouiMenuItem(
+                                value = { menu = false; onEdit(rule) },
+                                text = stringResource(R.string.sumh_rules_edit),
+                            ))
+                            add(CouiMenuItem(
+                                value = { menu = false; onCopy(rule) },
+                                text = stringResource(R.string.sumh_rules_copy),
+                            ))
+                            add(CouiMenuItem(
+                                value = { menu = false; onRetry(rule) },
+                                text = stringResource(R.string.sumh_hide_retry),
+                                enabled = retryEnabled && rule.persisted,
+                            ))
+                            add(CouiMenuItem(
+                                value = { menu = false; onRemove(rule) },
+                                text = stringResource(R.string.sumh_user_hide_remove),
+                            ))
                         }
                     }
                 }
@@ -427,43 +570,69 @@ internal fun UserHideRuleEditor(
     // A failed add can already be persisted. Keep that exact path actionable until explicitly retried.
     val preview = remember(draft, existing, retryPaths) { previewSUMHHideImport(draft, existing - retryPaths) }
     val pathError = remember(draft) { validateSUMHHidePath(draft) }
-    YukiAlertDialog(onDismissRequest = { if (!busy) onDismiss() },
+    ModalPanel(
+        onDismissRequest = { if (!busy) onDismiss() },
         // Bound the editor by the available window instead of the platform's wrap-content width.
         modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = { Text(stringResource(if (original != null) R.string.sumh_rules_edit else if (bulk) R.string.sumh_rules_import else R.string.sumh_user_hide_add)) },
-        text = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(draft, onDraftChange, Modifier.fillMaxWidth(), enabled = !busy,
+        heading = { AppText(stringResource(if (original != null) R.string.sumh_rules_edit else if (bulk) R.string.sumh_rules_import else R.string.sumh_user_hide_add)) },
+        body = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FormField(
+                draft,
+                onDraftChange,
+                Modifier.fillMaxWidth(),
+                enabled = !busy,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-                label = { Text(stringResource(R.string.sumh_user_rules_add_label)) }, singleLine = !bulk,
-                minLines = if (bulk) 5 else 1, maxLines = if (bulk) 10 else 1, isError = !bulk && draft.isNotEmpty() && pathError != null)
+                label = { AppText(stringResource(R.string.sumh_user_rules_add_label)) },
+                singleLine = !bulk,
+                minLines = if (bulk) 5 else 1,
+                maxLines = if (bulk) 10 else 1,
+                isError = !bulk && draft.isNotEmpty() && pathError != null,
+            )
             if (bulk) {
-                Text(stringResource(R.string.sumh_user_rules_preview_count, preview.paths.size, preview.lines.count { it.duplicate }, preview.lines.count { it.error != null }))
-                if (preview.paths.any { it in retryPaths }) Text(stringResource(R.string.sumh_rules_import_retry_hint), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.sumh_rules_import_hint), style = MaterialTheme.typography.bodySmall)
+                AppText(stringResource(R.string.sumh_user_rules_preview_count, preview.paths.size, preview.lines.count { it.duplicate }, preview.lines.count { it.error != null }))
+                if (preview.paths.any { it in retryPaths }) AppText(stringResource(R.string.sumh_rules_import_retry_hint), style = ZysuType.supporting)
+                AppText(stringResource(R.string.sumh_rules_import_hint), style = ZysuType.supporting)
                 preview.lines.filter { it.error != null }.take(5).forEach {
-                    Text(stringResource(R.string.sumh_user_rules_preview_line, it.number, it.path) + "\n" + userHidePathError(requireNotNull(it.error)),
-                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    AppText(stringResource(R.string.sumh_user_rules_preview_line, it.number, it.path) + "\n" + userHidePathError(requireNotNull(it.error)),
+                        color = ZysuColors.danger, style = ZysuType.supporting)
                 }
-            } else if (draft.isNotEmpty() && pathError != null) Text(userHidePathError(pathError), color = MaterialTheme.colorScheme.error)
-            if (original != null) Text(stringResource(R.string.sumh_rules_edit_hint), style = MaterialTheme.typography.bodySmall)
-            if (original != null && draft != original) TextButton(enabled = !busy, onClick = { onDraftChange(original) }) {
-                Text(stringResource(R.string.sumh_rules_reset_draft))
+            } else if (draft.isNotEmpty() && pathError != null) AppText(userHidePathError(pathError), color = ZysuColors.danger)
+            if (original != null) AppText(stringResource(R.string.sumh_rules_edit_hint), style = ZysuType.supporting)
+            if (original != null && draft != original) ActionButton(
+                variant = ActionVariant.Quiet,
+                enabled = !busy,
+                onClick = { onDraftChange(original) },
+            ) {
+                AppText(stringResource(R.string.sumh_rules_reset_draft))
             }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            error?.let { AppText(it, color = ZysuColors.danger) }
             if (busy) {
-                if (bulk) Text(stringResource(R.string.sumh_rules_progress, progress, total), style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (bulk) AppText(stringResource(R.string.sumh_rules_progress, progress, total), style = ZysuType.supporting)
+                ProgressTrack(modifier = Modifier.fillMaxWidth())
             }
-        } }, confirmButton = { TextButton(enabled = enabled && !busy && (if (bulk) preview.canApply else pathError == null),
-            onClick = { onSubmit(if (bulk) preview.paths else listOf(draft)) }) {
-            Text(stringResource(if (original != null) R.string.sumh_rules_save
+        } },
+        primaryActions = { ActionButton(
+            variant = ActionVariant.Quiet,
+            enabled = enabled && !busy && (if (bulk) preview.canApply else pathError == null),
+            onClick = { onSubmit(if (bulk) preview.paths else listOf(draft)) },
+        ) {
+            AppText(stringResource(if (original != null) R.string.sumh_rules_save
                 else if (bulk && preview.paths.any { it in retryPaths }) R.string.sumh_rules_continue_import
                 else if (bulk) R.string.sumh_rules_add_valid else R.string.sumh_user_hide_add))
-        } }, dismissButton = {
-            if (busy && bulk) TextButton(onClick = onStop) { Text(stringResource(R.string.sumh_rules_stop)) }
-            else TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.sumh_rules_cancel)) }
-        })
+        } },
+        secondaryActions = {
+            if (busy && bulk) ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onStop,
+            ) { AppText(stringResource(R.string.sumh_rules_stop)) }
+            else ActionButton(
+                variant = ActionVariant.Quiet,
+                enabled = !busy,
+                onClick = onDismiss,
+            ) { AppText(stringResource(R.string.sumh_rules_cancel)) }
+        },
+    )
 }
 
 @Composable

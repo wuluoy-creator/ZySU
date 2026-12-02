@@ -4,9 +4,7 @@ import android.content.Intent
 import android.widget.FrameLayout
 import android.util.Log
 import androidx.activity.result.ActivityResult
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
@@ -37,7 +35,7 @@ internal class WebUIXHost(options: WebUIOptions) {
             layoutParams = params
             if (options.config.pullToRefresh) {
                 with(options.colorScheme) {
-                    swipeView.setProgressBackgroundColorSchemeColor(surfaceColorAtElevation(1.dp).toArgb())
+                    swipeView.setProgressBackgroundColorSchemeColor(surfaceContainer.toArgb())
                     swipeView.setColorSchemeColors(primary.toArgb(), secondary.toArgb())
                 }
                 var initialOffsetSet = false

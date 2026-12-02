@@ -1,5 +1,14 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.switch.Switch
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
@@ -10,48 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.LockOpen
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Source
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -87,34 +54,16 @@ import com.zying.zysu.data.repository.RepositoryModule
 import com.zying.zysu.data.repository.RepositoryModuleVersion
 import com.zying.zysu.data.repository.RepositorySource
 import com.zying.zysu.data.repository.displayName
-import com.zying.zysu.ui.component.SearchAppBar
 import com.zying.zysu.ui.component.HomeCardIcon
 import com.zying.zysu.ui.component.DownloadProgressDialog
-import com.zying.zysu.ui.component.YukiAlertDialog
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPageMaxContentWidth
-import com.zying.zysu.ui.component.YukiPageScaffold
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.component.YukiSwitch
-import com.zying.zysu.ui.theme.CardStyleProvider.getCardColors
-import com.zying.zysu.ui.theme.CardStyleProvider.getCardBorder
-import com.zying.zysu.ui.theme.CardStyleProvider.getCardElevation
 import com.zying.zysu.ui.util.download
 import com.zying.zysu.ui.util.DownloadHandle
 import com.zying.zysu.ui.util.DownloadProgress
 import com.zying.zysu.ui.viewmodel.ModuleRepositoryViewModel
 import com.zying.zysu.ui.viewmodel.countRepositoryModulesById
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.FlashScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.ModuleRepositoryDetailScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.RepositorySourcesScreenDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import java.text.DateFormat
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RepositoryCard(
     modifier: Modifier = Modifier,
@@ -124,42 +73,10 @@ private fun RepositoryCard(
     shape: Shape? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val resolvedContainerColor = containerColor ?: MaterialTheme.colorScheme.surfaceContainerLow
-    val colors = if (containerColor == null) {
-        getCardColors(resolvedContainerColor)
-    } else {
-        CardDefaults.cardColors(
-            containerColor = resolvedContainerColor,
-            contentColor = contentColor ?: MaterialTheme.colorScheme.onSurface,
-        )
-    }
-    val resolvedShape = shape ?: MaterialTheme.shapes.extraLarge
-    val outlinedModifier = modifier.border(
-        getCardBorder(),
-        resolvedShape,
-    )
-
-    if (onClick == null) {
-        ElevatedCard(
-            modifier = outlinedModifier,
-            colors = colors,
-            elevation = getCardElevation(),
-            shape = resolvedShape,
-            content = content,
-        )
-    } else {
-        ElevatedCard(
-            onClick = onClick,
-            modifier = outlinedModifier,
-            colors = colors,
-            elevation = getCardElevation(),
-            shape = resolvedShape,
-            content = content,
-        )
-    }
+    Panel(modifier = modifier, onClick = onClick, color = containerColor ?: CouiTheme.colorScheme.card,
+        contentColor = contentColor ?: CouiTheme.colorScheme.onSurface, shape = shape ?: CouiPageDefaults.shape, content = content)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RepositoryButton(
     onClick: () -> Unit,
@@ -167,16 +84,14 @@ private fun RepositoryButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Button(
+    ActionButton(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
         modifier = modifier,
         enabled = enabled,
         content = content,
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RepositoryOutlinedButton(
     onClick: () -> Unit,
@@ -184,16 +99,15 @@ private fun RepositoryOutlinedButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    OutlinedButton(
+    ActionButton(
+        variant = ActionVariant.Outline,
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
         modifier = modifier,
         enabled = enabled,
         content = content,
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RepositoryTextButton(
     onClick: () -> Unit,
@@ -201,16 +115,15 @@ private fun RepositoryTextButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    TextButton(
+    ActionButton(
+        variant = ActionVariant.Quiet,
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
         modifier = modifier,
         enabled = enabled,
         content = content,
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RepositoryIconButton(
     onClick: () -> Unit,
@@ -218,9 +131,8 @@ private fun RepositoryIconButton(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    IconButton(
+    GlyphButton(
         onClick = onClick,
-        shapes = IconButtonDefaults.shapes(),
         modifier = modifier,
         enabled = enabled,
         content = content,
@@ -234,51 +146,45 @@ private fun RepositoryFilterChip(
     enabled: Boolean = true,
     label: @Composable () -> Unit,
 ) {
-    FilterChip(
+    ChoicePill(
         selected = selected,
         onClick = onClick,
         enabled = enabled,
-        shape = CircleShape,
         label = label,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ),
+        fill = ZysuColors.accentWash,
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RepositoryLinearProgress(modifier: Modifier = Modifier) {
-    LinearProgressIndicator(modifier = modifier)
+    ProgressTrack(modifier = modifier)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RepositoryLoadingIndicator(modifier: Modifier = Modifier) {
-    CircularProgressIndicator(modifier = modifier)
+    ActivityIndicator(modifier = modifier)
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RepositoryTopAppBar(
     title: @Composable () -> Unit,
     onBack: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior,
+
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val navigationIcon: @Composable () -> Unit = {
         RepositoryIconButton(onClick = onBack) {
-            YukiIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
+            Glyph(
+                AppGlyph.ArrowBack,
+                stringResource(R.string.back),
+            )
         }
     }
 
-    YukiTopAppBar(
+    PageBar(
         title = title,
         navigationIcon = navigationIcon,
         actions = actions,
-        scrollBehavior = scrollBehavior,
     )
 }
 
@@ -296,23 +202,20 @@ private fun repositoryListPadding(insets: PaddingValues, bottomPadding: Dp = 20.
 @Composable
 private fun RepositoryHeaderControls(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier = Modifier.widthIn(max = YukiPageMaxContentWidth)
+        modifier = Modifier.widthIn(max = 840.dp)
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         content = content,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
-fun ModuleRepositoryScreen(navigator: DestinationsNavigator) {
+fun ModuleRepositoryScreen(navigator: ManagerNavigator) {
     ModuleRepositoryPage(navigator)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ModuleRepositoryPage(navigator: DestinationsNavigator) {
+internal fun ModuleRepositoryPage(navigator: ManagerNavigator) {
     val viewModel = viewModel<ModuleRepositoryViewModel>()
     val sources by viewModel.sources.collectAsState()
     val catalog by viewModel.catalog.collectAsState()
@@ -321,33 +224,36 @@ internal fun ModuleRepositoryPage(navigator: DestinationsNavigator) {
     val modules = remember(catalog, viewModel.search, viewModel.selectedSourceId, viewModel.installedModules) {
         viewModel.visibleModules(catalog)
     }
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
-
     LaunchedEffect(Unit) {
         viewModel.refreshInstalledModules()
         if (catalog.isEmpty()) viewModel.refreshAll()
     }
 
-    YukiPageScaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    Page(
+        modifier = Modifier,
         topBar = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                SearchAppBar(
-                    title = { YukiTopBarTitle(stringResource(R.string.module_repositories)) },
-                    searchText = viewModel.search,
-                    onSearchTextChange = { viewModel.search = it },
-                    onClearClick = { viewModel.search = "" },
+                SearchHeader(
+                    title = { PageTitle(stringResource(R.string.module_repositories)) },
+                    query = viewModel.search,
+                    onQueryChange = { viewModel.search = it },
+                    onClose = { viewModel.search = "" },
                     onBackClick = navigator::popBackStack,
                     dropdownContent = {
                         RepositoryIconButton(onClick = viewModel::refreshAll) {
-                            YukiIcon(Icons.Outlined.Refresh, stringResource(R.string.refresh))
+                            Glyph(
+                                AppGlyph.Refresh,
+                                stringResource(R.string.refresh),
+                            )
                         }
-                        RepositoryIconButton(onClick = { navigator.navigate(RepositorySourcesScreenDestination) }) {
-                            YukiIcon(Icons.Outlined.Storage, stringResource(R.string.repository_sources))
+                        RepositoryIconButton(onClick = { navigator.navigate(ManagerRoute.RepositorySources) }) {
+                            Glyph(
+                                AppGlyph.Storage,
+                                stringResource(R.string.repository_sources),
+                            )
                         }
                     },
-                    scrollBehavior = scrollBehavior,
+                    hint = stringResource(R.string.log_viewer_search),
                 )
                 RepositoryHeaderControls {
                     if (viewModel.isRefreshing) {
@@ -361,9 +267,6 @@ internal fun ModuleRepositoryPage(navigator: DestinationsNavigator) {
                 }
             }
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-        ),
     ) { innerPadding ->
         if (modules.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
@@ -371,7 +274,7 @@ internal fun ModuleRepositoryPage(navigator: DestinationsNavigator) {
                     RepositoryLoadingIndicator()
                 } else {
                     EmptyRepositoryState(onManageSources = {
-                        navigator.navigate(RepositorySourcesScreenDestination)
+                        navigator.navigate(ManagerRoute.RepositorySources)
                     })
                 }
             }
@@ -391,7 +294,7 @@ internal fun ModuleRepositoryPage(navigator: DestinationsNavigator) {
                         compatibilityStatus = viewModel.compatibility(module).status,
                         onClick = {
                             navigator.navigate(
-                                ModuleRepositoryDetailScreenDestination(
+                                ManagerRoute.RepositoryModule(
                                     sourceId = module.sourceId,
                                     moduleId = module.moduleId,
                                 )
@@ -420,13 +323,13 @@ private fun SourceFilterRow(
         RepositoryFilterChip(
             selected = selectedSourceId == null,
             onClick = { onSelect(null) },
-            label = { Text(stringResource(R.string.repository_all_sources)) },
+            label = { AppText(stringResource(R.string.repository_all_sources)) },
         )
         sources.forEach { source ->
             RepositoryFilterChip(
                 selected = selectedSourceId == source.id,
                 onClick = { onSelect(source.id) },
-                label = { Text(source.name, maxLines = 1) },
+                label = { AppText(source.name, maxLines = 1) },
             )
         }
     }
@@ -452,25 +355,25 @@ private fun RepositoryModuleCard(
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HomeCardIcon(Icons.Outlined.Inventory2, containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                HomeCardIcon(AppGlyph.Inventory2, containerColor = ZysuColors.accentWash)
                 Column(Modifier.weight(1f)) {
-                    Text(
+                    AppText(
                         module.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = ZysuType.heading,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(
+                    AppText(
                         module.moduleId,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             if (module.description.isNotBlank()) {
-                Text(
+                AppText(
                     module.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -483,14 +386,14 @@ private fun RepositoryModuleCard(
                 if (installed != null) {
                     RepositoryTag(stringResource(R.string.repository_installed_version, installed.version))
                 }
-                Text(
+                AppText(
                     module.declaredVersion.ifBlank { module.declaredVersionCode.toString() },
-                    style = MaterialTheme.typography.labelMedium,
+                    style = ZysuType.caption,
                 )
-                Text(
+                AppText(
                     source?.name ?: stringResource(R.string.repository_removed_source),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = ZysuType.caption,
+                    color = CouiTheme.colorScheme.accent,
                 )
                 if (duplicateCount > 1) {
                     RepositoryTag(stringResource(R.string.repository_source_count, duplicateCount))
@@ -501,18 +404,18 @@ private fun RepositoryModuleCard(
                     RepositoryTag(stringResource(R.string.repository_pinned))
                 }
                 if (binding?.sourceId == module.sourceId) {
-                    YukiIcon(
-                        Icons.Outlined.Link,
+                    Glyph(
+                        AppGlyph.Link,
                         contentDescription = stringResource(R.string.repository_bound_source),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = CouiTheme.colorScheme.accent,
                         modifier = Modifier.size(18.dp),
                     )
                 }
                 if (compatibilityStatus == CompatibilityStatus.INCOMPATIBLE) {
-                    YukiIcon(
-                        Icons.Outlined.Warning,
+                    Glyph(
+                        AppGlyph.Warning,
                         contentDescription = stringResource(R.string.repository_incompatible),
-                        tint = MaterialTheme.colorScheme.error,
+                        tint = ZysuColors.danger,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -523,14 +426,14 @@ private fun RepositoryModuleCard(
 
 @Composable
 private fun RepositoryTag(text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    SurfaceBox(
+        color = CouiTheme.colorScheme.container,
+        contentColor = CouiTheme.colorScheme.onSurfaceVariant,
         shape = CircleShape,
     ) {
-        Text(
+        AppText(
             text,
-            style = MaterialTheme.typography.labelSmall,
+            style = ZysuType.caption,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
@@ -540,12 +443,16 @@ private fun RepositoryTag(text: String) {
 private fun EmptyRepositoryState(onManageSources: () -> Unit) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            YukiIcon(Icons.Outlined.Inventory2, null, Modifier.size(48.dp))
+            Glyph(
+                AppGlyph.Inventory2,
+                null,
+                Modifier.size(48.dp),
+            )
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.repository_empty), style = MaterialTheme.typography.titleMedium)
+            AppText(stringResource(R.string.repository_empty), style = ZysuType.heading)
             Spacer(Modifier.height(12.dp))
             RepositoryButton(onClick = onManageSources) {
-                Text(stringResource(R.string.repository_manage_sources))
+                AppText(stringResource(R.string.repository_manage_sources))
             }
         }
     }
@@ -556,10 +463,8 @@ private enum class RepositorySourcesSection {
     MMRL,
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
-fun RepositorySourcesScreen(navigator: DestinationsNavigator) {
+fun RepositorySourcesScreen(navigator: ManagerNavigator) {
     val viewModel = viewModel<ModuleRepositoryViewModel>()
     val sources by viewModel.sources.collectAsState()
     val mmrlDirectory by viewModel.mmrlDirectory.collectAsState()
@@ -568,9 +473,6 @@ fun RepositorySourcesScreen(navigator: DestinationsNavigator) {
     var mmrlAddError by remember { mutableStateOf<String?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
     var deleteSource by remember { mutableStateOf<RepositorySource?>(null) }
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
-
     LaunchedEffect(section, mmrlDirectory.entries.isEmpty()) {
         if (section == RepositorySourcesSection.MMRL && mmrlDirectory.entries.isEmpty()) {
             viewModel.refreshMmrlDirectory()
@@ -583,14 +485,13 @@ fun RepositorySourcesScreen(navigator: DestinationsNavigator) {
         viewModel.isRefreshingMmrlDirectory
     }
 
-    YukiPageScaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    Page(
+        modifier = Modifier,
         topBar = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 RepositoryTopAppBar(
-                    title = { YukiTopBarTitle(stringResource(R.string.repository_sources)) },
+                    title = { PageTitle(stringResource(R.string.repository_sources)) },
                     onBack = navigator::popBackStack,
-                    scrollBehavior = scrollBehavior,
                     actions = {
                         RepositoryIconButton(
                             onClick = if (section == RepositorySourcesSection.SOURCES) {
@@ -599,7 +500,10 @@ fun RepositorySourcesScreen(navigator: DestinationsNavigator) {
                                 viewModel::refreshMmrlDirectory
                             },
                         ) {
-                            YukiIcon(Icons.Outlined.Refresh, stringResource(R.string.refresh))
+                            Glyph(
+                                AppGlyph.Refresh,
+                                stringResource(R.string.refresh),
+                            )
                         }
                     },
                 )
@@ -613,17 +517,16 @@ fun RepositorySourcesScreen(navigator: DestinationsNavigator) {
                         },
                     )
                     if (section == RepositorySourcesSection.MMRL) {
-                        OutlinedTextField(
+                        FormField(
                             value = mmrlSearch,
                             onValueChange = { mmrlSearch = it },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                            label = { Text(stringResource(R.string.repository_mmrl_search)) },
-                            leadingIcon = { YukiIcon(Icons.Outlined.Search, null) },
+                            label = { AppText(stringResource(R.string.repository_mmrl_search)) },
+                            leadingIcon = { Glyph(
+                                AppGlyph.Search,
+                                null,
+                            ) },
                             singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
                         )
                     }
                 }
@@ -631,17 +534,14 @@ fun RepositorySourcesScreen(navigator: DestinationsNavigator) {
         },
         floatingActionButton = {
             if (section == RepositorySourcesSection.SOURCES) {
-                FloatingActionButton(
-                    onClick = { showAddDialog = true },
-                    shape = CircleShape,
-                ) {
-                    YukiIcon(Icons.Outlined.Add, stringResource(R.string.repository_add_source))
+                FloatingAction(onClick = { showAddDialog = true }) {
+                    Glyph(
+                        AppGlyph.Add,
+                        stringResource(R.string.repository_add_source),
+                    )
                 }
             }
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-        ),
     ) { innerPadding ->
         if (section == RepositorySourcesSection.SOURCES) {
             LazyColumn(
@@ -696,19 +596,19 @@ fun RepositorySourcesScreen(navigator: DestinationsNavigator) {
     }
 
     deleteSource?.let { source ->
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = { deleteSource = null },
-            title = { Text(stringResource(R.string.repository_remove_source)) },
-            text = { Text(stringResource(R.string.repository_remove_source_confirm, source.name)) },
-            confirmButton = {
+            heading = { AppText(stringResource(R.string.repository_remove_source)) },
+            body = { AppText(stringResource(R.string.repository_remove_source_confirm, source.name)) },
+            primaryActions = {
                 RepositoryTextButton(onClick = {
                     viewModel.removeSource(source.id)
                     deleteSource = null
-                }) { Text(stringResource(R.string.delete)) }
+                }) { AppText(stringResource(R.string.delete)) }
             },
-            dismissButton = {
+            secondaryActions = {
                 RepositoryTextButton(onClick = { deleteSource = null }) {
-                    Text(stringResource(android.R.string.cancel))
+                    AppText(stringResource(android.R.string.cancel))
                 }
             },
         )
@@ -730,12 +630,12 @@ private fun RepositorySourcesSectionRow(
         RepositoryFilterChip(
             selected = section == RepositorySourcesSection.SOURCES,
             onClick = { onSectionChange(RepositorySourcesSection.SOURCES) },
-            label = { Text(stringResource(R.string.repository_my_sources)) },
+            label = { AppText(stringResource(R.string.repository_my_sources)) },
         )
         RepositoryFilterChip(
             selected = section == RepositorySourcesSection.MMRL,
             onClick = { onSectionChange(RepositorySourcesSection.MMRL) },
-            label = { Text(stringResource(R.string.repository_mmrl_directory)) },
+            label = { AppText(stringResource(R.string.repository_mmrl_directory)) },
         )
     }
 }
@@ -789,14 +689,14 @@ private fun MmrlDirectorySection(
         }
         state.lastSyncAt?.let { syncTime ->
             item {
-                Text(
+                AppText(
                     stringResource(
                         R.string.repository_last_sync,
                         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
                             .format(Date(syncTime)),
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -805,17 +705,17 @@ private fun MmrlDirectorySection(
             item {
                 RepositoryCard(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    containerColor = ZysuColors.dangerWash,
+                    contentColor = CouiTheme.colorScheme.onSurface,
                 ) {
                     Column(
                         Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(error, style = MaterialTheme.typography.bodyMedium)
+                        AppText(error, style = ZysuType.supporting)
                         if (state.entries.isEmpty()) {
                             RepositoryTextButton(onClick = onRetry) {
-                                Text(stringResource(R.string.repository_retry))
+                                AppText(stringResource(R.string.repository_retry))
                             }
                         }
                     }
@@ -824,11 +724,11 @@ private fun MmrlDirectorySection(
         }
         if (visibleEntries.isEmpty() && state.entries.isNotEmpty()) {
             item {
-                Text(
+                AppText(
                     stringResource(R.string.repository_mmrl_no_results),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.body,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -858,57 +758,60 @@ private fun MmrlDirectoryRepositoryCard(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(
+                    AppText(
                         entry.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = ZysuType.heading,
                         fontWeight = FontWeight.SemiBold,
                     )
                     entry.modulesCount?.let { count ->
-                        Text(
+                        AppText(
                             stringResource(R.string.repository_mmrl_module_count, count),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            style = ZysuType.caption,
+                            color = CouiTheme.colorScheme.accent,
                         )
                     }
                 }
                 RepositoryIconButton(onClick = onOpen) {
-                    YukiIcon(
-                        Icons.AutoMirrored.Outlined.OpenInNew,
+                    Glyph(
+                        AppGlyph.OpenInNew,
                         stringResource(R.string.repository_homepage),
                     )
                 }
             }
             entry.description?.let {
-                Text(
+                AppText(
                     it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
+            AppText(
                 entry.url,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = ZysuType.supporting,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
             )
             entry.updatedAt?.let { updatedAt ->
-                Text(
+                AppText(
                     stringResource(
                         R.string.repository_mmrl_updated,
                         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
                             .format(Date(updatedAt)),
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 if (addedSource != null) {
                     RepositoryOutlinedButton(onClick = {}, enabled = false) {
-                        YukiIcon(Icons.Outlined.CheckCircle, null)
+                        Glyph(
+                            AppGlyph.CheckCircle,
+                            null,
+                        )
                         Spacer(Modifier.width(8.dp))
-                        Text(
+                        AppText(
                             if (addedSource.enabled) {
                                 stringResource(R.string.repository_mmrl_added)
                             } else {
@@ -925,10 +828,13 @@ private fun MmrlDirectoryRepositoryCard(
                             RepositoryLoadingIndicator(Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                         } else {
-                            YukiIcon(Icons.Outlined.Add, null)
+                            Glyph(
+                                AppGlyph.Add,
+                                null,
+                            )
                             Spacer(Modifier.width(8.dp))
                         }
-                        Text(stringResource(R.string.repository_add))
+                        AppText(stringResource(R.string.repository_add))
                     }
                 }
             }
@@ -952,50 +858,50 @@ private fun RepositorySourceCard(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(
+                    AppText(
                         source.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = ZysuType.heading,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(
+                    AppText(
                         "${source.format.displayName()} · $moduleCount ${stringResource(R.string.module)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = ZysuType.caption,
+                        color = CouiTheme.colorScheme.accent,
                     )
                 }
-                YukiSwitch(
+                Switch(
                     checked = source.enabled,
                     onCheckedChange = onEnabledChange,
-                    modifier = Modifier.semantics { contentDescription = source.name }
+                    modifier = Modifier.semantics { contentDescription = source.name },
                 )
             }
-            Text(
+            AppText(
                 source.url,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = ZysuType.supporting,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
             )
             source.lastSyncAt?.let {
-                Text(
+                AppText(
                     stringResource(
                         R.string.repository_last_sync,
                         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it))
                     ),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = ZysuType.supporting,
                 )
             }
             source.lastError?.let {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    YukiIcon(
-                        Icons.Outlined.ErrorOutline,
+                    Glyph(
+                        AppGlyph.ErrorOutline,
                         null,
-                        tint = MaterialTheme.colorScheme.error,
+                        tint = ZysuColors.danger,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(
+                    AppText(
                         it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        style = ZysuType.supporting,
+                        color = ZysuColors.danger,
                     )
                 }
             }
@@ -1004,15 +910,27 @@ private fun RepositorySourceCard(
                 horizontalArrangement = Arrangement.End,
             ) {
                 RepositoryIconButton(onClick = onMoveUp) {
-                    YukiIcon(Icons.Outlined.ArrowUpward, stringResource(R.string.ui_move_source_up, source.name))
+                    Glyph(
+                        AppGlyph.ArrowUpward,
+                        stringResource(R.string.ui_move_source_up, source.name),
+                    )
                 }
                 RepositoryIconButton(onClick = onMoveDown) {
-                    YukiIcon(Icons.Outlined.ArrowDownward, stringResource(R.string.ui_move_source_down, source.name))
+                    Glyph(
+                        AppGlyph.ArrowDownward,
+                        stringResource(R.string.ui_move_source_down, source.name),
+                    )
                 }
-                RepositoryIconButton(onClick = onRefresh) { YukiIcon(Icons.Outlined.Refresh, stringResource(R.string.refresh)) }
+                RepositoryIconButton(onClick = onRefresh) { Glyph(
+                    AppGlyph.Refresh,
+                    stringResource(R.string.refresh),
+                ) }
                 if (!source.builtIn) {
                     RepositoryIconButton(onClick = onDelete) {
-                        YukiIcon(Icons.Outlined.Delete, stringResource(R.string.delete))
+                        Glyph(
+                            AppGlyph.Delete,
+                            stringResource(R.string.delete),
+                        )
                     }
                 }
             }
@@ -1031,31 +949,31 @@ private fun AddRepositorySourceDialog(
     var format by remember { mutableStateOf(RepositoryFormat.AUTO) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.repository_add_source)) },
-        text = {
+        heading = { AppText(stringResource(R.string.repository_add_source)) },
+        body = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
+                AppText(
                     stringResource(R.string.repository_unverified_warning),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
+                    color = ZysuColors.danger,
+                    style = ZysuType.supporting,
                 )
-                OutlinedTextField(
+                FormField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.repository_source_name_optional)) },
+                    label = { AppText(stringResource(R.string.repository_source_name_optional)) },
                     singleLine = true,
                     enabled = !isAdding,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                FormField(
                     value = url,
                     onValueChange = { url = it; error = null },
-                    label = { Text(stringResource(R.string.repository_source_url)) },
+                    label = { AppText(stringResource(R.string.repository_source_url)) },
                     singleLine = true,
                     enabled = !isAdding,
                     modifier = Modifier.fillMaxWidth(),
@@ -1068,34 +986,32 @@ private fun AddRepositorySourceDialog(
                         RepositoryFilterChip(
                             selected = format == option,
                             onClick = { format = option },
-                            label = { Text(option.displayName()) },
+                            label = { AppText(option.displayName()) },
                             enabled = !isAdding,
                         )
                     }
                 }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                error?.let { AppText(it, color = ZysuColors.danger) }
                 if (isAdding) RepositoryLinearProgress(Modifier.fillMaxWidth())
             }
         },
-        confirmButton = {
+        primaryActions = {
             RepositoryTextButton(
                 onClick = { onAdd(name, url, format) { error = it } },
                 enabled = url.isNotBlank() && !isAdding,
-            ) { Text(stringResource(R.string.repository_add)) }
+            ) { AppText(stringResource(R.string.repository_add)) }
         },
-        dismissButton = {
+        secondaryActions = {
             RepositoryTextButton(onClick = onDismiss, enabled = !isAdding) {
-                Text(stringResource(android.R.string.cancel))
+                AppText(stringResource(android.R.string.cancel))
             }
         },
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
 fun ModuleRepositoryDetailScreen(
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
     sourceId: String,
     moduleId: String,
 ) {
@@ -1119,36 +1035,29 @@ fun ModuleRepositoryDetailScreen(
     var downloadingVersion by remember { mutableStateOf<RepositoryModuleVersion?>(null) }
     var downloadProgress by remember { mutableStateOf(DownloadProgress()) }
     var downloadHandle by remember { mutableStateOf<DownloadHandle?>(null) }
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
-
     LaunchedEffect(sourceId, moduleId) {
         viewModel.refreshInstalledModules()
         viewModel.loadModuleDetails(sourceId, moduleId)
     }
 
-    YukiPageScaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    Page(
+        modifier = Modifier,
         topBar = {
             RepositoryTopAppBar(
                 title = {
-                    YukiTopBarTitle(
+                    PageTitle(
                         module?.name ?: moduleId,
                     )
                 },
                 onBack = navigator::popBackStack,
-                scrollBehavior = scrollBehavior,
-            )
+                )
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-        ),
     ) { innerPadding ->
         if (module == null) {
             Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.repository_module_missing))
+                AppText(stringResource(R.string.repository_module_missing))
             }
-            return@YukiPageScaffold
+            return@Page
         }
         val moduleCompatibility = checkNotNull(compatibility)
         val alternatives = catalog.filter { it.moduleId == moduleId && it.sourceId != sourceId }
@@ -1177,28 +1086,28 @@ fun ModuleRepositoryDetailScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
+                        AppText(
                             module.name,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = ZysuType.pageTitle,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        Text("ID: ${module.moduleId}", style = MaterialTheme.typography.bodySmall)
-                        if (module.author.isNotBlank()) Text(module.author)
+                        AppText("ID: ${module.moduleId}", style = ZysuType.supporting)
+                        if (module.author.isNotBlank()) AppText(module.author)
                         if (module.description.isNotBlank()) {
-                            Text(module.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            AppText(module.description, color = CouiTheme.colorScheme.onSurfaceVariant)
                         }
-                        HorizontalDivider()
-                        Text(
+                        Divider()
+                        AppText(
                             source?.name ?: stringResource(R.string.repository_removed_source),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = CouiTheme.colorScheme.accent,
                         )
                         installed?.let {
-                            Text(stringResource(R.string.repository_installed_version, it.version))
+                            AppText(stringResource(R.string.repository_installed_version, it.version))
                         }
                         if (binding != null) {
                             val boundName = sources.firstOrNull { it.id == binding.sourceId }?.name
                                 ?: stringResource(R.string.repository_removed_source)
-                            Text(stringResource(R.string.repository_bound_to, boundName))
+                            AppText(stringResource(R.string.repository_bound_to, boundName))
                             if (binding.sourceId == sourceId) {
                                 RepositoryOutlinedButton(onClick = {
                                     viewModel.setPinned(
@@ -1206,12 +1115,12 @@ fun ModuleRepositoryDetailScreen(
                                         if (binding.pinnedVersionCode == null) installed?.versionCode else null,
                                     )
                                 }) {
-                                    YukiIcon(
-                                        if (binding.pinnedVersionCode == null) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+                                    Glyph(
+                                        if (binding.pinnedVersionCode == null) AppGlyph.Lock else AppGlyph.LockOpen,
                                         null,
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text(
+                                    AppText(
                                         if (binding.pinnedVersionCode == null) {
                                             stringResource(R.string.repository_pin_version)
                                         } else {
@@ -1234,9 +1143,12 @@ fun ModuleRepositoryDetailScreen(
                                     viewModel.bindInstalledModule(sourceId, installed)
                                 },
                             ) {
-                                YukiIcon(Icons.Outlined.Link, null)
+                                Glyph(
+                                    AppGlyph.Link,
+                                    null,
+                                )
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.repository_bind_existing))
+                                AppText(stringResource(R.string.repository_bind_existing))
                             }
                         }
                     }
@@ -1277,7 +1189,7 @@ fun ModuleRepositoryDetailScreen(
             if (module.dependencies.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.repository_dependencies), style = MaterialTheme.typography.titleMedium)
+                        AppText(stringResource(R.string.repository_dependencies), style = ZysuType.heading)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             module.dependencies.forEach { RepositoryTag(it) }
                         }
@@ -1287,12 +1199,12 @@ fun ModuleRepositoryDetailScreen(
             if (alternatives.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.repository_other_sources), style = MaterialTheme.typography.titleMedium)
+                        AppText(stringResource(R.string.repository_other_sources), style = ZysuType.heading)
                         alternatives.forEach { alternative ->
                             RepositoryOutlinedButton(
                                 onClick = {
                                     navigator.navigate(
-                                        ModuleRepositoryDetailScreenDestination(
+                                        ManagerRoute.RepositoryModule(
                                             alternative.sourceId,
                                             alternative.moduleId,
                                         )
@@ -1301,11 +1213,11 @@ fun ModuleRepositoryDetailScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(Modifier.fillMaxWidth()) {
-                                    Text(
+                                    AppText(
                                         sources.firstOrNull { it.id == alternative.sourceId }?.name
                                             ?: stringResource(R.string.repository_removed_source),
                                     )
-                                    Text(alternative.declaredVersion, style = MaterialTheme.typography.bodySmall)
+                                    AppText(alternative.declaredVersion, style = ZysuType.supporting)
                                 }
                             }
                         }
@@ -1326,7 +1238,7 @@ fun ModuleRepositoryDetailScreen(
                 }
             }
             item {
-                Text(stringResource(R.string.repository_versions), style = MaterialTheme.typography.titleLarge)
+                AppText(stringResource(R.string.repository_versions), style = ZysuType.pageTitle)
             }
             items(orderedVersions, key = { "${it.versionCode}:${it.downloadUrl}" }) { version ->
                 VersionCard(
@@ -1342,37 +1254,40 @@ fun ModuleRepositoryDetailScreen(
 
     selectedVersion?.let { version ->
         val switchingSource = binding != null && binding.sourceId != sourceId
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = { selectedVersion = null },
-            title = { Text(stringResource(R.string.module_install)) },
-            icon = { YukiIcon(Icons.Outlined.Warning, null) },
-            text = {
+            heading = { AppText(stringResource(R.string.module_install)) },
+            leading = { Glyph(
+                AppGlyph.Warning,
+                null,
+            ) },
+            body = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.repository_install_version_confirm, version.version, version.versionCode))
+                    AppText(stringResource(R.string.repository_install_version_confirm, version.version, version.versionCode))
                     if (source?.builtIn != true) {
-                        Text(
+                        AppText(
                             stringResource(R.string.repository_unverified_warning),
-                            color = MaterialTheme.colorScheme.error,
+                            color = ZysuColors.danger,
                         )
                     }
                     if (switchingSource) {
-                        Text(stringResource(R.string.repository_switch_source_warning))
+                        AppText(stringResource(R.string.repository_switch_source_warning))
                     }
                     if (missingDependencies.isNotEmpty()) {
-                        Text(
+                        AppText(
                             "${stringResource(R.string.repository_missing_dependencies)}: ${missingDependencies.joinToString()}",
-                            color = MaterialTheme.colorScheme.error,
+                            color = ZysuColors.danger,
                         )
                     }
                     if (compatibility?.status == CompatibilityStatus.INCOMPATIBLE) {
-                        Text(
+                        AppText(
                             compatibility.reasons.joinToString("\n"),
-                            color = MaterialTheme.colorScheme.error,
+                            color = ZysuColors.danger,
                         )
                     }
                 }
             },
-            confirmButton = {
+            primaryActions = {
                 RepositoryTextButton(onClick = {
                     val safeName = "${moduleId}_${version.versionCode}.zip"
                         .replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -1388,7 +1303,7 @@ fun ModuleRepositoryDetailScreen(
                             downloadingVersion = null
                             downloadHandle = null
                             navigator.navigate(
-                                FlashScreenDestination(
+                                ManagerRoute.Flash(
                                     FlashIt.FlashModule(
                                         uri = uri,
                                         repositorySourceId = sourceId,
@@ -1410,11 +1325,11 @@ fun ModuleRepositoryDetailScreen(
                             ).show()
                         },
                     )
-                }) { Text(stringResource(R.string.install)) }
+                }) { AppText(stringResource(R.string.install)) }
             },
-            dismissButton = {
+            secondaryActions = {
                 RepositoryTextButton(onClick = { selectedVersion = null }) {
-                    Text(stringResource(android.R.string.cancel))
+                    AppText(stringResource(android.R.string.cancel))
                 }
             },
         )
@@ -1441,21 +1356,24 @@ fun ModuleRepositoryDetailScreen(
 @Composable
 private fun RepositoryNotice(title: String, message: String, error: Boolean) {
     RepositoryCard(
-        containerColor = if (error) MaterialTheme.colorScheme.errorContainer
-        else MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = if (error) MaterialTheme.colorScheme.onErrorContainer
-        else MaterialTheme.colorScheme.onSecondaryContainer,
+        containerColor = if (error) ZysuColors.dangerWash
+        else ZysuColors.accentWash,
+        contentColor = if (error) CouiTheme.colorScheme.onSurface
+        else CouiTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            YukiIcon(if (error) Icons.Outlined.Warning else Icons.Outlined.CheckCircle, null)
+            Glyph(
+                if (error) AppGlyph.Warning else AppGlyph.CheckCircle,
+                null,
+            )
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(
+                AppText(
                     title,
                     fontWeight = FontWeight.Normal,
                 )
-                Text(message, style = MaterialTheme.typography.bodyMedium)
+                AppText(message, style = ZysuType.supporting)
             }
         }
     }
@@ -1464,9 +1382,12 @@ private fun RepositoryNotice(title: String, message: String, error: Boolean) {
 @Composable
 private fun RepositoryLinkButton(label: String, url: String, open: (String) -> Unit) {
     RepositoryOutlinedButton(onClick = { open(url) }) {
-        YukiIcon(Icons.Outlined.Source, null)
+        Glyph(
+            AppGlyph.Source,
+            null,
+        )
         Spacer(Modifier.width(6.dp))
-        Text(label)
+        AppText(label)
     }
 }
 
@@ -1490,27 +1411,27 @@ private fun VersionCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
+                    AppText(
                         version.version.ifBlank { version.versionCode.toString() },
                         fontWeight = FontWeight.SemiBold,
                     )
                     if (isDeclared) RepositoryTag(stringResource(R.string.repository_current_release))
                     if (isInstalled) RepositoryTag(stringResource(R.string.repository_installed))
                 }
-                Text("versionCode ${version.versionCode}", style = MaterialTheme.typography.bodySmall)
+                AppText("versionCode ${version.versionCode}", style = ZysuType.supporting)
                 version.assetName?.takeIf { it.isNotBlank() }?.let {
-                    Text(
+                    AppText(
                         it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 version.size?.let {
-                    Text(Formatter.formatFileSize(context, it), style = MaterialTheme.typography.bodySmall)
+                    AppText(Formatter.formatFileSize(context, it), style = ZysuType.supporting)
                 }
             }
             RepositoryButton(onClick = onInstall, modifier = Modifier.align(Alignment.End)) {
-                Text(
+                AppText(
                     if (isInstalled) stringResource(R.string.repository_reinstall)
                     else stringResource(R.string.install)
                 )

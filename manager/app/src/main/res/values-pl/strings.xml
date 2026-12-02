@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">Przywracanie listy dozwolonych nie powiodło się: %1$s</string>
     <string name="backup_allowlist">Kopia zapasowa listy dozwolonych</string>
     <string name="restore_allowlist">Przywróć listę dozwolonych</string>
-    <string name="settings_custom_background">Niestandardowe tło aplikacji</string>
-    <string name="settings_custom_background_summary">Wybierz obraz jako tło</string>
     <string name="settings_change_background">Zmień obraz tła</string>
     <string name="settings_change_background_summary">Wybierz nowy obraz, zachowując krycie kart i ustawienia przyciemnienia tła</string>
-    <string name="settings_card_alpha">Przezroczystość paska nawigacji</string>
     <string name="home_android_version">Wersja Androida</string>
     <string name="home_device_model">Model urządzenia</string>
     <string name="su_not_allowed">Przyznanie superużytkownika dla %s jest niedozwolone</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">Kolory dynamiczne</string>
     <string name="dynamic_color_summary">Kolory dynamiczne na podstawie motywów systemu</string>
     <string name="choose_theme_color">Wybierz kolor motywu</string>
-    <string name="color_default">Niebieski</string>
-    <string name="color_green">Zielony</string>
-    <string name="color_purple">Fioletowy</string>
-    <string name="color_orange">Pomarańczowy</string>
-    <string name="color_pink">Różowy</string>
-    <string name="color_gray">Szary</string>
-    <string name="color_yellow">Żółty</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Czyszczenie zakończone</string>
     <string name="reboot_complete_msg">Uruchomić ponownie teraz?</string>
     <string name="yes">Tak</string>
     <string name="no">Nie</string>
     <string name="home_ContributionCard_kernelsu">ZySU Wizja</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, fork KernelSU stworzony dla zabawy. Specjalne podziękowania dla oficjalnego projektu KernelSU, a także SukiSU, Magisk, APatch i innych za ich wkład.</string>
-    <string name="theme_color">Kolor motywu</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Naprawa/instalacja LKM</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">Ukrywanie statusu odblokowania włączone, uruchom ponownie, aby zastosować</string>
     <string name="hide_bl_disabled_toast">Ukrywanie statusu odblokowania wyłączone</string>
     <string name="hide_bl_change_failed">Nie udało się zmienić ustawienia ukrywania statusu odblokowania</string>
-    <string name="appearance_settings">Dostosuj pasek narzędzi</string>
     <string name="back">Wstecz</string>
-    <string name="background_set_success">Tło ustawione pomyślnie</string>
-    <string name="background_removed">Usunięto niestandardowe tła</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Wybierz silnik WebUI do użycia</string>
     <string name="engine_auto_select">Wybór automatyczny</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Język aplikacji</string>
     <string name="language_system_default">Zgodnie z systemem</string>
-    <string name="settings_card_dim">Regulacja przyciemnienia kart</string>
     <!-- Flash related -->
     <string name="error_code">kod błędu</string>
     <string name="check_log">Sprawdź dziennik</string>
@@ -452,8 +436,6 @@
     <string name="settings_webview_zygote_umount_summary">Odmontowuj moduły z WebView zygote, aby zapobiegać wyciekom informacji o montowaniach. Może to uniemożliwić działanie modułom modyfikującym zasoby WebView. Wymaga ponownego uruchomienia.</string>
     <string name="hide_seccomp_status">Ukryj stan Seccomp</string>
     <string name="hide_seccomp_status_summary">Ukryj stan Seccomp na stronie głównej</string>
-    <string name="predictive_back_gesture">Predykcyjny gest wstecz</string>
-    <string name="predictive_back_gesture_summary">Pokazuj podgląd poprzedniej strony podczas wykonywania gestu wstecz. Domyślnie wyłączone.</string>
     <string name="feature_control">Sterowanie funkcjami</string>
     <string name="home_working_mode">Tryb pracy</string>
     <string name="settings_superkey_management">Zarządzanie SuperKey</string>

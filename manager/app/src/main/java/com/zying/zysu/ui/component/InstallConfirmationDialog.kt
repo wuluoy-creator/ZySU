@@ -1,5 +1,13 @@
 package com.zying.zysu.ui.component
 
+import com.itos.coui.switch.Switch
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.border
@@ -18,26 +26,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Help
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.GetApp
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,10 +39,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
-import com.zying.zysu.ui.theme.ExpressiveListGroupMinHeight
-import com.zying.zysu.ui.theme.getCardColors
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ui.screen.partition.PartitionManagerHelper
@@ -252,10 +239,13 @@ fun InstallConfirmationDialog(
     onConfirm: (List<ZipFileInfo>, Ak3FlashOptions?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    if (!show || zipFiles.isEmpty()) return
+    var previousFiles by remember { mutableStateOf<List<ZipFileInfo>>(emptyList()) }
+    if (show && zipFiles.isNotEmpty()) SideEffect { previousFiles = zipFiles }
+    val displayedFiles = if (zipFiles.isNotEmpty()) zipFiles else previousFiles
+    if (displayedFiles.isEmpty()) return
 
     val resources = LocalResources.current
-    val kernelFile = zipFiles.singleOrNull { it.type == ZipType.KERNEL }
+    val kernelFile = displayedFiles.singleOrNull { it.type == ZipType.KERNEL }
     var useMkbootfs by rememberSaveable(kernelFile?.stagedPath) {
         mutableStateOf(false)
     }
@@ -274,33 +264,34 @@ fun InstallConfirmationDialog(
         )
     } == true
 
-    YukiAlertDialog(
+    ModalPanel(
+        visible = show && zipFiles.isNotEmpty(),
         onDismissRequest = onDismiss,
-        icon = {
-            YukiIcon(
-                imageVector = if (kernelFile != null) Icons.Default.Memory else Icons.Default.Extension,
+        leading = {
+            Glyph(
+                imageVector = if (kernelFile != null) AppGlyph.Memory else AppGlyph.Extension,
                 contentDescription = null,
             )
         },
-        title = {
-            Text(
+        heading = {
+            AppText(
                 text = if (kernelFile != null) {
                     resources.getString(R.string.partition_ak3_preflight)
-                } else if (zipFiles.size == 1) {
+                } else if (displayedFiles.size == 1) {
                     resources.getString(R.string.confirm_installation)
                 } else {
-                    resources.getString(R.string.confirm_multiple_installation, zipFiles.size)
+                    resources.getString(R.string.confirm_multiple_installation, displayedFiles.size)
                 },
             )
         },
-        text = {
+        body = {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 520.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(zipFiles) { zipFile ->
+                items(displayedFiles) { zipFile ->
                     InstallItemCard(zipFile = zipFile)
                 }
 
@@ -321,38 +312,36 @@ fun InstallConfirmationDialog(
                     }
                     if (slotConflict) {
                         item {
-                            Text(
+                            AppText(
                                 text = resources.getString(
                                     R.string.partition_ak3_slot_conflict,
                                     ak3.packageSlotPolicy,
                                 ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
+                                style = ZysuType.supporting,
+                                color = ZysuColors.danger,
                             )
                         }
                     }
                     item {
-                        Card(
-                            border = getCardBorder(MaterialTheme.colorScheme.error),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                            ),
+                        Panel(
+                            border = androidx.compose.foundation.BorderStroke(1.dp, ZysuColors.danger),
+                            color = ZysuColors.dangerWash,
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.Top,
                             ) {
-                                YukiIcon(
-                                    imageVector = Icons.Filled.Warning,
+                                Glyph(
+                                    imageVector = AppGlyph.Warning,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    tint = CouiTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp),
                                 )
-                                Text(
+                                AppText(
                                     text = resources.getString(R.string.partition_ak3_trust_warning),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    style = ZysuType.supporting,
+                                    color = CouiTheme.colorScheme.onSurface,
                                 )
                             }
                         }
@@ -360,11 +349,11 @@ fun InstallConfirmationDialog(
                 }
             }
         },
-        confirmButton = {
-            Button(
+        primaryActions = {
+            ActionButton(
                 onClick = {
                     onConfirm(
-                        zipFiles,
+                        displayedFiles,
                         kernelFile?.let {
                             Ak3FlashOptions(
                                 targetSlot = selectedSlot,
@@ -374,26 +363,20 @@ fun InstallConfirmationDialog(
                     )
                 },
                 enabled = !slotSelectionMissing && !slotConflict,
-                colors = if (kernelFile != null) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
+                fill = ZysuColors.danger,
+                ink = CouiTheme.colorScheme.onAccent,
             ) {
-                YukiIcon(
+                Glyph(
                     imageVector = if (kernelFile != null) {
-                        Icons.Default.Memory
+                        AppGlyph.Memory
                     } else {
-                        Icons.Default.GetApp
+                        AppGlyph.GetApp
                     },
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
+                AppText(
                     resources.getString(
                         if (kernelFile != null) {
                             R.string.partition_ak3_flash_now
@@ -404,9 +387,12 @@ fun InstallConfirmationDialog(
                 )
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(resources.getString(android.R.string.cancel))
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onDismiss,
+            ) {
+                AppText(resources.getString(android.R.string.cancel))
             }
         },
         modifier = Modifier.widthIn(min = 320.dp, max = 560.dp),
@@ -434,10 +420,10 @@ private fun Ak3SlotSelector(
 ) {
     val resources = LocalResources.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
+        AppText(
             text = resources.getString(R.string.partition_ak3_target_slot),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = ZysuType.heading,
+            color = CouiTheme.colorScheme.onSurfaceVariant,
         )
         if (!zipFile.isAbDevice) {
             InfoRow(
@@ -454,11 +440,11 @@ private fun Ak3SlotSelector(
             listOfNotNull(zipFile.currentSlot, zipFile.otherSlot)
                 .distinct()
                 .forEach { slot ->
-                    FilterChip(
+                    ChoicePill(
                         selected = slot == selectedSlot,
                         onClick = { onSelected(slot) },
                         label = {
-                            Text(
+                            AppText(
                                 if (slot == zipFile.currentSlot) {
                                     resources.getString(
                                         R.string.partition_ak3_current_slot,
@@ -471,16 +457,15 @@ private fun Ak3SlotSelector(
                         },
                         leadingIcon = if (slot == selectedSlot) {
                             {
-                                YukiIcon(
-                                    imageVector = Icons.Filled.Check,
+                                Glyph(
+                                    imageVector = AppGlyph.Check,
                                     contentDescription = null,
-                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         } else {
                             null
                         },
-                        shape = CircleShape,
                     )
                 }
         }
@@ -503,19 +488,18 @@ private fun Ak3MkbootfsOption(
     val title = resources.getString(R.string.partition_ak3_use_mkbootfs)
     val summary = resources.getString(R.string.partition_ak3_use_mkbootfs_summary)
 
-    Card(
+    Panel(
         onClick = { onCheckedChange(!checked) },
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = getCardColors(MaterialTheme.colorScheme.surfaceContainer),
-        border = getCardBorder(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = CouiShape(20.dp),
+        color = CouiTheme.colorScheme.card,
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = ExpressiveListGroupMinHeight)
+                .defaultMinSize(minHeight = 48.dp)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -524,18 +508,18 @@ private fun Ak3MkbootfsOption(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(
+                AppText(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = ZysuType.heading,
                     fontWeight = FontWeight.Normal,
                 )
-                Text(
+                AppText(
                     text = summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            YukiSwitch(
+            Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled,
@@ -548,18 +532,15 @@ private fun Ak3MkbootfsOption(
 fun InstallItemCard(zipFile: ZipFileInfo) {
     val resources = LocalResources.current
 
-    val cardShape = getCardShape()
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth().border(getCardBorder(), cardShape),
+    val cardShape = CouiPageDefaults.shape
+    Panel(
+        modifier = Modifier.fillMaxWidth(),
         shape = cardShape,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = when (zipFile.type) {
-                ZipType.MODULE -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                ZipType.KERNEL -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.3f)
-                ZipType.UNKNOWN -> MaterialTheme.colorScheme.surfaceVariant
+        color = when (zipFile.type) {
+                ZipType.MODULE -> ZysuColors.accentWash.copy(alpha = 0.3f)
+                ZipType.KERNEL -> ZysuColors.successWash.copy(alpha = 0.3f)
+                ZipType.UNKNOWN -> CouiTheme.colorScheme.container
             },
-        ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.dp),
     ) {
         Column(
             modifier = Modifier
@@ -570,23 +551,23 @@ fun InstallItemCard(zipFile: ZipFileInfo) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                YukiIcon(
+                Glyph(
                     imageVector = when (zipFile.type) {
-                        ZipType.MODULE -> Icons.Default.Extension
-                        ZipType.KERNEL -> Icons.Default.Memory
-                        ZipType.UNKNOWN -> Icons.AutoMirrored.Filled.Help
+                        ZipType.MODULE -> AppGlyph.Extension
+                        ZipType.KERNEL -> AppGlyph.Memory
+                        ZipType.UNKNOWN -> AppGlyph.Help
                     },
                     contentDescription = null,
                     tint = when (zipFile.type) {
-                        ZipType.MODULE -> MaterialTheme.colorScheme.primary
-                        ZipType.KERNEL -> MaterialTheme.colorScheme.tertiary
-                        ZipType.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
+                        ZipType.MODULE -> CouiTheme.colorScheme.accent
+                        ZipType.KERNEL -> ZysuColors.success
+                        ZipType.UNKNOWN -> CouiTheme.colorScheme.onSurfaceVariant
                     },
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    AppText(
                         text = zipFile.name.ifEmpty {
                             when (zipFile.type) {
                                 ZipType.MODULE -> resources.getString(R.string.unknown_module)
@@ -594,18 +575,18 @@ fun InstallItemCard(zipFile: ZipFileInfo) {
                                 ZipType.UNKNOWN -> resources.getString(R.string.unknown_file)
                             }
                         },
-                        style = MaterialTheme.typography.titleMedium,
+                        style = ZysuType.heading,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = CouiTheme.colorScheme.onSurface,
                     )
-                    Text(
+                    AppText(
                         text = when (zipFile.type) {
                             ZipType.MODULE -> resources.getString(R.string.module_package)
                             ZipType.KERNEL -> resources.getString(R.string.partition_ak3_package)
                             ZipType.UNKNOWN -> resources.getString(R.string.unknown_package)
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -617,10 +598,7 @@ fun InstallItemCard(zipFile: ZipFileInfo) {
                 zipFile.displayName.isNotEmpty()
             if (hasDetails) {
                 Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                    thickness = 0.5.dp,
-                )
+                Divider(color = CouiTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                 Spacer(modifier = Modifier.height(8.dp))
 
                 if (zipFile.displayName.isNotEmpty()) {
@@ -677,17 +655,17 @@ fun InfoRow(label: String, value: String) {
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(
+        AppText(
             text = "$label:",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = ZysuType.supporting,
+            color = CouiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.widthIn(min = 60.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
+        AppText(
             text = value,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = ZysuType.supporting,
+            color = CouiTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
     }

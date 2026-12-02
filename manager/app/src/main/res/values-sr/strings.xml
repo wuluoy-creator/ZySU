@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Враћање листе дозвољених није успело: %1$s</string>
     <string name="backup_allowlist">Листа дозвољених резервних копија</string>
     <string name="restore_allowlist">Врати листу дозвољених</string>
-    <string name="settings_custom_background">Прилагођена позадина апликације</string>
-    <string name="settings_custom_background_summary">Изаберите слику као позадину</string>
     <string name="settings_change_background">Промени слику позадине</string>
     <string name="settings_change_background_summary">Изаберите нову слику уз задржавање непрозирности картица и подешавања затамњења</string>
-    <string name="settings_card_alpha">Транспарентност траке за навигацију</string>
     <string name="home_android_version">Андроид верзија</string>
     <string name="home_device_model">Модел уређаја</string>
     <string name="su_not_allowed">Додељивање суперкорисника %s није дозвољено</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Динамичне боје</string>
     <string name="dynamic_color_summary">Динамичке боје користећи системске теме</string>
     <string name="choose_theme_color">Одаберите боју теме</string>
-    <string name="color_default">Плава</string>
-    <string name="color_green">Зелена</string>
-    <string name="color_purple">Љубичаста</string>
-    <string name="color_orange">Наранџаста</string>
-    <string name="color_pink">Пинк</string>
-    <string name="color_gray">Сива</string>
-    <string name="color_yellow">Жута</string>
-    <string name="color_trans_pride">Транс Приде</string>
     <string name="reboot_complete_title">Чишћење је завршено</string>
     <string name="reboot_complete_msg">Да ли одмах поново покренути?</string>
     <string name="yes">Да</string>
     <string name="no">бр</string>
     <string name="home_ContributionCard_kernelsu">Визија ZySU</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, грана KernelSU-а створена за забаву. Посебна захвалност званичном пројекту KernelSU, пројектима SukiSU, Magisk, APatch и другима на њиховим доприносима.</string>
-    <string name="theme_color">Боја теме</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM поправка/installation</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Сакривање стања откључавања је омогућено; поново покрените уређај да бисте применили промену</string>
     <string name="hide_bl_disabled_toast">Сакривање стања откључавања је онемогућено</string>
     <string name="hide_bl_change_failed">Промена статуса откључавања Хиде подешавања није успела</string>
-    <string name="appearance_settings">Прилагодите траку са алаткама</string>
     <string name="back">Повратак</string>
-    <string name="background_set_success">Позадина је успешно постављена</string>
-    <string name="background_removed">Уклоњене прилагођене позадине</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Изаберите WebUI мотор који ћете користити</string>
     <string name="engine_auto_select">Аутоматски избор</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Језик апликације</string>
     <string name="language_system_default">Прати систем</string>
-    <string name="settings_card_dim">Подешавање тамности картице</string>
     <!-- Flash related -->
     <string name="error_code">код грешке</string>
     <string name="check_log">Молимо проверите дневник</string>
@@ -450,8 +434,6 @@
     <string name="settings_webview_zygote_umount_summary">Одмонтира модуле из WebView zygote ради спречавања откривања података о монтирању. Модули који мењају WebView ресурсе можда неће радити. Примењује се након поновног покретања.</string>
     <string name="hide_seccomp_status">Сакриј стање Seccomp-а</string>
     <string name="hide_seccomp_status_summary">Скрива податке о стању Seccomp-а на почетној страници</string>
-    <string name="predictive_back_gesture">Предиктивна геста за повратак</string>
-    <string name="predictive_back_gesture_summary">Приказује претходну страницу пратећи гесту повратка. Подразумевано је искључено</string>
     <string name="feature_control">Управљање функцијама</string>
     <string name="home_working_mode">Начин рада</string>
     <string name="settings_superkey_management">Управљање суперкључем</string>

@@ -69,7 +69,7 @@ Use `bash scripts/build.sh --help` on Linux or `.\scripts\build.bat --help` on W
 
 Local signing uses `ZYSU_KEYSTORE`, `ZYSU_KEYSTORE_PASSWORD`, `ZYSU_KEY_ALIAS` and `ZYSU_KEY_PASSWORD`. Without signing configuration the release APK is unsigned. Unlike the Actions chain, the local scripts do not automatically derive and pass custom Manager certificate metadata into the LKM build. Configure Manager authentication accordingly when testing a local package.
 
-The current Manager toolchain specifies JDK 21, Android SDK 37, Build Tools 36.1.0, NDK 30.0.16248370 and CMake 3.22.1. Native userspace targets API 31. Initialize submodules and make sure Docker can run `linux/amd64` containers and pull `ghcr.io/ylarod/ddk-min:<KMI>-20260828`.
+The current Manager toolchain specifies JDK 21, Android SDK 37.1, Build Tools 36.1.0, NDK 30.0.16248370 and CMake 3.22.1. Native userspace targets API 31. Initialize submodules and make sure Docker can run `linux/amd64` containers and pull `ghcr.io/ylarod/ddk-min:<KMI>-20260828`.
 
 On Linux / macOS, set `ANDROID_NDK_HOME`, configure `JAVA_HOME` and an Android SDK path for Gradle, and make `cmake`, `ninja`, `python3` and `docker` available. Windows accepts `ANDROID_SDK_ROOT` / `ANDROID_HOME`, `ANDROID_NDK_HOME`, `JAVA_HOME` and `PYTHON` overrides. Its script locates CMake / Ninja under the SDK and does not download missing SDK packages.
 

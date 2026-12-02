@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">กู้คืนรายการที่อนุญาตไม่สำเร็จ: %1$s</string>
     <string name="backup_allowlist">สำรองรายการที่อนุญาต</string>
     <string name="restore_allowlist">กู้คืนรายการที่อนุญาต</string>
-    <string name="settings_custom_background">พื้นหลังแอปแบบกำหนดเอง</string>
-    <string name="settings_custom_background_summary">เลือกรูปภาพเป็นพื้นหลัง</string>
     <string name="settings_change_background">เปลี่ยนภาพพื้นหลัง</string>
     <string name="settings_change_background_summary">เลือกภาพใหม่โดยคงการตั้งค่าความทึบของการ์ดและการหรี่พื้นหลังไว้</string>
-    <string name="settings_card_alpha">ความโปร่งใสของแถบนำทาง</string>
     <string name="home_android_version">เวอร์ชัน Android</string>
     <string name="home_device_model">รุ่นอุปกรณ์</string>
     <string name="su_not_allowed">ไม่อนุญาตให้มอบสิทธิ์ซูเปอร์ยูเซอร์แก่ %s</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">สีแบบไดนามิก</string>
     <string name="dynamic_color_summary">สีแบบไดนามิกโดยใช้ธีมของระบบ</string>
     <string name="choose_theme_color">เลือกสีธีม</string>
-    <string name="color_default">น้ำเงิน</string>
-    <string name="color_green">เขียว</string>
-    <string name="color_purple">ม่วง</string>
-    <string name="color_orange">ส้ม</string>
-    <string name="color_pink">ชมพู</string>
-    <string name="color_gray">เทา</string>
-    <string name="color_yellow">เหลือง</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">ล้างข้อมูลเสร็จสิ้น</string>
     <string name="reboot_complete_msg">รีบูตทันทีหรือไม่?</string>
     <string name="yes">ใช่</string>
     <string name="no">ไม่</string>
     <string name="home_ContributionCard_kernelsu">ZySU วิสัยทัศน์</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU คือฟอร์กของ KernelSU ที่เกิดมาเพื่อความสนุก ขอขอบคุณโครงการ KernelSU อย่างเป็นทางการ รวมถึง SukiSU, Magisk, APatch และโครงการอื่น ๆ เป็นพิเศษสำหรับการมีส่วนร่วม</string>
-    <string name="theme_color">สีธีม</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">ซ่อมแซม/ติดตั้ง LKM</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">เปิดใช้งานการซ่อนสถานะปลดล็อกแล้ว รีบูตเพื่อใช้งาน</string>
     <string name="hide_bl_disabled_toast">ปิดใช้งานการซ่อนสถานะปลดล็อกแล้ว</string>
     <string name="hide_bl_change_failed">เปลี่ยนการตั้งค่าการซ่อนสถานะปลดล็อกไม่สำเร็จ</string>
-    <string name="appearance_settings">ปรับแต่งแถบเครื่องมือ</string>
     <string name="back">กลับ</string>
-    <string name="background_set_success">ตั้งค่าพื้นหลังสำเร็จ</string>
-    <string name="background_removed">ลบพื้นหลังแบบกำหนดเองแล้ว</string>
     <!-- Webui X settings -->
     <string name="use_webuix">เลือกเอนจิน WebUI ที่จะใช้</string>
     <string name="engine_auto_select">เลือกอัตโนมัติ</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">ภาษาของแอป</string>
     <string name="language_system_default">ตามระบบ</string>
-    <string name="settings_card_dim">การปรับความมืดของการ์ด</string>
     <!-- Flash related -->
     <string name="error_code">รหัสข้อผิดพลาด</string>
     <string name="check_log">กรุณาตรวจสอบบันทึก</string>
@@ -467,8 +451,6 @@
     <string name="settings_webview_zygote_umount_summary">ถอนเมานต์โมดูลจาก WebView zygote เพื่อป้องกันข้อมูลการเมานต์รั่วไหล อาจทำให้โมดูลที่แก้ไขทรัพยากร WebView ใช้งานไม่ได้ มีผลหลังรีสตาร์ต</string>
     <string name="hide_seccomp_status">ซ่อนสถานะ Seccomp</string>
     <string name="hide_seccomp_status_summary">ซ่อนข้อมูลสถานะ Seccomp บนหน้าหลัก</string>
-    <string name="predictive_back_gesture">ท่าทางย้อนกลับแบบคาดการณ์</string>
-    <string name="predictive_back_gesture_summary">แสดงตัวอย่างหน้าก่อนหน้าตามท่าทางย้อนกลับ ปิดไว้โดยค่าเริ่มต้น</string>
     <string name="feature_control">การควบคุมฟีเจอร์</string>
     <string name="home_working_mode">โหมดการทำงาน</string>
     <string name="settings_superkey_management">การจัดการ SuperKey</string>

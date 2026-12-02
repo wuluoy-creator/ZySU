@@ -1,8 +1,9 @@
 package com.zying.zysu.ui.util
 
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +31,7 @@ fun LinkifyText(
         linksList.forEach {
             addStyle(
                 style = SpanStyle(
-                    color = MaterialTheme.colorScheme.primary,
+                    color = CouiTheme.colorScheme.accent,
                     textDecoration = TextDecoration.Underline
                 ),
                 start = it.start,
@@ -44,7 +45,7 @@ fun LinkifyText(
             )
         }
     }
-    Text(
+    AppText(
         text = annotatedString,
         modifier = modifier.pointerInput(Unit) {
             detectTapGestures { offsetPosition ->

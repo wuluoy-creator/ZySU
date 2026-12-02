@@ -67,7 +67,7 @@ bash scripts/build.sh --kmi android14-6.1
 .\scripts\build.bat --kmi android14-6.1
 ```
 
-不传 `--kmi` 时构建全部四个目标。构建需要 Docker DDK、Python 3、CMake / Ninja、Android SDK / NDK 与 JDK 21；当前 Manager 使用 SDK 37、Build Tools 36.1.0、NDK 30.0.16248370。完整环境、签名配置、产物位置及本地脚本与 CI 的差异见[编译指南](docs/zh/guide/workflow-build.md)和[LKM 集成指南](docs/zh/guide/how-to-integrate.md)。
+不传 `--kmi` 时构建全部四个目标。构建需要 Docker DDK、Python 3、CMake / Ninja、Android SDK / NDK 与 JDK 21；当前 Manager 使用 SDK 37.1、Build Tools 36.1.0、NDK 30.0.16248370。完整环境、签名配置、产物位置及本地脚本与 CI 的差异见[编译指南](docs/zh/guide/workflow-build.md)和[LKM 集成指南](docs/zh/guide/how-to-integrate.md)。
 
 ## 仓库结构
 

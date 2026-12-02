@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">Atļauto saraksta atjaunošana neizdevās: %1$s</string>
     <string name="backup_allowlist">Dublēt atļauto sarakstu</string>
     <string name="restore_allowlist">Atjaunot atļauto sarakstu</string>
-    <string name="settings_custom_background">Pielāgots lietotnes fons</string>
-    <string name="settings_custom_background_summary">Izvēlieties attēlu kā fonu</string>
     <string name="settings_change_background">Mainīt fona attēlu</string>
     <string name="settings_change_background_summary">Izvēlieties jaunu attēlu, saglabājot kartīšu necaurredzamības un fona aptumšošanas iestatījumus</string>
-    <string name="settings_card_alpha">Navigācijas joslas caurspīdīgums</string>
     <string name="home_android_version">Android versija</string>
     <string name="home_device_model">Ierīces modelis</string>
     <string name="su_not_allowed">Superlietotāja tiesību piešķiršana %s nav atļauta</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">Dinamiskās krāsas</string>
     <string name="dynamic_color_summary">Dinamiskās krāsas, izmantojot sistēmas motīvus</string>
     <string name="choose_theme_color">Izvēlieties motīva krāsu</string>
-    <string name="color_default">Zila</string>
-    <string name="color_green">Zaļa</string>
-    <string name="color_purple">Violeta</string>
-    <string name="color_orange">Oranža</string>
-    <string name="color_pink">Rozā</string>
-    <string name="color_gray">Pelēka</string>
-    <string name="color_yellow">Dzeltena</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Tīrīšana pabeigta</string>
     <string name="reboot_complete_msg">Vai restartēt nekavējoties?</string>
     <string name="yes">Jā</string>
     <string name="no">Nē</string>
     <string name="home_ContributionCard_kernelsu">ZySU Vīzija</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU — izklaidei radīts KernelSU atzars. Īpašs paldies oficiālajam KernelSU projektam, kā arī SukiSU, Magisk, APatch un citiem par viņu ieguldījumu.</string>
-    <string name="theme_color">Motīva krāsa</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM labošana/instalēšana</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">Atbloķēšanas statusa slēpšana iespējota, restartējiet, lai lietotu</string>
     <string name="hide_bl_disabled_toast">Atbloķēšanas statusa slēpšana atspējota</string>
     <string name="hide_bl_change_failed">Neizdevās mainīt atbloķēšanas statusa slēpšanas iestatījumu</string>
-    <string name="appearance_settings">Pielāgot rīkjoslu</string>
     <string name="back">Atpakaļ</string>
-    <string name="background_set_success">Fons veiksmīgi iestatīts</string>
-    <string name="background_removed">Pielāgotie foni noņemti</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Izvēlieties izmantojamo WebUI dzinēju</string>
     <string name="engine_auto_select">Automātiska izvēle</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Lietotnes valoda</string>
     <string name="language_system_default">Sekot sistēmai</string>
-    <string name="settings_card_dim">Kartītes tumšuma pielāgošana</string>
     <!-- Flash related -->
     <string name="error_code">kļūdas kods</string>
     <string name="check_log">Lūdzu, pārbaudiet žurnālu</string>
@@ -452,8 +436,6 @@
     <string name="settings_webview_zygote_umount_summary">Atmontēt moduļus no WebView zygote, lai novērstu montējumu informācijas noplūdi. Tas var traucēt moduļiem, kas maina WebView resursus. Stājas spēkā pēc restartēšanas.</string>
     <string name="hide_seccomp_status">Slēpt Seccomp statusu</string>
     <string name="hide_seccomp_status_summary">Slēpt Seccomp statusu sākumlapā</string>
-    <string name="predictive_back_gesture">Paredzošais atpakaļžests</string>
-    <string name="predictive_back_gesture_summary">Atgriežoties priekšskatīt iepriekšējo lapu atbilstoši žestam. Pēc noklusējuma izslēgts.</string>
     <string name="feature_control">Funkciju pārvaldība</string>
     <string name="home_working_mode">Darbības režīms</string>
     <string name="settings_superkey_management">SuperKey pārvaldība</string>

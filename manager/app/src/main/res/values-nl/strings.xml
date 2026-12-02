@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">Herstel van toegestane lijst mislukt: %1$s</string>
     <string name="backup_allowlist">Toegestane lijst back-uppen</string>
     <string name="restore_allowlist">Toegestane lijst herstellen</string>
-    <string name="settings_custom_background">Aangepaste app-achtergrond</string>
-    <string name="settings_custom_background_summary">Selecteer een afbeelding als achtergrond</string>
     <string name="settings_change_background">Achtergrondafbeelding wijzigen</string>
     <string name="settings_change_background_summary">Kies een nieuwe afbeelding en behoud de dekking van kaarten en de diminstellingen</string>
-    <string name="settings_card_alpha">Transparantie van de navigatiebalk</string>
     <string name="home_android_version">Android-versie</string>
     <string name="home_device_model">Apparaatmodel</string>
     <string name="su_not_allowed">Supergebruiker verlenen aan %s is niet toegestaan</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">Dynamische kleuren</string>
     <string name="dynamic_color_summary">Dynamische kleuren op basis van systeemthema\'s</string>
     <string name="choose_theme_color">Kies een themakleur</string>
-    <string name="color_default">Blauw</string>
-    <string name="color_green">Groen</string>
-    <string name="color_purple">Paars</string>
-    <string name="color_orange">Oranje</string>
-    <string name="color_pink">Roze</string>
-    <string name="color_gray">Grijs</string>
-    <string name="color_yellow">Geel</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Opschonen voltooid</string>
     <string name="reboot_complete_msg">Nu meteen herstarten?</string>
     <string name="yes">Ja</string>
     <string name="no">Nee</string>
     <string name="home_ContributionCard_kernelsu">ZySU Visie</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, een fork van KernelSU die voor het plezier is ontstaan. Speciale dank aan het officiële KernelSU-project, SukiSU, Magisk, APatch en anderen voor hun bijdragen.</string>
-    <string name="theme_color">Themakleur</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM repareren/installeren</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">Verbergen van ontgrendelingsstatus ingeschakeld, herstart om toe te passen</string>
     <string name="hide_bl_disabled_toast">Verbergen van ontgrendelingsstatus uitgeschakeld</string>
     <string name="hide_bl_change_failed">Kan de instelling voor het verbergen van de ontgrendelingsstatus niet wijzigen</string>
-    <string name="appearance_settings">De werkbalk aanpassen</string>
     <string name="back">Terug</string>
-    <string name="background_set_success">Achtergrond succesvol ingesteld</string>
-    <string name="background_removed">Aangepaste achtergronden verwijderd</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Selecteer de te gebruiken WebUI-engine</string>
     <string name="engine_auto_select">Automatische selectie</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">App-taal</string>
     <string name="language_system_default">Systeem volgen</string>
-    <string name="settings_card_dim">Aanpassing van kaartdonkerte</string>
     <!-- Flash related -->
     <string name="error_code">foutcode</string>
     <string name="check_log">Controleer het logboek</string>
@@ -452,8 +436,6 @@
     <string name="settings_webview_zygote_umount_summary">Modules van WebView zygote ontkoppelen om lekken van koppelgegevens te voorkomen. Hierdoor werken modules die WebView-bronnen wijzigen mogelijk niet meer. Wordt actief na opnieuw opstarten.</string>
     <string name="hide_seccomp_status">Seccomp-status verbergen</string>
     <string name="hide_seccomp_status_summary">Seccomp-status op de startpagina verbergen</string>
-    <string name="predictive_back_gesture">Voorspellend teruggebaar</string>
-    <string name="predictive_back_gesture_summary">Tijdens het teruggebaar een voorbeeld van de vorige pagina tonen. Standaard uitgeschakeld.</string>
     <string name="feature_control">Functiebeheer</string>
     <string name="home_working_mode">Werkingsmodus</string>
     <string name="settings_superkey_management">SuperKey-beheer</string>

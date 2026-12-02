@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Obnovitev seznama dovoljenih ni uspela: %1$s</string>
     <string name="backup_allowlist">Varnostno kopiraj seznam dovoljenih</string>
     <string name="restore_allowlist">Obnovi seznam dovoljenih</string>
-    <string name="settings_custom_background">Lastno ozadje aplikacije</string>
-    <string name="settings_custom_background_summary">Izberite sliko kot ozadje</string>
     <string name="settings_change_background">Zamenjaj sliko ozadja</string>
     <string name="settings_change_background_summary">Izberite novo sliko in ohranite neprosojnost kartic ter nastavitve zatemnitve</string>
-    <string name="settings_card_alpha">Prosojnost navigacijske vrstice</string>
     <string name="home_android_version">Različica Android</string>
     <string name="home_device_model">Model naprave</string>
     <string name="su_not_allowed">Dodelitev pravic superuporabnika za %s ni dovoljena</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Dinamične barve</string>
     <string name="dynamic_color_summary">Dinamične barve z uporabo sistemskih tem</string>
     <string name="choose_theme_color">Izberite barvo teme</string>
-    <string name="color_default">Modra</string>
-    <string name="color_green">Zelena</string>
-    <string name="color_purple">Vijolična</string>
-    <string name="color_orange">Oranžna</string>
-    <string name="color_pink">Roza</string>
-    <string name="color_gray">Siva</string>
-    <string name="color_yellow">Rumena</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Čiščenje dokončano</string>
     <string name="reboot_complete_msg">Znova zaženem takoj?</string>
     <string name="yes">Da</string>
     <string name="no">Ne</string>
     <string name="home_ContributionCard_kernelsu">ZySU Vid</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, veja KernelSU, ustvarjena za zabavo. Posebna zahvala uradnemu projektu KernelSU ter projektom SukiSU, Magisk, APatch in drugim za njihove prispevke.</string>
-    <string name="theme_color">Barva teme</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Popravilo/namestitev LKM</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Skrivanje stanja odklepanja omogočeno, znova zaženite za uveljavitev</string>
     <string name="hide_bl_disabled_toast">Skrivanje stanja odklepanja onemogočeno</string>
     <string name="hide_bl_change_failed">Nastavitve skrivanja stanja odklepanja ni bilo mogoče spremeniti</string>
-    <string name="appearance_settings">Prilagodi orodno vrstico</string>
     <string name="back">Nazaj</string>
-    <string name="background_set_success">Ozadje uspešno nastavljeno</string>
-    <string name="background_removed">Lastna ozadja odstranjena</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Izberite pogon WebUI za uporabo</string>
     <string name="engine_auto_select">Samodejna izbira</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Jezik aplikacije</string>
     <string name="language_system_default">Sledi sistemu</string>
-    <string name="settings_card_dim">Prilagoditev zatemnitve kartice</string>
     <!-- Flash related -->
     <string name="error_code">koda napake</string>
     <string name="check_log">Preverite dnevnik</string>
@@ -450,8 +434,6 @@
     <string name="settings_webview_zygote_umount_summary">Odklopi module iz WebView zygote, da preprečiš uhajanje podatkov o priklopih. To lahko onemogoči module, ki spreminjajo vire WebView. Začne veljati po ponovnem zagonu.</string>
     <string name="hide_seccomp_status">Skrij stanje Seccomp</string>
     <string name="hide_seccomp_status_summary">Skrij stanje Seccomp na domači strani</string>
-    <string name="predictive_back_gesture">Predvidena poteza nazaj</string>
-    <string name="predictive_back_gesture_summary">Med potezo nazaj prikaži predogled prejšnje strani. Privzeto izklopljeno.</string>
     <string name="feature_control">Upravljanje funkcij</string>
     <string name="home_working_mode">Način delovanja</string>
     <string name="settings_superkey_management">Upravljanje SuperKey</string>

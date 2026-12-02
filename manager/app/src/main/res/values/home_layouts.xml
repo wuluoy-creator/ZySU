@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="home_layout_circle">Circle</string>
-    <string name="home_layout_grid">Grid</string>
-    <string name="home_layout_focus">Focus</string>
-    <string name="home_layout_circle_description">Compact working status above paired KSUD and SUMH cards</string>
-    <string name="home_layout_grid_description">Working card on the left; KSUD above SUMH on the right</string>
-    <string name="home_layout_focus_description">Labelled working status with spacious service tiles</string>
     <string name="home_layout_details">Full details</string>
-    <string name="home_layout_detail_action">View full %1$s</string>
-    <string name="home_layout_build_details">Device build details</string>
     <string name="home_layout_kernel_module">ZySU kernel module</string>
-    <string name="home_layout_essential">Essential information</string>
 </resources>

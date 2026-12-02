@@ -175,11 +175,8 @@
     <string name="allowlist_restore_failed">应用列表还原失败：%1$s</string>
     <string name="backup_allowlist">备份应用列表</string>
     <string name="restore_allowlist">还原应用列表</string>
-    <string name="settings_custom_background">自定义背景</string>
-    <string name="settings_custom_background_summary">选择一张图片作为应用背景</string>
     <string name="settings_change_background">更换背景图片</string>
     <string name="settings_change_background_summary">选择新图片，并保留卡片不透明度和背景压暗等设置</string>
-    <string name="settings_card_alpha">卡片不透明度</string>
     <string name="home_android_version">Android 版本</string>
     <string name="home_device_model">设备型号</string>
     <string name="su_not_allowed">不允许授予 %s 超级用户权限</string>
@@ -217,23 +214,12 @@
     <string name="dynamic_color_title">动态颜色</string>
     <string name="dynamic_color_summary">使用系统主题的动态颜色</string>
     <string name="choose_theme_color">选择主题色</string>
-    <string name="color_default">蓝色</string>
-    <string name="color_green">绿色</string>
-    <string name="color_purple">紫色</string>
-    <string name="color_orange">橙色</string>
-    <string name="color_pink">粉色</string>
-    <string name="color_gray">高级灰</string>
-    <string name="color_yellow">黄色</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">刷写完成</string>
     <string name="reboot_complete_msg">是否立即重启？</string>
     <string name="yes">是</string>
     <string name="no">否</string>
     <string name="home_ContributionCard_kernelsu">ZySU 愿景</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU，一个为玩而生的 KernelSU 分支。 特别感谢 KernelSU 官方项目以及SukiSU、Magisk、APatch等做出的贡献。</string>
-    <string name="predictive_back_gesture">预测性返回手势</string>
-    <string name="predictive_back_gesture_summary">返回时随手势预览上一页，默认关闭</string>
-    <string name="theme_color">主题颜色</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM 修补/安装</string>
@@ -249,10 +235,7 @@
     <string name="hide_bl_enabled_toast">解锁状态隐藏已启用</string>
     <string name="hide_bl_disabled_toast">解锁状态隐藏已禁用</string>
     <string name="hide_bl_change_failed">解锁状态隐藏设置失败</string>
-    <string name="appearance_settings">外观设置</string>
     <string name="back">返回</string>
-    <string name="background_set_success">背景设置成功</string>
-    <string name="background_removed">已移除自定义背景</string>
     <!-- Webui X settings -->
     <string name="use_webuix">选择使用的 WebUI 引擎</string>
     <string name="engine_auto_select">自动选择</string>
@@ -276,7 +259,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">应用语言</string>
     <string name="language_system_default">跟随系统</string>
-    <string name="settings_card_dim">卡片暗度调节</string>
     <!-- Flash related -->
     <string name="error_code">错误代码</string>
     <string name="check_log">请查看日志</string>
@@ -675,4 +657,5 @@
     <string name="module_preinit_unsupported">preinit 未生效：当前内核不支持</string>
     <string name="webui_downloads">WebUI 下载</string>
     <string name="webui_download_saved">已保存到下载目录：%1$s</string>
+    <string name="ui_operation_loading">正在处理…</string>
 </resources>

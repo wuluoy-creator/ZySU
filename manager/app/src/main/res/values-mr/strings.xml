@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">परवानगी यादी पुनर्संचयन अयशस्वी: %1$s</string>
     <string name="backup_allowlist">परवानगी यादी बॅकअप करा</string>
     <string name="restore_allowlist">परवानगी यादी पुनर्संचयित करा</string>
-    <string name="settings_custom_background">कस्टम अॅप पार्श्वभूमी</string>
-    <string name="settings_custom_background_summary">पार्श्वभूमी म्हणून प्रतिमा निवडा</string>
     <string name="settings_change_background">पार्श्वभूमी प्रतिमा बदला</string>
     <string name="settings_change_background_summary">कार्ड अपारदर्शकता आणि पार्श्वभूमी मंद करण्याची सेटिंग्ज राखून नवीन प्रतिमा निवडा</string>
-    <string name="settings_card_alpha">नेव्हिगेशन बार पारदर्शकता</string>
     <string name="home_android_version">Android आवृत्ती</string>
     <string name="home_device_model">डिव्हाइस मॉडेल</string>
     <string name="su_not_allowed">%s ला सुपरयूजर देण्याची परवानगी नाही</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">डायनॅमिक रंग</string>
     <string name="dynamic_color_summary">सिस्टम थीम वापरून डायनॅमिक रंग</string>
     <string name="choose_theme_color">थीम रंग निवडा</string>
-    <string name="color_default">निळा</string>
-    <string name="color_green">हिरवा</string>
-    <string name="color_purple">जांभळा</string>
-    <string name="color_orange">केशरी</string>
-    <string name="color_pink">गुलाबी</string>
-    <string name="color_gray">करडा</string>
-    <string name="color_yellow">पिवळा</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">साफसफाई पूर्ण</string>
     <string name="reboot_complete_msg">लगेच रीबूट करायचे?</string>
     <string name="yes">होय</string>
     <string name="no">नाही</string>
     <string name="home_ContributionCard_kernelsu">ZySU दृष्टी</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, मजेसाठी जन्माला आलेली KernelSU ची एक शाखा. अधिकृत KernelSU प्रकल्प तसेच SukiSU, Magisk, APatch आणि इतरांचे त्यांच्या योगदानाबद्दल विशेष आभार.</string>
-    <string name="theme_color">थीम रंग</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM दुरुस्ती/इंस्टॉलेशन</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">अनलॉक स्थिती लपवणे सक्षम केले, लागू करण्यासाठी रीबूट करा</string>
     <string name="hide_bl_disabled_toast">अनलॉक स्थिती लपवणे अक्षम केले</string>
     <string name="hide_bl_change_failed">अनलॉक स्थिती लपवणे सेटिंग बदलण्यात अयशस्वी</string>
-    <string name="appearance_settings">टूलबार सानुकूलित करा</string>
     <string name="back">मागे</string>
-    <string name="background_set_success">पार्श्वभूमी यशस्वीरित्या सेट केली</string>
-    <string name="background_removed">कस्टम पार्श्वभूमी काढल्या</string>
     <!-- Webui X settings -->
     <string name="use_webuix">वापरण्यासाठी WebUI इंजिन निवडा</string>
     <string name="engine_auto_select">स्वयंचलित निवड</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">अॅप भाषा</string>
     <string name="language_system_default">सिस्टमचे अनुसरण करा</string>
-    <string name="settings_card_dim">कार्ड गडदपणा समायोजन</string>
     <!-- Flash related -->
     <string name="error_code">त्रुटी कोड</string>
     <string name="check_log">कृपया लॉग तपासा</string>
@@ -465,8 +449,6 @@
     <string name="settings_webview_zygote_umount_summary">माउंट माहिती उघड होण्यापासून रोखण्यासाठी WebView zygote मधून मॉड्यूल अनमाउंट करा. त्यामुळे WebView संसाधने बदलणारे मॉड्यूल काम करेनासे होऊ शकतात. रीस्टार्टनंतर लागू होईल.</string>
     <string name="hide_seccomp_status">Seccomp स्थिती लपवा</string>
     <string name="hide_seccomp_status_summary">मुख्यपृष्ठावरील Seccomp स्थितीची माहिती लपवा</string>
-    <string name="predictive_back_gesture">अंदाजाधारित मागे जाण्याचा जेस्चर</string>
-    <string name="predictive_back_gesture_summary">मागे जाण्याच्या जेस्चरसोबत मागील पृष्ठाचे पूर्वावलोकन दाखवा. डीफॉल्टनुसार बंद आहे.</string>
     <string name="feature_control">सुविधा नियंत्रण</string>
     <string name="home_working_mode">कार्य मोड</string>
     <string name="settings_superkey_management">SuperKey व्यवस्थापन</string>

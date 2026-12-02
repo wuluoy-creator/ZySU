@@ -1,15 +1,13 @@
 package com.zying.zysu.ui.component
 
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.border
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -30,11 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
-import com.zying.zysu.ui.theme.getCardColors
-import com.zying.zysu.ui.theme.AppearancePreferences
-import com.zying.zysu.ui.theme.getCardShape
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardElevation
 
 /** A compact, fully tappable summary; its details live in a native dialog. */
 @Composable
@@ -48,14 +41,12 @@ internal fun HomeSummaryCard(
     supportingText: String? = null,
     descriptionColor: Color = Color.Unspecified,
 ) {
-    ElevatedCard(
+    Panel(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = 136.dp)
-            .border(getCardBorder(), getCardShape()),
-        shape = getCardShape(),
-        colors = getCardColors(MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = getCardElevation(),
+            .heightIn(min = 136.dp),
+        shape = CouiPageDefaults.shape,
+        color = CouiTheme.colorScheme.card,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(18.dp),
@@ -73,28 +64,28 @@ internal fun HomeSummaryCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    AppText(title, style = ZysuType.heading)
                     if (!subtitle.isNullOrBlank()) {
-                        Text(
+                        AppText(
                             subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = ZysuType.supporting,
+                            color = CouiTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
             if (!description.isNullOrBlank()) {
-                Text(
+                AppText(
                     description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (descriptionColor == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else descriptionColor,
+                    style = ZysuType.supporting,
+                    color = if (descriptionColor == Color.Unspecified) CouiTheme.colorScheme.onSurfaceVariant else descriptionColor,
                 )
             }
             if (!supportingText.isNullOrBlank()) {
-                Text(
+                AppText(
                     supportingText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -106,10 +97,14 @@ internal fun HomeSummaryCard(
 internal fun HomeCardIcon(
     icon: ImageVector,
     modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.primary,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    tint: Color = CouiTheme.colorScheme.accent,
+    containerColor: Color = CouiTheme.colorScheme.container,
 ) {
-    YukiIconBadge(icon = icon, modifier = modifier, tint = tint, containerColor = containerColor)
+    GlyphTile(
+        icon = icon,
+        modifier = modifier,
+        tint = tint,
+    )
 }
 
 /** Small title treatment for the tappable half-width home cards. */
@@ -127,23 +122,27 @@ internal fun HomeStatusCardHeader(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
+        SurfaceBox(
             modifier = Modifier.size(32.dp),
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            shape = CouiShape(12.dp),
+            color = CouiTheme.colorScheme.container,
+            contentColor = if (enabled) CouiTheme.colorScheme.accent else CouiTheme.colorScheme.onSurfaceVariant,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                YukiIcon(icon, null, Modifier.size(20.dp))
+                Glyph(
+                    icon,
+                    null,
+                    Modifier.size(20.dp),
+                )
             }
         }
-        Text(
+        AppText(
             title,
             modifier = Modifier.clearAndSetSemantics {
                 heading()
                 contentDescription = description
             },
-            style = MaterialTheme.typography.titleMedium,
+            style = ZysuType.heading,
             fontWeight = FontWeight.SemiBold,
         )
     }
@@ -202,20 +201,32 @@ internal fun HomeCompactServiceContent(
                 Row(Modifier.heightIn(min = 24.dp).testTag("service-$tag-header")
                     .clearAndSetSemantics { heading(); contentDescription = description },
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    YukiIcon(icon, null, Modifier.size(20.dp),
-                        tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Glyph(
+                        icon,
+                        null,
+                        Modifier.size(20.dp),
+                        tint = if (enabled) CouiTheme.colorScheme.accent else CouiTheme.colorScheme.onSurfaceVariant,
+                    )
+                    AppText(title, style = ZysuType.heading, fontWeight = FontWeight.SemiBold)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                    AppText(label, Modifier.weight(1f, fill = false), style = ZysuType.caption,
+                        color = CouiTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    AppText(value, Modifier.weight(1f), style = ZysuType.supporting,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            IconButton(onClick = onDetails, modifier = Modifier.size(48.dp).testTag("service-$tag-value")
-                .semantics { contentDescription = valueDescription }) {
-                YukiIcon(Icons.Outlined.Info, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            GlyphButton(
+                onClick = onDetails,
+                modifier = Modifier.size(48.dp).testTag("service-$tag-value")
+                .semantics { contentDescription = valueDescription },
+            ) {
+                Glyph(
+                    AppGlyph.Info,
+                    null,
+                    Modifier.size(16.dp),
+                    tint = CouiTheme.colorScheme.accent,
+                )
             }
         }
         status()
@@ -232,7 +243,8 @@ internal fun HomeServiceValueRow(
     tag: String,
     onDetails: () -> Unit,
 ) {
-    TextButton(
+    ActionButton(
+        variant = ActionVariant.Quiet,
         onClick = onDetails,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("service-$tag-value")
             .semantics { contentDescription = description },
@@ -241,13 +253,17 @@ internal fun HomeServiceValueRow(
         contentPadding = PaddingValues(0.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
+            AppText(label, style = ZysuType.caption,
+                color = CouiTheme.colorScheme.onSurfaceVariant)
+            AppText(value, style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurface,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
-        YukiIcon(Icons.Outlined.Info, stringResource(R.string.home_layout_details), Modifier.size(16.dp))
+        Glyph(
+            AppGlyph.Info,
+            stringResource(R.string.home_layout_details),
+            Modifier.size(16.dp),
+        )
     }
 }
 
@@ -262,39 +278,8 @@ internal fun HomeServiceStatusRow(
         .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         icon()
-        Text(text, style = MaterialTheme.typography.labelMedium, color = color)
+        AppText(text, style = ZysuType.caption, color = color)
     }
 }
 
 /** One clear installation summary above a pair of compact detail tiles. */
-@Composable
-internal fun HomeStatusLayout(
-    modifier: Modifier = Modifier,
-    listLayout: Boolean = false,
-    status: @Composable (Modifier) -> Unit,
-    daemon: @Composable (Modifier) -> Unit,
-    kernel: @Composable (Modifier) -> Unit,
-) {
-    val largeText = LocalDensity.current.fontScale * AppearancePreferences.fontScale >= 1.3f
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val stack = listLayout || largeText || maxWidth < 300.dp
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            status(Modifier.fillMaxWidth())
-            if (stack) {
-                daemon(Modifier.fillMaxWidth())
-                kernel(Modifier.fillMaxWidth())
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    daemon(Modifier.weight(1f).fillMaxHeight())
-                    kernel(Modifier.weight(1f).fillMaxHeight())
-                }
-            }
-        }
-    }
-}

@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Не вдалося відновити білий список: %1$s</string>
     <string name="backup_allowlist">Резервна копія білого списку</string>
     <string name="restore_allowlist">Відновити білий список</string>
-    <string name="settings_custom_background">Власний фон додатку</string>
-    <string name="settings_custom_background_summary">Вибрати зображення як фон</string>
     <string name="settings_change_background">Змінити фонове зображення</string>
     <string name="settings_change_background_summary">Виберіть нове зображення, зберігши непрозорість карток і налаштування затемнення</string>
-    <string name="settings_card_alpha">Прозорість панелі навігації</string>
     <string name="home_android_version">Версія Android</string>
     <string name="home_device_model">Модель пристрою</string>
     <string name="su_not_allowed">Надання прав суперкористувача для %s заборонено</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Динамічні кольори</string>
     <string name="dynamic_color_summary">Динамічні кольори з використанням системних тем</string>
     <string name="choose_theme_color">Вибрати колір теми</string>
-    <string name="color_default">Синій</string>
-    <string name="color_green">Зелений</string>
-    <string name="color_purple">Фіолетовий</string>
-    <string name="color_orange">Помаранчевий</string>
-    <string name="color_pink">Рожевий</string>
-    <string name="color_gray">Сірий</string>
-    <string name="color_yellow">Жовтий</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Очищення завершено</string>
     <string name="reboot_complete_msg">Перезавантажитися негайно?</string>
     <string name="yes">Так</string>
     <string name="no">Ні</string>
     <string name="home_ContributionCard_kernelsu">ZySU Бачення</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU — форк KernelSU, створений заради задоволення. Особлива подяка офіційному проєкту KernelSU, а також SukiSU, Magisk, APatch та іншим за їхній внесок.</string>
-    <string name="theme_color">Колір теми</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Відновлення/встановлення LKM</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Приховування стану розблокування увімкнено, перезавантажте, щоб застосувати</string>
     <string name="hide_bl_disabled_toast">Приховування стану розблокування вимкнено</string>
     <string name="hide_bl_change_failed">Не вдалося змінити налаштування приховування стану розблокування</string>
-    <string name="appearance_settings">Налаштувати панель інструментів</string>
     <string name="back">Повернутися</string>
-    <string name="background_set_success">Фон успішно встановлено</string>
-    <string name="background_removed">Видалено власні фони</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Виберіть рушій WebUI для використання</string>
     <string name="engine_auto_select">Автоматичний вибір</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Мова додатку</string>
     <string name="language_system_default">Як у системі</string>
-    <string name="settings_card_dim">Налаштування затемнення карток</string>
     <!-- Flash related -->
     <string name="error_code">код помилки</string>
     <string name="check_log">Будь ласка, перевірте лог</string>
@@ -452,8 +436,6 @@
     <string name="settings_webview_zygote_umount_summary">Демонтувати модулі з WebView zygote, щоб запобігти витоку відомостей про монтування. Модулі, які змінюють ресурси WebView, можуть перестати працювати. Набуде чинності після перезавантаження.</string>
     <string name="hide_seccomp_status">Приховати стан Seccomp</string>
     <string name="hide_seccomp_status_summary">Приховати відомості про стан Seccomp на головній сторінці</string>
-    <string name="predictive_back_gesture">Передбачувальний жест «Назад»</string>
-    <string name="predictive_back_gesture_summary">Показувати попередню сторінку відповідно до жесту повернення. Типово вимкнено</string>
     <string name="feature_control">Керування функціями</string>
     <string name="home_working_mode">Режим роботи</string>
     <string name="settings_superkey_management">Керування суперключем</string>

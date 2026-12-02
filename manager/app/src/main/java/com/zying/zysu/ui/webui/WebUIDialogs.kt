@@ -1,13 +1,11 @@
 package com.zying.zysu.ui.webui
 
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.content.Intent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import com.zying.zysu.ui.component.YukiAlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -25,24 +23,25 @@ fun HandleWebUIEvent(
         is WebUIEvent.ShowAlert -> {
             val showDialog = remember(event) { mutableStateOf(true) }
             if (showDialog.value) {
-                YukiAlertDialog(
+                ModalPanel(
                     onDismissRequest = {
                         webUIState.onAlertResult()
                         showDialog.value = false
                     },
-                    confirmButton = {
-                        TextButton(
+                    primaryActions = {
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
                             onClick = {
                                 webUIState.onAlertResult()
                                 showDialog.value = false
                             },
                         ) {
-                            Text(stringResource(R.string.confirm))
+                            AppText(stringResource(R.string.confirm))
                         }
                     },
-                    text = {
-                        Text(event.message)
-                    }
+                    body = {
+                        AppText(event.message)
+                    },
                 )
             }
         }
@@ -50,34 +49,36 @@ fun HandleWebUIEvent(
         is WebUIEvent.ShowConfirm -> {
             val showDialog = remember(event) { mutableStateOf(true) }
             if (showDialog.value) {
-                YukiAlertDialog(
+                ModalPanel(
                     onDismissRequest = {
                         webUIState.onConfirmResult(false)
                         showDialog.value = false
                     },
-                    confirmButton = {
-                        TextButton(
+                    primaryActions = {
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
                             onClick = {
                                 webUIState.onConfirmResult(true)
                                 showDialog.value = false
                             },
                         ) {
-                            Text(stringResource(R.string.confirm))
+                            AppText(stringResource(R.string.confirm))
                         }
                     },
-                    dismissButton = {
-                        TextButton(
+                    secondaryActions = {
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
                             onClick = {
                                 webUIState.onConfirmResult(false)
                                 showDialog.value = false
                             },
                         ) {
-                            Text(stringResource(android.R.string.cancel))
+                            AppText(stringResource(android.R.string.cancel))
                         }
                     },
-                    text = {
-                        Text(event.message)
-                    }
+                    body = {
+                        AppText(event.message)
+                    },
                 )
             }
         }
@@ -86,41 +87,43 @@ fun HandleWebUIEvent(
             val showDialog = remember(event) { mutableStateOf(true) }
             val state = remember(event) { mutableStateOf(event.defaultValue) }
             if (showDialog.value) {
-                YukiAlertDialog(
+                ModalPanel(
                     onDismissRequest = {
                         webUIState.onPromptResult(null)
                         showDialog.value = false
                     },
-                    confirmButton = {
-                        TextButton(
+                    primaryActions = {
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
                             onClick = {
                                 webUIState.onPromptResult(state.value)
                                 showDialog.value = false
                             },
                         ) {
-                            Text(stringResource(R.string.confirm))
+                            AppText(stringResource(R.string.confirm))
                         }
                     },
-                    dismissButton = {
-                        TextButton(
+                    secondaryActions = {
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
                             onClick = {
                                 webUIState.onPromptResult(null)
                                 showDialog.value = false
                             },
                         ) {
-                            Text(stringResource(android.R.string.cancel))
+                            AppText(stringResource(android.R.string.cancel))
                         }
                     },
-                    text = {
+                    body = {
                         Column {
-                            OutlinedTextField(
-                                label = { Text(event.message) },
+                            FormField(
+                                label = { AppText(event.message) },
                                 value = state.value,
                                 onValueChange = { state.value = it },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                    }
+                    },
                 )
             }
         }

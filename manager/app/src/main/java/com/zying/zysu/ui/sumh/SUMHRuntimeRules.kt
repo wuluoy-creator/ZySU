@@ -1,5 +1,9 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -13,9 +17,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -30,9 +31,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiAlertDialog
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as Controller
 import kotlinx.coroutines.launch
 
@@ -82,16 +80,22 @@ internal fun RulesTab(
     val filtering = query.isNotEmpty() || filter != RuntimeRuleFilter.All
     val selected = remember(activeRules, selectedKey) { activeRules.find { runtimeRuleKey(it) == selectedKey } }
 
-    if (showClearDialog) YukiAlertDialog(
+    if (showClearDialog) ModalPanel(
         onDismissRequest = { showClearDialog = false },
-        title = { Text(stringResource(R.string.sumh_rules_clear_all)) },
-        text = { Text(stringResource(R.string.sumh_rules_clear_confirm)) },
-        confirmButton = {
-            TextButton(enabled = controlsEnabled,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                onClick = { showClearDialog = false; onClearAll() }) { Text(stringResource(R.string.sumh_rules_clear)) }
+        heading = { AppText(stringResource(R.string.sumh_rules_clear_all)) },
+        body = { AppText(stringResource(R.string.sumh_rules_clear_confirm)) },
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                enabled = controlsEnabled,
+                ink = ZysuColors.danger,
+                onClick = { showClearDialog = false; onClearAll() },
+            ) { AppText(stringResource(R.string.sumh_rules_clear)) }
         },
-        dismissButton = { TextButton(onClick = { showClearDialog = false }) { Text(stringResource(R.string.sumh_rules_cancel)) } },
+        secondaryActions = { ActionButton(
+            variant = ActionVariant.Quiet,
+            onClick = { showClearDialog = false },
+        ) { AppText(stringResource(R.string.sumh_rules_cancel)) } },
     )
     if (selected != null) RuntimeRuleDetails(selected, onDismiss = { selectedKey = null })
 
@@ -104,68 +108,95 @@ internal fun RulesTab(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (sumhStatus != Controller.SUMHStatus.AVAILABLE) {
-            item("unavailable") { YukiPanel { Text(stringResource(R.string.sumh_rules_not_available), Modifier.padding(16.dp)) } }
+            item("unavailable") { Panel { AppText(stringResource(R.string.sumh_rules_not_available), Modifier.padding(16.dp)) } }
         } else {
             item("actions") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = onRefresh, enabled = controlsEnabled) {
-                        YukiIcon(Icons.Filled.Refresh, null)
+                    ActionButton(
+                        variant = ActionVariant.Outline,
+                        onClick = onRefresh,
+                        enabled = controlsEnabled,
+                    ) {
+                        Glyph(
+                            AppGlyph.Refresh,
+                            null,
+                        )
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.sumh_rules_refresh))
+                        AppText(stringResource(R.string.sumh_rules_refresh))
                     }
-                    TextButton(onClick = { showClearDialog = true }, enabled = controlsEnabled && activeRules.isNotEmpty(),
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                        Text(stringResource(R.string.sumh_rules_clear_all))
+                    ActionButton(
+                        variant = ActionVariant.Quiet,
+                        onClick = { showClearDialog = true },
+                        enabled = controlsEnabled && activeRules.isNotEmpty(),
+                        ink = ZysuColors.danger,
+                    ) {
+                        AppText(stringResource(R.string.sumh_rules_clear_all))
                     }
                 }
             }
             item("search") {
-                OutlinedTextField(query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                    singleLine = true, label = { Text(stringResource(R.string.sumh_runtime_search)) },
+                FormField(
+                    query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { AppText(stringResource(R.string.sumh_runtime_search)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                    leadingIcon = { YukiIcon(Icons.Filled.Search, null) },
-                    trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
-                        YukiIcon(Icons.Filled.Close, stringResource(R.string.sumh_runtime_clear_search))
+                    leadingIcon = { Glyph(
+                        AppGlyph.Search,
+                        null,
+                    ) },
+                    trailingIcon = { if (query.isNotEmpty()) GlyphButton(onClick = { query = "" }) {
+                        Glyph(
+                            AppGlyph.Close,
+                            stringResource(R.string.sumh_runtime_clear_search),
+                        )
                     } },
                 )
             }
             item("filters") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RuntimeRuleFilter.entries.forEach { option ->
-                        FilterChip(selected = filter == option, onClick = { filter = option; focus.clearFocus() },
-                            label = { Text(stringResource(option.label)) })
+                        ChoicePill(
+                            selected = filter == option,
+                            onClick = { filter = option; focus.clearFocus() },
+                            label = { AppText(stringResource(option.label)) },
+                        )
                     }
                 }
             }
             item("count") {
-                Text(
+                AppText(
                     if (filtering) stringResource(R.string.sumh_runtime_filtered_count, visible.size, activeRules.size)
                     else stringResource(R.string.sumh_rules_runtime_count, activeRules.size),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = ZysuType.heading,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (rulesIncomplete) item("incomplete") {
-                Text(stringResource(R.string.sumh_rules_runtime_incomplete),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                AppText(stringResource(R.string.sumh_rules_runtime_incomplete),
+                    style = ZysuType.supporting, color = ZysuColors.danger)
             }
             item("hint") {
-                Text(stringResource(R.string.sumh_rules_runtime_hint),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                AppText(stringResource(R.string.sumh_rules_runtime_hint),
+                    style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
             }
             items(visible, key = ::runtimeRuleKey, contentType = { it.type }) { rule ->
                 RuntimeRuleItem(rule, onClick = { focus.clearFocus(); selectedKey = runtimeRuleKey(rule) })
             }
             if (visible.isEmpty()) item("empty") {
                 Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(if (filtering) R.string.sumh_runtime_no_matches else R.string.sumh_rules_runtime_empty),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (filtering) TextButton(onClick = {
+                    AppText(stringResource(if (filtering) R.string.sumh_runtime_no_matches else R.string.sumh_rules_runtime_empty),
+                        color = CouiTheme.colorScheme.onSurfaceVariant)
+                    if (filtering) ActionButton(
+                        variant = ActionVariant.Quiet,
+                        onClick = {
                         query = ""; filter = RuntimeRuleFilter.All; focus.clearFocus()
                         scope.launch { listState.scrollToItem(0) }
-                    }) {
-                        Text(stringResource(R.string.sumh_runtime_reset_filters))
+                    },
+                    ) {
+                        AppText(stringResource(R.string.sumh_runtime_reset_filters))
                     }
                 }
             }
@@ -188,23 +219,23 @@ private fun runtimeRuleTitle(rule: Controller.ActiveRule): String = stringResour
 
 @Composable
 private fun RuntimeRuleItem(rule: Controller.ActiveRule, onClick: () -> Unit) {
-    YukiPanel {
+    Panel {
         Column(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.sumh_runtime_details), onClick = onClick)
             .padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(runtimeRuleTitle(rule), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            AppText(runtimeRuleTitle(rule), style = ZysuType.heading, color = CouiTheme.colorScheme.accent)
             if (rule.type !in runtimeFeatures) {
                 RuntimePath(if (rule.rawOperands) R.string.sumh_runtime_original_paths else R.string.sumh_runtime_visible_path, rule.src)
                 rule.target?.let { RuntimePath(R.string.sumh_runtime_source_path, it) }
             }
-            if (rule.rawOperands) Text(stringResource(R.string.sumh_rules_runtime_raw_operands),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (rule.hideState != null) Text(userHideStatus(rule), style = MaterialTheme.typography.bodySmall,
-                color = if (rule.hideState == 3) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(when {
+            if (rule.rawOperands) AppText(stringResource(R.string.sumh_rules_runtime_raw_operands),
+                style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
+            if (rule.hideState != null) AppText(userHideStatus(rule), style = ZysuType.supporting,
+                color = if (rule.hideState == 3) ZysuColors.danger else CouiTheme.colorScheme.onSurfaceVariant)
+            AppText(stringResource(when {
                 rule.isUserDefined -> R.string.sumh_rule_user
                 rule.type in runtimeFeatures -> R.string.sumh_rules_runtime_feature
                 else -> R.string.sumh_rules_runtime_path
-            }), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }), style = ZysuType.caption, color = CouiTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -212,8 +243,8 @@ private fun RuntimeRuleItem(rule: Controller.ActiveRule, onClick: () -> Unit) {
 @Composable
 private fun RuntimePath(label: Int, path: String, expanded: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(path, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
+        AppText(stringResource(label), style = ZysuType.caption, color = CouiTheme.colorScheme.onSurfaceVariant)
+        AppText(path, fontFamily = FontFamily.Monospace, style = ZysuType.supporting,
             maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -226,25 +257,34 @@ private fun RuntimeRuleDetails(rule: Controller.ActiveRule, onDismiss: () -> Uni
         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
             .setPrimaryClip(ClipData.newPlainText(title, path))
     }
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
+        heading = { AppText(title) },
+        body = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (rule.type in runtimeFeatures) Text(stringResource(R.string.sumh_rules_runtime_feature))
+                if (rule.type in runtimeFeatures) AppText(stringResource(R.string.sumh_rules_runtime_feature))
                 else {
                     SelectionContainer { RuntimePath(if (rule.rawOperands) R.string.sumh_runtime_original_paths else R.string.sumh_runtime_visible_path, rule.src, expanded = true) }
-                    TextButton(onClick = { copyPath(rule.src) }) {
-                        Text(stringResource(if (rule.rawOperands) R.string.sumh_runtime_copy_original else R.string.sumh_runtime_copy_visible))
+                    ActionButton(
+                        variant = ActionVariant.Quiet,
+                        onClick = { copyPath(rule.src) },
+                    ) {
+                        AppText(stringResource(if (rule.rawOperands) R.string.sumh_runtime_copy_original else R.string.sumh_runtime_copy_visible))
                     }
                     rule.target?.let { target ->
                         SelectionContainer { RuntimePath(R.string.sumh_runtime_source_path, target, expanded = true) }
-                        TextButton(onClick = { copyPath(target) }) { Text(stringResource(R.string.sumh_runtime_copy_source)) }
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
+                            onClick = { copyPath(target) },
+                        ) { AppText(stringResource(R.string.sumh_runtime_copy_source)) }
                     }
                 }
-                if (rule.rawOperands) Text(stringResource(R.string.sumh_rules_runtime_raw_operands))
+                if (rule.rawOperands) AppText(stringResource(R.string.sumh_rules_runtime_raw_operands))
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+        primaryActions = { ActionButton(
+            variant = ActionVariant.Quiet,
+            onClick = onDismiss,
+        ) { AppText(stringResource(R.string.close)) } },
     )
 }

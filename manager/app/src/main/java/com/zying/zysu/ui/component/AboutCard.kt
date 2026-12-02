@@ -1,10 +1,11 @@
 package com.zying.zysu.ui.component
 
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -13,38 +14,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.zying.zysu.BuildConfig
 import com.zying.zysu.R
-import com.zying.zysu.ui.theme.getCardBorder
 
-@Preview
-@Composable
-fun AboutCard() {
-    val shape = MaterialTheme.shapes.extraLarge
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth().border(getCardBorder(), shape),
-        shape = shape,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp)
-        ) {
-            AboutCardContent()
-        }
-    }
-}
 
 @Composable
 fun AboutDialog(dismiss: () -> Unit) {
-    Dialog(
-        onDismissRequest = { dismiss() }
-    ) {
-        Box(modifier = Modifier.clickHapticFeedback()) {
-            AboutCard()
-        }
-    }
+    ManagerDialog(
+        title = stringResource(R.string.about),
+        onDismissRequest = dismiss,
+        primary = CouiDialogAction(stringResource(android.R.string.ok), dismiss),
+    ) { AboutCardContent() }
 }
 
 @Composable
@@ -61,13 +41,13 @@ private fun AboutCardContent() {
 
             Column {
 
-                Text(
+                AppText(
                     stringResource(id = R.string.app_name),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal)
+                    style = ZysuType.pageTitle.copy(fontWeight = FontWeight.Normal)
                 )
-                Text(
+                AppText(
                     BuildConfig.VERSION_NAME,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = ZysuType.supporting
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -80,19 +60,19 @@ private fun AboutCardContent() {
                     ),
                     linkStyles = TextLinkStyles(
                         style = SpanStyle(
-                            color = MaterialTheme.colorScheme.primary,
+                            color = CouiTheme.colorScheme.accent,
                             textDecoration = TextDecoration.Underline
                         ),
                         pressedStyle = SpanStyle(
-                            color = MaterialTheme.colorScheme.primary,
-                            background = MaterialTheme.colorScheme.secondaryContainer,
+                            color = CouiTheme.colorScheme.accent,
+                            background = ZysuColors.accentWash,
                             textDecoration = TextDecoration.Underline
                         )
                     )
                 )
-                Text(
+                AppText(
                     text = annotatedString,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = ZysuType.supporting
                 )
             }
         }

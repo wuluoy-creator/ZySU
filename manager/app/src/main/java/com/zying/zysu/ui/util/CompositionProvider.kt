@@ -1,6 +1,7 @@
 package com.zying.zysu.ui.util
 
 import androidx.compose.runtime.compositionLocalOf
+import com.zying.zysu.ui.navigation.ManagerRoute
 
 val LocalSnackbarHost = compositionLocalOf<SnackbarController> {
     error("CompositionLocal LocalSnackbarController not present")
@@ -9,7 +10,7 @@ val LocalSnackbarHost = compositionLocalOf<SnackbarController> {
 class NavigationLeaveGuard {
     private data class Registration(
         val owner: Any,
-        val route: String,
+        val route: ManagerRoute,
         val interceptor: (navigate: () -> Unit, onIntercepted: () -> Unit) -> Unit,
     )
 
@@ -17,7 +18,7 @@ class NavigationLeaveGuard {
 
     fun register(
         owner: Any,
-        route: String,
+        route: ManagerRoute,
         interceptor: (navigate: () -> Unit, onIntercepted: () -> Unit) -> Unit,
     ) {
         registration = Registration(owner, route, interceptor)
@@ -29,7 +30,7 @@ class NavigationLeaveGuard {
         }
     }
 
-    fun navigateOrIntercept(route: String?, onIntercepted: () -> Unit = {}, navigate: () -> Unit) {
+    fun navigateOrIntercept(route: ManagerRoute?, onIntercepted: () -> Unit = {}, navigate: () -> Unit) {
         val current = registration
         if (current != null && current.route == route) {
             current.interceptor(navigate, onIntercepted)

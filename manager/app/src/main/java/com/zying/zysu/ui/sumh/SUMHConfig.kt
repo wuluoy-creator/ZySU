@@ -1,5 +1,14 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.layout.Divider
+import com.itos.coui.theme.LocalCouiContentColor
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
 import android.content.Context
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -13,10 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.listSaver
@@ -49,36 +54,19 @@ import androidx.compose.ui.unit.sp
 import com.zying.zysu.ui.util.SnackbarController
 import com.zying.zysu.ui.util.rememberSnackbarController
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPanel
-import com.zying.zysu.ui.component.YukiAlertDialog
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.component.yukiTopFade
 import com.zying.zysu.ui.screen.WorkspaceOperationGuard
 import com.zying.zysu.ui.screen.WorkspaceTabs
-import com.zying.zysu.ui.theme.UtilityPreviewTheme
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as SUMHManager
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter.SUMHStatus
-import com.zying.zysu.ui.theme.getCardColors
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardElevation
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.SUMHConfigScreenDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
-import ui.screen.moreSettings.component.MoreSettingsItemPosition
-import ui.screen.moreSettings.component.SwitchSettingItem
+import com.zying.zysu.ui.component.ToggleRow
 
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
-fun SUMHConfigScreen(navigator: DestinationsNavigator) {
+fun SUMHConfigScreen(navigator: ManagerNavigator) {
     var selectedSection by rememberSaveable { mutableStateOf(SUMHSection.Status) }
     var diagnosticSection by rememberSaveable { mutableStateOf(SUMHSection.Runtime) }
     val mainSection = if (selectedSection == SUMHSection.Kernel) SUMHSection.Isolation
@@ -88,14 +76,20 @@ fun SUMHConfigScreen(navigator: DestinationsNavigator) {
     var backupBusy by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
     val saving = workspaceSaving || backupBusy
-    WorkspaceOperationGuard(saving, SUMHConfigScreenDestination.route)
-    Scaffold(
+    WorkspaceOperationGuard(saving, ManagerRoute.Sumh)
+    Page(
         topBar = {
-            YukiTopAppBar(
-                title = { YukiTopBarTitle(stringResource(R.string.sumh_title)) },
+            PageBar(
+                title = { PageTitle(stringResource(R.string.sumh_title)) },
                 navigationIcon = {
-                    IconButton(onClick = { if (!saving) navigator.popBackStack() }, enabled = !saving) {
-                        YukiIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                    GlyphButton(
+                        onClick = { if (!saving) navigator.popBackStack() },
+                        enabled = !saving,
+                    ) {
+                        Glyph(
+                            AppGlyph.ArrowBack,
+                            stringResource(R.string.back),
+                        )
                     }
                 },
                 actions = {
@@ -106,7 +100,7 @@ fun SUMHConfigScreen(navigator: DestinationsNavigator) {
                     )
                 },
             )
-        }
+        },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             SUMHTabs(mainSection, enabled = !saving) { if (!saving) selectedSection = it }
@@ -168,17 +162,15 @@ internal fun SettingSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true,
-    icon: ImageVector = Icons.Filled.Settings,
-    position: MoreSettingsItemPosition = MoreSettingsItemPosition.Middle,
-) {
-    SwitchSettingItem(
+    icon: ImageVector = AppGlyph.Settings,
+ ) {
+    ToggleRow(
         icon = icon,
         title = title,
         summary = subtitle,
         checked = checked,
         enabled = enabled,
-        groupPosition = position,
-        onChange = onCheckedChange,
+        onCheckedChange = onCheckedChange,
     )
 }
 
@@ -191,42 +183,43 @@ internal fun SettingTextField(
     onConfirm: () -> Unit,
     enabled: Boolean = true,
     placeholder: String = "",
-    position: MoreSettingsItemPosition = MoreSettingsItemPosition.Middle,
-) {
+ ) {
     var isEditing by remember { mutableStateOf(false) }
-    SUMHControlGroup(position) {
+    SUMHControlGroup {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
+                AppText(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.5f),
+                    style = ZysuType.body,
+                    color = CouiTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.5f),
                 )
-                Text(
+                AppText(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.5f),
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.5f),
                 )
             }
-            IconButton(onClick = { isEditing = !isEditing }, enabled = enabled) {
-                YukiIcon(
-                    imageVector = if (isEditing) Icons.Filled.Close else Icons.Filled.Edit,
+            GlyphButton(
+                onClick = { isEditing = !isEditing },
+                enabled = enabled,
+            ) {
+                Glyph(
+                    imageVector = if (isEditing) AppGlyph.Close else AppGlyph.Edit,
                     contentDescription = if (isEditing) stringResource(R.string.close) else title,
                 )
             }
         }
         if (isEditing) {
-            OutlinedTextField(
+            FormField(
                 value = value,
                 onValueChange = onValueChange,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                label = { Text(title) },
-                placeholder = { if (placeholder.isNotEmpty()) Text(placeholder) },
-                shape = MaterialTheme.shapes.small,
+                label = { AppText(title) },
+                placeholder = { if (placeholder.isNotEmpty()) AppText(placeholder) },
                 singleLine = true,
                 enabled = enabled,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -235,18 +228,24 @@ internal fun SettingTextField(
                     isEditing = false
                 }),
                 trailingIcon = {
-                    IconButton(onClick = { onConfirm(); isEditing = false }, enabled = enabled) {
-                        YukiIcon(Icons.Filled.Done, contentDescription = stringResource(R.string.sumh_rule_save))
+                    GlyphButton(
+                        onClick = { onConfirm(); isEditing = false },
+                        enabled = enabled,
+                    ) {
+                        Glyph(
+                            AppGlyph.Done,
+                            contentDescription = stringResource(R.string.sumh_rule_save),
+                        )
                     }
                 },
             )
         } else if (value.isNotEmpty()) {
-            Text(
+            AppText(
                 text = value,
                 modifier = Modifier.padding(top = 8.dp),
-                style = MaterialTheme.typography.bodyMedium,
+                style = ZysuType.supporting,
                 fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -315,12 +314,18 @@ internal fun LogsTab(
         }.joinToString("\n")
     }
 
-    if (clearConfirm) YukiAlertDialog(
+    if (clearConfirm) ModalPanel(
         onDismissRequest = { clearConfirm = false },
-        title = { Text(stringResource(R.string.sumh_logs_clear)) },
-        text = { Text(stringResource(R.string.sumh_logs_clear_confirm)) },
-        confirmButton = { TextButton(onClick = { clearConfirm = false; onClearLog() }) { Text(stringResource(android.R.string.ok)) } },
-        dismissButton = { TextButton(onClick = { clearConfirm = false }) { Text(stringResource(android.R.string.cancel)) } },
+        heading = { AppText(stringResource(R.string.sumh_logs_clear)) },
+        body = { AppText(stringResource(R.string.sumh_logs_clear_confirm)) },
+        primaryActions = { ActionButton(
+            variant = ActionVariant.Quiet,
+            onClick = { clearConfirm = false; onClearLog() },
+        ) { AppText(stringResource(android.R.string.ok)) } },
+        secondaryActions = { ActionButton(
+            variant = ActionVariant.Quiet,
+            onClick = { clearConfirm = false },
+        ) { AppText(stringResource(android.R.string.cancel)) } },
     )
 
     val annotatedLogContent = remember(filteredLogContent) {
@@ -343,17 +348,20 @@ internal fun LogsTab(
 
         SUMHLogActions {
             if (searchExpanded) {
-                OutlinedTextField(
+                FormField(
                     value = search,
                     onValueChange = { search = it },
                     modifier = Modifier.weight(1f).focusRequester(searchFocus),
                     singleLine = true,
                     placeholder = {
-                        Text(stringResource(R.string.sumh_logs_search), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        AppText(stringResource(R.string.sumh_logs_search), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                     trailingIcon = {
-                        IconButton(onClick = { closeSearch() }) {
-                            YukiIcon(Icons.Filled.Close, stringResource(R.string.close))
+                        GlyphButton(onClick = { closeSearch() }) {
+                            Glyph(
+                                AppGlyph.Close,
+                                stringResource(R.string.close),
+                            )
                         }
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -364,53 +372,65 @@ internal fun LogsTab(
                 )
             } else {
                 Box(Modifier.weight(1f)) {
-                    FilledTonalButton(onClick = { sourceExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(
+                    ActionButton(
+                        variant = ActionVariant.Tonal,
+                        onClick = { sourceExpanded = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        AppText(
                             stringResource(if (showKernelLog) R.string.sumh_logs_kernel else R.string.sumh_logs_daemon),
                             modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        YukiIcon(Icons.Filled.ArrowDropDown, null, Modifier.size(18.dp))
+                        Glyph(
+                            AppGlyph.ArrowDropDown,
+                            null,
+                            Modifier.size(18.dp),
+                        )
                     }
-                    DropdownMenu(expanded = sourceExpanded, onDismissRequest = { sourceExpanded = false }) {
+                    ActionMenu(
+                        expanded = sourceExpanded,
+                        onDismissRequest = { sourceExpanded = false },
+                    ) {
                         listOf(false, true).forEach { kernel ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(if (kernel) R.string.sumh_logs_kernel else R.string.sumh_logs_daemon)) },
-                                trailingIcon = {
-                                    if (showKernelLog == kernel) YukiIcon(Icons.Filled.Check, null)
-                                },
-                                onClick = {
+                            add(CouiMenuItem(
+                                value = {
                                     sourceExpanded = false
                                     if (showKernelLog != kernel) onToggleLogType()
                                 },
-                            )
+                                text = stringResource(if (kernel) R.string.sumh_logs_kernel else R.string.sumh_logs_daemon),
+                            ))
                         }
                     }
                 }
-                IconButton(onClick = { searchExpanded = true }) {
-                    YukiIcon(Icons.Filled.Search, stringResource(R.string.sumh_logs_search))
+                GlyphButton(onClick = { searchExpanded = true }) {
+                    Glyph(
+                        AppGlyph.Search,
+                        stringResource(R.string.sumh_logs_search),
+                    )
                 }
             }
-            IconButton(onClick = onRefreshLog) {
-                YukiIcon(Icons.Filled.Refresh, stringResource(R.string.sumh_rules_refresh))
+            GlyphButton(onClick = onRefreshLog) {
+                Glyph(
+                    AppGlyph.Refresh,
+                    stringResource(R.string.sumh_rules_refresh),
+                )
             }
 
             Box {
-                IconButton(onClick = { filterExpanded = true }) {
-                    YukiIcon(
-                        Icons.Filled.MoreVert,
+                GlyphButton(onClick = { filterExpanded = true }) {
+                    Glyph(
+                        AppGlyph.MoreVert,
                         contentDescription = stringResource(R.string.sumh_logs_actions),
-                        tint = if (selectedLogLevels.isEmpty()) LocalContentColor.current else MaterialTheme.colorScheme.primary,
+                        tint = if (selectedLogLevels.isEmpty()) LocalCouiContentColor.current else CouiTheme.colorScheme.accent,
                     )
                 }
-                DropdownMenu(
+                ActionMenu(
                     expanded = filterExpanded,
                     onDismissRequest = { filterExpanded = false },
-                    modifier = Modifier.widthIn(min = 180.dp)
+                    modifier = Modifier.widthIn(min = 180.dp),
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.sumh_logs_copy)) },
-                        leadingIcon = { YukiIcon(Icons.Filled.ContentCopy, null) },
-                        onClick = {
+                    add(CouiMenuItem(
+                        value = {
                             filterExpanded = false
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                             val clip = android.content.ClipData.newPlainText("SUMH Log", filteredLogContent)
@@ -419,41 +439,43 @@ internal fun LogsTab(
                                 snackbarHostState.showSnackbar(resources.getString(R.string.sumh_logs_copy_success))
                             }
                         },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.sumh_logs_clear)) },
-                        leadingIcon = { YukiIcon(Icons.Filled.Delete, null) },
+                        text = stringResource(R.string.sumh_logs_copy),
+                        icon = AppGlyph.ContentCopy,
+                    ))
+                    add(CouiMenuItem(
+                        value = { filterExpanded = false; clearConfirm = true },
+                        text = stringResource(R.string.sumh_logs_clear),
                         enabled = !showKernelLog,
-                        onClick = { filterExpanded = false; clearConfirm = true },
-                    )
-                    HorizontalDivider()
+                        icon = AppGlyph.Delete,
+                    ))
+                    Divider()
                     Column(
                         modifier = Modifier.padding(vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
+                        AppText(
                             stringResource(R.string.sumh_logs_filter),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = ZysuType.heading,
+                            color = CouiTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
-                        FilterChip(
+                        ChoicePill(
                             selected = selectedLogLevels.isEmpty(),
                             onClick = {
                                 selectedLogLevels = emptySet()
                                 filterExpanded = false
                             },
-                            label = { Text(stringResource(R.string.sumh_logs_filter_all)) },
-                            modifier = Modifier.padding(horizontal = 12.dp)
+                            label = { AppText(stringResource(R.string.sumh_logs_filter_all)) },
+                            modifier = Modifier.padding(horizontal = 12.dp),
                         )
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        Divider(modifier = Modifier.padding(vertical = 4.dp))
                         FlowRow(
                             modifier = Modifier.padding(horizontal = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             LogLevel.entries.forEach { level ->
-                                FilterChip(
+                                ChoicePill(
                                     selected = level in selectedLogLevels,
                                     onClick = {
                                         selectedLogLevels = if (level in selectedLogLevels) {
@@ -462,14 +484,14 @@ internal fun LogsTab(
                                             selectedLogLevels + level
                                         }
                                     },
-                                    label = { Text(stringResource(level.displayNameRes)) },
+                                    label = { AppText(stringResource(level.displayNameRes)) },
                                     leadingIcon = {
                                         Box(
                                             modifier = Modifier
                                                 .size(8.dp)
                                                 .background(level.color, shape = CircleShape)
                                         )
-                                    }
+                                    },
                                 )
                             }
                         }
@@ -480,26 +502,24 @@ internal fun LogsTab(
 
         val consoleColor = Color(0xFF1E1E1E)
         val fadeHeight = 24.dp
-        Card(
+        Panel(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             shape = sumhCardShape(),
-            border = getCardBorder(),
-            colors = CardDefaults.cardColors(
-                containerColor = consoleColor,
-            )
+            border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
+            color = consoleColor,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 val scrollState = rememberScrollState()
 
-                Text(
+                AppText(
                     text = annotatedLogContent,
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(scrollState)
                         .padding(12.dp),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = ZysuType.supporting,
                     fontFamily = FontFamily.Monospace
                 )
 
@@ -510,14 +530,14 @@ internal fun LogsTab(
                         .graphicsLayer {
                             alpha = (scrollState.value / fadeHeight.toPx()).coerceIn(0f, 1f)
                         }
-                        .yukiTopFade(consoleColor),
+                        .background(consoleColor),
                 )
 
-                SnackbarHost(
-                    hostState = snackbarHostState.hostState,
+                ZysuSnackbar(
+                    controller = snackbarHostState,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(16.dp)
+                        .padding(16.dp),
                 )
             }
         }
@@ -533,32 +553,5 @@ internal fun CoroutineScope.launchUi(
     catch (error: Exception) {
         if (error is CancellationException) throw error
         snackbar.showSnackbar(error.message ?: "Operation failed")
-    }
-}
-
-@Preview(name = "SUMH status - light", widthDp = 360, heightDp = 800, locale = "zh-rCN")
-@Preview(name = "SUMH status - dark", widthDp = 360, heightDp = 800, locale = "zh-rCN", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview(name = "SUMH status - large text", widthDp = 320, heightDp = 800, locale = "zh-rCN", fontScale = 2f)
-@Preview(name = "SUMH status - landscape", widthDp = 800, heightDp = 360)
-@Composable
-private fun SUMHStatusPreview() {
-    UtilityPreviewTheme {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            StatusTab(
-                sumhStatus = SUMHStatus.AVAILABLE,
-                version = "1",
-                systemInfo = SUMHManager.SystemInfo(
-                    kernel = "6.12.52-android16-5-g2cf44e703c2c-ab14552068-4k",
-                    mountBase = "none",
-                    activeMounts = emptyList(),
-                    sumhModuleIds = emptyList(),
-                    sumhMismatch = false,
-                    mismatchMessage = null,
-                    hooks = "vfs_getattr\nshow_vfsmnt",
-                    viewsEnabled = true,
-                ),
-                onRefresh = {},
-            )
-        }
     }
 }

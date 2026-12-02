@@ -1,13 +1,12 @@
 package com.zying.zysu.ui.component
 
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,24 +28,27 @@ fun DownloadProgressDialog(
         "$percent% · $downloaded / ${Formatter.formatShortFileSize(context, totalBytes)}"
     } ?: downloaded
 
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onCancel,
-        title = { Text(title) },
-        text = {
+        heading = { AppText(title) },
+        body = {
             Column(Modifier.fillMaxWidth()) {
-                Text(message)
+                AppText(message)
                 Spacer(Modifier.height(16.dp))
-                YukiDownloadProgressIndicator(
+                ProgressTrack(
                     progress = progress.fraction?.let { fraction -> { fraction } },
                 )
                 Spacer(Modifier.height(8.dp))
-                Text(status)
+                AppText(status)
             }
         },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onCancel) {
-                Text(androidx.compose.ui.res.stringResource(android.R.string.cancel))
+        primaryActions = {},
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onCancel,
+            ) {
+                AppText(androidx.compose.ui.res.stringResource(android.R.string.cancel))
             }
         },
         properties = DialogProperties(
@@ -54,14 +56,4 @@ fun DownloadProgressDialog(
             dismissOnClickOutside = false,
         ),
     )
-}
-
-@Composable
-fun YukiDownloadProgressIndicator(progress: (() -> Float)? = null) {
-    val modifier = Modifier.fillMaxWidth()
-    if (progress == null) {
-        LinearProgressIndicator(modifier = modifier)
-    } else {
-        LinearProgressIndicator(progress = progress, modifier = modifier)
-    }
 }

@@ -1,5 +1,11 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.theme.LocalCouiContentColor
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -25,29 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -62,9 +45,6 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.zying.zysu.R
 import com.zying.zysu.Natives
-import com.zying.zysu.ui.component.SwitchItem
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.theme.getCardBorder
 import com.zying.zysu.ui.viewmodel.SuperUserViewModel
 import com.zying.zysu.ui.viewmodel.AuthorizationPermissions
 
@@ -75,7 +55,6 @@ import com.zying.zysu.ui.viewmodel.AuthorizationPermissions
  * change is sent through [onPermissionChange] so the owning screen can apply
  * it, show errors and refresh the app list in one place.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthorizationAppSheet(
     group: SuperUserViewModel.AppGroup,
@@ -85,7 +64,6 @@ fun AuthorizationAppSheet(
     onPermissionChange: (allowSu: Boolean, umountModules: Boolean?) -> Unit,
 ) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scrollState = rememberScrollState()
     val mainApp = group.mainApp
     val isGranted = group.allowSu
@@ -94,11 +72,7 @@ fun AuthorizationAppSheet(
         Natives.uidShouldUmount(group.uid)
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        contentWindowInsets = { WindowInsets.navigationBars },
-    ) {
+    AppSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -111,13 +85,16 @@ fun AuthorizationAppSheet(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                AppText(
                     text = stringResource(R.string.auth_app_title),
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = ZysuType.pageTitle,
                 )
-                IconButton(onClick = onDismiss) {
-                    YukiIcon(Icons.Filled.Close, stringResource(R.string.auth_app_close))
+                GlyphButton(onClick = onDismiss) {
+                    Glyph(
+                        AppGlyph.Close,
+                        stringResource(R.string.auth_app_close),
+                    )
                 }
             }
             AppIdentityCard(
@@ -131,16 +108,14 @@ fun AuthorizationAppSheet(
                 SharedUidWarning()
             }
 
-            Card(
+            Panel(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-                border = getCardBorder(),
+                color = CouiTheme.colorScheme.card,
+                border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
             ) {
                 Column {
-                    SwitchItem(
-                        icon = Icons.Filled.Security,
+                    ToggleRow(
+                        icon = AppGlyph.Security,
                         title = stringResource(R.string.auth_app_umount_modules),
                         summary = stringResource(
                             if (!canUmountModules) R.string.auth_app_umount_unavailable
@@ -157,28 +132,22 @@ fun AuthorizationAppSheet(
                 }
             }
 
-            Button(
+            ActionButton(
                 onClick = { onPermissionChange(!isGranted, null) },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = if (isGranted) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
+                fill = ZysuColors.danger,
+                ink = CouiTheme.colorScheme.onAccent,
             ) {
                 if (busy) {
-                    CircularProgressIndicator(
+                    ActivityIndicator(
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
-                        color = LocalContentColor.current,
+                        color = LocalCouiContentColor.current,
                     )
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(
+                AppText(
                     text = stringResource(
                         if (busy) R.string.auth_app_busy
                         else if (isGranted) R.string.auth_app_revoke_root
@@ -187,24 +156,32 @@ fun AuthorizationAppSheet(
                 )
             }
 
-            OutlinedButton(
+            ActionButton(
+                variant = ActionVariant.Outline,
                 onClick = { onEditProfile(mainApp) },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
-                YukiIcon(Icons.Filled.Edit, contentDescription = null)
+                Glyph(
+                    AppGlyph.Edit,
+                    contentDescription = null,
+                )
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.auth_app_edit_profile))
+                AppText(stringResource(R.string.auth_app_edit_profile))
             }
 
-            OutlinedButton(
+            ActionButton(
+                variant = ActionVariant.Outline,
                 onClick = { openApplicationDetails(context, mainApp) },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
-                YukiIcon(Icons.Filled.Info, contentDescription = null)
+                Glyph(
+                    AppGlyph.Info,
+                    contentDescription = null,
+                )
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.auth_app_system_info))
+                AppText(stringResource(R.string.auth_app_system_info))
             }
 
             if (group.apps.size > 1) {
@@ -221,14 +198,14 @@ private fun AppIdentityCard(
     isGranted: Boolean,
     onCopyPackage: () -> Unit,
 ) {
-    Card(
+    Panel(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = getCardBorder(),
+        color = CouiTheme.colorScheme.card,
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            DetailRow(
+                container = Color.Transparent,
                 leadingContent = {
                     AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current)
@@ -239,19 +216,19 @@ private fun AppIdentityCard(
                         modifier = Modifier.size(52.dp),
                     )
                 },
-                content = {
-                    Text(
+                headlineContent = {
+                    AppText(
                         app.label,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = ZysuType.pageTitle,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
                 supportingContent = {
-                    Text(
+                    AppText(
                         app.packageName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -266,15 +243,15 @@ private fun AppIdentityCard(
                     .padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                AppText(
                     text = stringResource(R.string.auth_app_uid, uid),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onCopyPackage) {
-                    YukiIcon(
-                        imageVector = Icons.Filled.ContentCopy,
+                GlyphButton(onClick = onCopyPackage) {
+                    Glyph(
+                        imageVector = AppGlyph.ContentCopy,
                         contentDescription = stringResource(R.string.auth_app_copy_package),
                     )
                 }
@@ -285,29 +262,29 @@ private fun AppIdentityCard(
 
 @Composable
 private fun AuthStatusChip(isGranted: Boolean) {
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = if (isGranted) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = if (isGranted) MaterialTheme.colorScheme.onPrimaryContainer
-            else MaterialTheme.colorScheme.onSurfaceVariant,
+    SurfaceBox(
+        shape = CouiShape(12.dp),
+        color = if (isGranted) ZysuColors.accentWash
+            else CouiTheme.colorScheme.container,
+        contentColor = if (isGranted) CouiTheme.colorScheme.onSurface
+            else CouiTheme.colorScheme.onSurfaceVariant,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            YukiIcon(
-                imageVector = Icons.Filled.Security,
+            Glyph(
+                imageVector = AppGlyph.Security,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
             )
-            Text(
+            AppText(
                 stringResource(
                     if (isGranted) R.string.auth_app_status_granted
                     else R.string.auth_app_status_denied,
                 ),
-                style = MaterialTheme.typography.labelMedium,
+                style = ZysuType.caption,
             )
         }
     }
@@ -315,26 +292,24 @@ private fun AuthStatusChip(isGranted: Boolean) {
 
 @Composable
 private fun SharedUidWarning() {
-    Card(
+    Panel(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-        ),
+        color = ZysuColors.successWash,
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            YukiIcon(
-                Icons.Filled.Warning,
+            Glyph(
+                AppGlyph.Warning,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                tint = CouiTheme.colorScheme.onSurface,
             )
-            Text(
+            AppText(
                 text = stringResource(R.string.auth_app_shared_uid_warning),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                style = ZysuType.supporting,
+                color = CouiTheme.colorScheme.onSurface,
             )
         }
     }
@@ -345,21 +320,21 @@ private fun SharedAppsCard(
     apps: List<SuperUserViewModel.AppInfo>,
 ) {
     val context = LocalContext.current
-    Card(
+    Panel(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = getCardBorder(),
+        color = CouiTheme.colorScheme.card,
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
     ) {
         Column {
-            Text(
+            AppText(
                 text = stringResource(R.string.auth_app_shared_apps),
-                style = MaterialTheme.typography.titleMedium,
+                style = ZysuType.heading,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
             )
             apps.forEach { app ->
-                ListItem(
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                DetailRow(
+                    container = Color.Transparent,
                     leadingContent = {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current).data(app.packageInfo).build(),
@@ -367,23 +342,23 @@ private fun SharedAppsCard(
                             modifier = Modifier.size(36.dp),
                         )
                     },
-                    content = {
-                        Text(app.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    headlineContent = {
+                        AppText(app.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     },
                     supportingContent = {
-                        Text(app.packageName, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        AppText(app.packageName, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     },
                     trailingContent = {
                         Column {
-                            IconButton(onClick = { openApplicationDetails(context, app) }) {
-                                YukiIcon(
-                                    Icons.Filled.Info,
+                            GlyphButton(onClick = { openApplicationDetails(context, app) }) {
+                                Glyph(
+                                    AppGlyph.Info,
                                     contentDescription = stringResource(R.string.auth_app_system_info_for_app, app.label),
                                 )
                             }
-                            IconButton(onClick = { copyPackageName(context, app.packageName) }) {
-                                YukiIcon(
-                                    Icons.Filled.ContentCopy,
+                            GlyphButton(onClick = { copyPackageName(context, app.packageName) }) {
+                                Glyph(
+                                    AppGlyph.ContentCopy,
                                     contentDescription = stringResource(R.string.auth_app_copy_package_for_app, app.label),
                                 )
                             }

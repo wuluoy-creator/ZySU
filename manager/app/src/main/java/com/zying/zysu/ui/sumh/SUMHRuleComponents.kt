@@ -1,8 +1,9 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -10,8 +11,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.zying.zysu.ui.component.YukiPanel
-
 /** Shared surfaces and spacing for hidden paths, Kstat and Maps rules. */
 @Composable
 internal fun SUMHRuleOverview(
@@ -25,16 +24,16 @@ internal fun SUMHRuleOverview(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
+            AppText(
                 title,
                 Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleSmall,
+                style = ZysuType.heading,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
+                color = CouiTheme.colorScheme.accent,
             )
             headingActions?.invoke(this)
         }
-        YukiPanel {
+        Panel {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
         }
     }
@@ -45,7 +44,7 @@ internal fun SUMHRuleCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    YukiPanel(modifier) {
+    Panel(modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }
@@ -64,6 +63,6 @@ internal fun SUMHRuleActions(content: @Composable FlowRowScope.() -> Unit) {
 @Composable
 internal fun SUMHRuleEmptyState(message: String) {
     SUMHRuleCard {
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AppText(message, style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
     }
 }

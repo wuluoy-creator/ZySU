@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">İcazə siyahısının bərpası alınmadı: %1$s</string>
     <string name="backup_allowlist">İcazə siyahısını ehtiyatla</string>
     <string name="restore_allowlist">İcazə siyahısını bərpa et</string>
-    <string name="settings_custom_background">Fərdi Tətbiq Fonu</string>
-    <string name="settings_custom_background_summary">Fon olaraq bir görüntü seçin</string>
     <string name="settings_change_background">Fon şəklini dəyişdirin</string>
     <string name="settings_change_background_summary">Kart şəffaflığı və fon qaraltma ayarlarını saxlayaraq yeni şəkil seçin</string>
-    <string name="settings_card_alpha">Naviqasiya panelinin şəffaflığı</string>
     <string name="home_android_version">Android versiyası</string>
     <string name="home_device_model">Cihaz modeli</string>
     <string name="su_not_allowed">%s üçün superistifadəçi səlahiyyəti verilməsinə icazə yoxdur</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Dinamik rənglər</string>
     <string name="dynamic_color_summary">Sistem temalarından istifadə edən dinamik rənglər</string>
     <string name="choose_theme_color">Bir tema rəngi seçin</string>
-    <string name="color_default">Mavi</string>
-    <string name="color_green">Yaşıl</string>
-    <string name="color_purple">Bənövşəyi</string>
-    <string name="color_orange">Narıncı</string>
-    <string name="color_pink">Çəhrayı</string>
-    <string name="color_gray">Boz</string>
-    <string name="color_yellow">Sarı</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Təmizləmə tamamlandı</string>
     <string name="reboot_complete_msg">İndi yenidən başladılsın?</string>
     <string name="yes">Bəli</string>
     <string name="no">Xeyr</string>
     <string name="home_ContributionCard_kernelsu">ZySU Görmə</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, əyləncə üçün yaradılmış bir KernelSU qoludur. Töhfələrinə görə rəsmi KernelSU layihəsinə, SukiSU, Magisk, APatch və digərlərinə xüsusi təşəkkürlər.</string>
-    <string name="theme_color">Tema Rəngi</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM bərpası/quraşdırılması</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Kilid açılma statusunu gizlətmə aktivləşdirildi, tətbiq üçün yenidən başladın</string>
     <string name="hide_bl_disabled_toast">Kilid açılma statusunu gizlətmə deaktiv edildi</string>
     <string name="hide_bl_change_failed">Kilid açılma statusunu gizlətmə ayarı dəyişdirilə bilmədi</string>
-    <string name="appearance_settings">Alət panelini fərdiləşdir</string>
     <string name="back">Geri</string>
-    <string name="background_set_success">Fon uğurla təyin edildi</string>
-    <string name="background_removed">Fərdi fonlar silindi</string>
     <!-- Webui X settings -->
     <string name="use_webuix">İstifadə olunacaq WebUI mühərrikini seçin</string>
     <string name="engine_auto_select">Avtomatik Seçim</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Tətbiq Dili</string>
     <string name="language_system_default">Sistemi izlə</string>
-    <string name="settings_card_dim">Kart Qaranlığının Tənzimlənməsi</string>
     <!-- Flash related -->
     <string name="error_code">xəta kodu</string>
     <string name="check_log">Zəhmət olmasa jurnalı yoxlayın</string>
@@ -450,8 +434,6 @@
     <string name="settings_webview_zygote_umount_summary">Qoşma məlumatlarının sızmasının qarşısını almaq üçün modulları WebView zygote-dan ayırır. WebView resurslarını dəyişən modullar işləməyə bilər. Yenidən başladıqdan sonra qüvvəyə minir.</string>
     <string name="hide_seccomp_status">Seccomp vəziyyətini gizlət</string>
     <string name="hide_seccomp_status_summary">Ana səhifədəki Seccomp vəziyyət məlumatını gizlədir</string>
-    <string name="predictive_back_gesture">Proqnozlaşdırılan geri jesti</string>
-    <string name="predictive_back_gesture_summary">Geri jestinə uyğun olaraq əvvəlki səhifənin önbaxışını göstərir. Standart olaraq söndürülüb</string>
     <string name="feature_control">Funksiyaların idarə edilməsi</string>
     <string name="home_working_mode">İş rejimi</string>
     <string name="settings_superkey_management">Super açarın idarə edilməsi</string>

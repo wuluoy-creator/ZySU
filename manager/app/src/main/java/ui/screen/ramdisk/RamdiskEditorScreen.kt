@@ -1,5 +1,13 @@
 package ui.screen.ramdisk
 
+import androidx.compose.foundation.background
+import com.zying.zysu.ui.util.NoticeDuration
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
 import android.content.Context
 import android.content.res.Resources
 import android.net.Uri
@@ -25,26 +33,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -64,32 +52,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.anatdx.yukifb.backend.FileContentSource
-import com.anatdx.yukifb.model.EntryId
-import com.anatdx.yukifb.model.FileEntry
-import com.anatdx.yukifb.model.FileEntryType
-import com.anatdx.yukifb.model.TextFileEncoding
-import com.anatdx.yukifb.state.FileBrowserAction
-import com.anatdx.yukifb.state.TextFileEditorState
-import com.anatdx.yukifb.state.rememberFileBrowserController
-import com.anatdx.yukifb.ui.FileBrowser
-import com.anatdx.yukifb.ui.FileBrowserDefaults
-import com.anatdx.yukifb.ui.TextFileEditor
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiAlertDialog
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiIconBadge
-import com.zying.zysu.ui.component.YukiPanel
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.component.yukiTopBarContainerColor
-import com.zying.zysu.ui.theme.getCardBorder
 import com.zying.zysu.ui.util.SnackbarController
 import com.zying.zysu.ui.util.rememberSnackbarController
 import com.zying.zysu.ui.util.getKsud
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -105,11 +71,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
 fun RamdiskEditorScreen(
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
     partitionName: String,
     targetSlot: String?,
 ) {
@@ -368,7 +332,7 @@ fun RamdiskEditorScreen(
                             message = resources.getString(
                                 R.string.ramdisk_editor_press_back_again
                             ),
-                            duration = SnackbarDuration.Short,
+                            duration = NoticeDuration.Short,
                         )
                     }
                 }
@@ -425,7 +389,7 @@ fun RamdiskEditorScreen(
                 val backend = image.fragments.getOrElse(selectedFragmentIndex ?: 0) {
                     image.fragments.first()
                 }
-                val browserController = rememberFileBrowserController(
+                val browserController = rememberRamdiskBrowser(
                     backend = backend,
                     initialDirectory = backend.rootEntry,
                 )
@@ -433,7 +397,7 @@ fun RamdiskEditorScreen(
 
                 LaunchedEffect(importGeneration, backend) {
                     if (importGeneration > 0) {
-                        browserController.dispatch(FileBrowserAction.Refresh)
+                        browserController.dispatch(BrowserAction.Refresh)
                     }
                 }
 
@@ -465,15 +429,15 @@ fun RamdiskEditorScreen(
                             isDumping -> Unit
 
                         browserState.isSelectionMode -> {
-                            browserController.dispatch(FileBrowserAction.ClearSelection)
+                            browserController.dispatch(BrowserAction.ClearSelection)
                         }
 
                         browserState.search != null -> {
-                            browserController.dispatch(FileBrowserAction.StopSearch)
+                            browserController.dispatch(BrowserAction.StopSearch)
                         }
 
                         browserState.breadcrumbs.size > 1 -> {
-                            browserController.dispatch(FileBrowserAction.NavigateUp)
+                            browserController.dispatch(BrowserAction.NavigateUp)
                         }
 
                         multipleRamdisks -> {
@@ -490,7 +454,7 @@ fun RamdiskEditorScreen(
                     val editor = openedTextFile
                     val elfFile = openedElfFile
                     if (editor != null) {
-                        TextFileEditor(
+                        RamdiskTextEditor(
                             fileName = editor.entry.name,
                             state = editor.state,
                             onSave = { request ->
@@ -581,11 +545,7 @@ fun RamdiskEditorScreen(
                                     }
                                 }
                             },
-                            onClose = {
-                                if (!isOpeningFile && !isSavingTextFile) {
-                                    openedTextFile = null
-                                }
-                            },
+                            onClose = ::handleBrowserBack,
                             modifier = Modifier.fillMaxSize(),
                             isSaving = isSavingTextFile || isOpeningFile,
                             availableEncodings = supportedRamdiskTextEncodings,
@@ -602,7 +562,7 @@ fun RamdiskEditorScreen(
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        FileBrowser(
+                        RamdiskFileBrowser(
                             controller = browserController,
                             onOpenFile = { entry ->
                                 if (!isOpeningFile) {
@@ -694,7 +654,7 @@ fun RamdiskEditorScreen(
                             },
                             onClose = ::handleBrowserBack,
                             modifier = Modifier.fillMaxSize(),
-                            options = FileBrowserDefaults.options.copy(rowMinHeight = 64.dp),
+
                             topBarActions = {
                                 RamdiskImageActions(
                                     dirty = dirty,
@@ -712,11 +672,11 @@ fun RamdiskEditorScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CircularProgressIndicator()
+                            ActivityIndicator()
                         }
                     }
-                    SnackbarHost(
-                        hostState = snackbarHost.hostState,
+                    ZysuSnackbar(
+                        controller = snackbarHost,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(16.dp),
@@ -811,30 +771,9 @@ fun RamdiskEditorScreen(
     }
 }
 
-/**
- * YukiFB 0.1.1 owns its headers and exposes no replacement slot. Keep its navigation,
- * search, selection and editor actions intact inside the same rounded page material.
- */
 @Composable
 private fun RamdiskBrowserFrame(content: @Composable BoxScope.() -> Unit) {
-    val headerColor = yukiTopBarContainerColor()
-    MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme.copy(
-            surface = headerColor,
-            surfaceContainer = headerColor,
-            // Preserve background so the library's Scaffold can reveal the wallpaper.
-        ),
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            YukiPanel(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.fillMaxSize(), content = content)
-            }
-        }
-    }
+    Box(Modifier.fillMaxSize().background(CouiTheme.colorScheme.background), content = content)
 }
 
 @Composable
@@ -845,34 +784,33 @@ private fun RamdiskImageActions(
     onDump: () -> Unit,
     onExportImage: () -> Unit,
 ) {
-    IconButton(
+    GlyphButton(
         enabled = hasRebuiltImage && !dirty && !isDumping,
         onClick = onExportImage,
     ) {
-        YukiIcon(
-            Icons.Filled.Download,
+        Glyph(
+            AppGlyph.Download,
             contentDescription = stringResource(R.string.ramdisk_editor_export_image),
         )
     }
-    IconButton(
+    GlyphButton(
         enabled = dirty && !isDumping,
         onClick = onDump,
     ) {
         if (isDumping) {
-            CircularProgressIndicator(
+            ActivityIndicator(
                 modifier = Modifier.size(22.dp),
                 strokeWidth = 2.dp,
             )
         } else {
-            YukiIcon(
-                Icons.Filled.Save,
+            Glyph(
+                AppGlyph.Save,
                 contentDescription = stringResource(R.string.ramdisk_editor_rebuild_image),
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RamdiskFragmentSelector(
     partitionName: String,
@@ -887,12 +825,12 @@ private fun RamdiskFragmentSelector(
     onExportImage: () -> Unit,
 ) {
     val title = @Composable {
-        YukiTopBarTitle(stringResource(R.string.ramdisk_editor_fragments_title, partitionName))
+        PageTitle(stringResource(R.string.ramdisk_editor_fragments_title, partitionName))
     }
     val navigationIcon = @Composable {
-        IconButton(onClick = onBack) {
-            YukiIcon(
-                Icons.AutoMirrored.Filled.ArrowBack,
+        GlyphButton(onClick = onBack) {
+            Glyph(
+                AppGlyph.ArrowBack,
                 contentDescription = stringResource(R.string.ramdisk_editor_back),
             )
         }
@@ -906,15 +844,15 @@ private fun RamdiskFragmentSelector(
             onExportImage = onExportImage,
         )
     }
-    Scaffold(
+    Page(
         topBar = {
-            YukiTopAppBar(
+            PageBar(
                 title = title,
                 navigationIcon = navigationIcon,
                 actions = actions,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHost.hostState) },
+        snackbarHost = { ZysuSnackbar(snackbarHost) },
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
@@ -927,10 +865,10 @@ private fun RamdiskFragmentSelector(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Text(
+                AppText(
                     text = stringResource(R.string.ramdisk_editor_fragments_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                 )
             }
@@ -939,30 +877,28 @@ private fun RamdiskFragmentSelector(
                 key = { it.fragment.index },
             ) { backend ->
                 val fragment = backend.fragment
-                Card(
+                Panel(
                     onClick = { onSelect(backend) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                    border = getCardBorder(),
+                    shape = CouiPageDefaults.shape,
+                    color = CouiTheme.colorScheme.card,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
                 ) {
-                    ListItem(
-                        content = {
-                            Text(
+                    DetailRow(
+                        headlineContent = {
+                            AppText(
                                 text = fragment.name.ifBlank {
                                     stringResource(
                                         R.string.ramdisk_editor_fragment_fallback,
                                         fragment.index + 1,
                                     )
                                 },
-                                style = MaterialTheme.typography.titleMedium,
+                                style = ZysuType.heading,
                             )
                         },
                         supportingContent = {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
+                                AppText(
                                     stringResource(
                                         R.string.ramdisk_editor_fragment_summary,
                                         fragment.vendorType.toVendorRamdiskType(),
@@ -977,24 +913,22 @@ private fun RamdiskFragmentSelector(
                                     .filter { it != 0L }
                                     .takeIf { it.isNotEmpty() }
                                     ?.let { boardId ->
-                                        Text(
+                                        AppText(
                                             text = stringResource(
                                                 R.string.ramdisk_editor_fragment_board_id,
                                                 boardId.joinToString(":") {
                                                     "%08x".format(Locale.US, it)
                                                 },
                                             ),
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = ZysuType.supporting,
                                         )
                                     }
                             }
                         },
                         leadingContent = {
-                            YukiIconBadge(Icons.Filled.Memory)
+                            GlyphTile(AppGlyph.Memory)
                         },
-                        colors = ListItemDefaults.colors(
-                            containerColor = androidx.compose.ui.graphics.Color.Transparent
-                        ),
+                        container = androidx.compose.ui.graphics.Color.Transparent,
                     )
                 }
             }
@@ -1011,7 +945,6 @@ private fun Long.toVendorRamdiskType(): String =
         else -> stringResource(R.string.ramdisk_editor_fragment_type_none)
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RamdiskEditorStatusScreen(
     title: String,
@@ -1020,14 +953,14 @@ private fun RamdiskEditorStatusScreen(
     loading: Boolean,
     onRetry: (() -> Unit)? = null,
 ) {
-    Scaffold(
+    Page(
         topBar = {
-            YukiTopAppBar(
-                title = { YukiTopBarTitle(title) },
+            PageBar(
+                title = { PageTitle(title) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        YukiIcon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                    GlyphButton(onClick = onBack) {
+                        Glyph(
+                            AppGlyph.ArrowBack,
                             contentDescription = stringResource(R.string.ramdisk_editor_back),
                         )
                     }
@@ -1044,20 +977,23 @@ private fun RamdiskEditorStatusScreen(
             verticalArrangement = Arrangement.Center,
         ) {
             if (loading) {
-                CircularProgressIndicator()
+                ActivityIndicator()
             }
-            Text(
+            AppText(
                 text = message,
-                style = MaterialTheme.typography.bodyLarge,
+                style = ZysuType.body,
                 modifier = Modifier.padding(top = 16.dp),
             )
             if (onRetry != null) {
-                Button(
+                ActionButton(
                     onClick = onRetry,
                     modifier = Modifier.padding(top = 20.dp),
                 ) {
-                    YukiIcon(Icons.Filled.Refresh, contentDescription = null)
-                    Text(
+                    Glyph(
+                        AppGlyph.Refresh,
+                        contentDescription = null,
+                    )
+                    AppText(
                         text = stringResource(R.string.ramdisk_editor_retry),
                         modifier = Modifier.padding(start = 8.dp),
                     )
@@ -1076,20 +1012,26 @@ private fun DiscardDialog(
     onDismiss: () -> Unit,
     onDiscard: () -> Unit,
 ) {
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(message) },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(dismissLabel)
+        heading = { AppText(title) },
+        body = { AppText(message) },
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onDismiss,
+            ) {
+                AppText(dismissLabel)
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDiscard) {
-                Text(
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onDiscard,
+            ) {
+                AppText(
                     text = confirmLabel,
-                    color = MaterialTheme.colorScheme.error,
+                    color = ZysuColors.danger,
                 )
             }
         },
@@ -1104,21 +1046,22 @@ private fun TextEncodingDialog(
     onDismiss: () -> Unit,
     onEncodingSelected: (TextFileEncoding) -> Unit,
 ) {
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
-        title = {
-            Text(stringResource(R.string.ramdisk_editor_choose_encoding_title, fileName))
+        heading = {
+            AppText(stringResource(R.string.ramdisk_editor_choose_encoding_title, fileName))
         },
-        text = {
+        body = {
             Column {
-                Text(stringResource(R.string.ramdisk_editor_choose_encoding_message))
+                AppText(stringResource(R.string.ramdisk_editor_choose_encoding_message))
                 encodings.forEach { encoding ->
-                    TextButton(
+                    ActionButton(
+                        variant = ActionVariant.Quiet,
                         onClick = { onEncodingSelected(encoding) },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(
+                        AppText(
                             text = encoding.displayName,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Start,
@@ -1127,18 +1070,18 @@ private fun TextEncodingDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
                 onClick = onDismiss,
                 enabled = !busy,
             ) {
-                Text(stringResource(R.string.ramdisk_editor_cancel))
+                AppText(stringResource(R.string.ramdisk_editor_cancel))
             }
         },
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ElfSummaryViewer(
     fileName: String,
@@ -1147,15 +1090,15 @@ private fun ElfSummaryViewer(
     modifier: Modifier = Modifier,
 ) {
     val fields = header.toDisplayFields(LocalResources.current)
-    Scaffold(
+    Page(
         modifier = modifier,
         topBar = {
-            YukiTopAppBar(
-                title = { YukiTopBarTitle(fileName) },
+            PageBar(
+                title = { PageTitle(fileName) },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        YukiIcon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                    GlyphButton(onClick = onClose) {
+                        Glyph(
+                            AppGlyph.ArrowBack,
                             contentDescription = stringResource(R.string.ramdisk_editor_back),
                         )
                     }
@@ -1173,16 +1116,16 @@ private fun ElfSummaryViewer(
             ) {
                 item {
                     Column(modifier = Modifier.padding(bottom = 8.dp)) {
-                        Text(
+                        AppText(
                             text = stringResource(R.string.ramdisk_editor_elf_summary_title),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = ZysuType.heading,
                         )
-                        Text(
+                        AppText(
                             text = stringResource(
                                 R.string.ramdisk_editor_elf_summary_description
                             ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = ZysuType.supporting,
+                            color = CouiTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 8.dp),
                         )
                     }
@@ -1191,24 +1134,22 @@ private fun ElfSummaryViewer(
                     items = fields,
                     key = { it.first },
                 ) { (label, value) ->
-                    YukiPanel {
-                        ListItem(
-                            content = {
-                                Text(
+                    Panel {
+                        DetailRow(
+                            headlineContent = {
+                                AppText(
                                     text = stringResource(label),
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = ZysuType.heading,
                                 )
                             },
                             supportingContent = {
-                                Text(
+                                AppText(
                                     text = value,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = ZysuType.supporting,
                                     fontFamily = FontFamily.Monospace,
                                 )
                             },
-                            colors = ListItemDefaults.colors(
-                                containerColor = androidx.compose.ui.graphics.Color.Transparent
-                            ),
+                            container = androidx.compose.ui.graphics.Color.Transparent,
                         )
                     }
                 }
@@ -1429,7 +1370,7 @@ private class OpenedTextFile(
     sourceBytes: ByteArray,
     decoded: DecodedRamdiskText,
 ) {
-    val state = TextFileEditorState(
+    val state = RamdiskEditorState(
         initialText = decoded.text,
         initialEncoding = decoded.encoding,
     )

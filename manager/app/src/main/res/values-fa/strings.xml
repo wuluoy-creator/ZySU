@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">بازیابی فهرست مجاز انجام نشد: %1$s</string>
     <string name="backup_allowlist">پشتیبان‌گیری فهرست مجاز</string>
     <string name="restore_allowlist">بازیابی فهرست مجاز</string>
-    <string name="settings_custom_background">پس‌زمینه سفارشی برنامه</string>
-    <string name="settings_custom_background_summary">یک تصویر به‌عنوان پس‌زمینه انتخاب کنید</string>
     <string name="settings_change_background">تغییر تصویر پس‌زمینه</string>
     <string name="settings_change_background_summary">تصویر جدیدی انتخاب کنید و تنظیمات شفافیت کارت و تیرگی پس‌زمینه را حفظ کنید</string>
-    <string name="settings_card_alpha">شفافیت نوار ناوبری</string>
     <string name="home_android_version">نسخه Android</string>
     <string name="home_device_model">مدل دستگاه</string>
     <string name="su_not_allowed">اعطای دسترسی superuser به %s مجاز نیست</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">رنگ‌های پویا</string>
     <string name="dynamic_color_summary">رنگ‌های پویا با استفاده از پوسته‌های سیستم</string>
     <string name="choose_theme_color">یک رنگ پوسته انتخاب کنید</string>
-    <string name="color_default">آبی</string>
-    <string name="color_green">سبز</string>
-    <string name="color_purple">بنفش</string>
-    <string name="color_orange">نارنجی</string>
-    <string name="color_pink">صورتی</string>
-    <string name="color_gray">خاکستری</string>
-    <string name="color_yellow">زرد</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">پاک‌سازی کامل شد</string>
     <string name="reboot_complete_msg">بلافاصله راه‌اندازی مجدد شود؟</string>
     <string name="yes">بله</string>
     <string name="no">خیر</string>
     <string name="home_ContributionCard_kernelsu">ZySU بینایی</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU، شاخه‌ای از KernelSU که برای سرگرمی متولد شده است. سپاس ویژه از پروژه رسمی KernelSU و همچنین SukiSU، Magisk، APatch و دیگران برای مشارکت‌هایشان.</string>
-    <string name="theme_color">رنگ پوسته</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">تعمیر/نصب LKM</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">پنهان‌سازی وضعیت قفل فعال شد، برای اعمال راه‌اندازی مجدد کنید</string>
     <string name="hide_bl_disabled_toast">پنهان‌سازی وضعیت قفل غیرفعال شد</string>
     <string name="hide_bl_change_failed">تغییر تنظیم پنهان‌سازی وضعیت قفل انجام نشد</string>
-    <string name="appearance_settings">سفارشی‌سازی نوار ابزار</string>
     <string name="back">بازگشت</string>
-    <string name="background_set_success">پس‌زمینه با موفقیت تنظیم شد</string>
-    <string name="background_removed">پس‌زمینه‌های سفارشی حذف شدند</string>
     <!-- Webui X settings -->
     <string name="use_webuix">موتور WebUI مورد استفاده را انتخاب کنید</string>
     <string name="engine_auto_select">انتخاب خودکار</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">زبان برنامه</string>
     <string name="language_system_default">پیروی از سیستم</string>
-    <string name="settings_card_dim">تنظیم تیرگی کارت</string>
     <!-- Flash related -->
     <string name="error_code">کد خطا</string>
     <string name="check_log">لطفاً لاگ را بررسی کنید</string>
@@ -450,8 +434,6 @@
     <string name="settings_webview_zygote_umount_summary">برای جلوگیری از افشای اطلاعات اتصال، اتصال ماژول‌ها را از WebView zygote جدا می‌کند. ممکن است ماژول‌هایی که منابع WebView را تغییر می‌دهند از کار بیفتند. پس از راه‌اندازی مجدد اعمال می‌شود.</string>
     <string name="hide_seccomp_status">پنهان کردن وضعیت Seccomp</string>
     <string name="hide_seccomp_status_summary">پنهان کردن اطلاعات وضعیت Seccomp در صفحه اصلی</string>
-    <string name="predictive_back_gesture">ژست بازگشت پیش‌بینانه</string>
-    <string name="predictive_back_gesture_summary">هنگام بازگشت، پیش‌نمایش صفحه قبلی را همراه با ژست نشان می‌دهد. به‌طور پیش‌فرض خاموش است</string>
     <string name="feature_control">کنترل قابلیت‌ها</string>
     <string name="home_working_mode">حالت کار</string>
     <string name="settings_superkey_management">مدیریت ابرکلید</string>

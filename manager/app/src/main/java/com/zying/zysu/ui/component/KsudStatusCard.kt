@@ -1,13 +1,14 @@
 package com.zying.zysu.ui.component
 
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.content.res.Configuration
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,15 +21,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
 import com.zying.zysu.integrity.KsudIntegrityStatus
-import com.zying.zysu.ui.theme.UtilityPreviewTheme
-import com.zying.zysu.ui.theme.getCardColors
-import com.zying.zysu.ui.theme.getCardShape
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardElevation
 import com.zying.zysu.ui.screen.home.homeReleaseLabel
 
 /** Tap the card to sync; status and progress remain visible alongside the version. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun KsudStatusCard(
     bundledVersion: String?,
@@ -41,7 +36,7 @@ internal fun KsudStatusCard(
     onSync: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = CouiTheme.colorScheme
     val verified = integrity == KsudIntegrityStatus.MATCH && installedVersion != null
     val mismatch = integrity == KsudIntegrityStatus.MISMATCH
     val syncFailed = syncResult == false
@@ -56,8 +51,8 @@ internal fun KsudStatusCard(
     })
     val statusColor = when {
         syncing || loading -> colors.onSurfaceVariant
-        syncFailed || mismatch -> colors.error
-        verified -> colors.primary
+        syncFailed || mismatch -> ZysuColors.danger
+        verified -> colors.accent
         else -> colors.onSurfaceVariant
     }
     val titleDescription = stringResource(R.string.home_ksud_daemon_title)
@@ -69,60 +64,61 @@ internal fun KsudStatusCard(
     val syncLabel = if (syncing) status else syncUnavailableReason
         ?: stringResource(R.string.home_ksud_daemon_sync)
     val canSync = !loading && !syncing && syncUnavailableReason == null
-    val cardColors = getCardColors(colors.surfaceContainerLow)
+    val cardColors = colors.card
     val compact = LocalCompactHomeServices.current
     var showVersionDetails by remember { mutableStateOf(false) }
 
-    ElevatedCard(
+    Panel(
         onClick = onSync,
         enabled = canSync,
         modifier = modifier.heightIn(min = if (compact) 100.dp else 136.dp)
-            .border(getCardBorder(), getCardShape())
+
             .semantics {
                 onClick(label = syncLabel, action = null)
                 stateDescription = if (loading || syncing) status else syncUnavailableReason ?: status
             },
-        shape = getCardShape(),
+        shape = CouiPageDefaults.shape,
         // Disabling the action must not fade the status information or wallpaper backing.
-        colors = cardColors.copy(
-            disabledContainerColor = cardColors.containerColor,
-            disabledContentColor = cardColors.contentColor,
-        ),
-        elevation = getCardElevation(),
+        color = cardColors,
     ) {
         val label = stringResource(R.string.service_card_version)
         val displayVersion = version?.let(::homeReleaseLabel) ?: stringResource(R.string.home_ksud_daemon_unknown)
         val statusContent: @Composable () -> Unit = {
             HomeServiceStatusRow(status, statusColor, "ksud") {
                 if (loading || syncing) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    ActivityIndicator(
+                        Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
                 } else {
-                    YukiIcon(
+                    Glyph(
                         when {
-                            syncFailed || mismatch -> Icons.Outlined.Warning
-                            verified -> Icons.Outlined.CheckCircle
-                            else -> Icons.AutoMirrored.Outlined.HelpOutline
+                            syncFailed || mismatch -> AppGlyph.Warning
+                            verified -> AppGlyph.CheckCircle
+                            else -> AppGlyph.HelpOutline
                         },
-                        null, Modifier.size(16.dp), tint = statusColor,
+                        null,
+                        Modifier.size(16.dp),
+                        tint = statusColor,
                     )
                 }
             }
         }
         val supportingContent: @Composable ColumnScope.() -> Unit = {
             if (!loading && !syncing && syncUnavailableReason != null) {
-                Text(syncUnavailableReason, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                AppText(syncUnavailableReason, style = ZysuType.supporting, color = colors.onSurfaceVariant)
             }
         }
         if (compact) {
             HomeCompactServiceContent(
-                title = "KSUD", description = titleDescription, icon = Icons.Outlined.Terminal,
+                title = "KSUD", description = titleDescription, icon = AppGlyph.Terminal,
                 enabled = canSync, tag = "ksud", label = label, value = displayVersion,
                 valueDescription = versionDescription, onDetails = { showVersionDetails = true },
                 status = statusContent, supporting = supportingContent,
             )
         } else {
             HomeServiceCardContent(
-                title = "KSUD", description = titleDescription, icon = Icons.Outlined.Terminal,
+                title = "KSUD", description = titleDescription, icon = AppGlyph.Terminal,
                 enabled = canSync, tag = "ksud",
                 value = {
                     HomeServiceValueRow(label, displayVersion, versionDescription, "ksud") { showVersionDetails = true }
@@ -132,31 +128,14 @@ internal fun KsudStatusCard(
         }
     }
     if (showVersionDetails) {
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = { showVersionDetails = false },
-            title = { Text(titleDescription) },
-            text = { SelectionContainer { Text(versionDescription, Modifier.verticalScroll(rememberScrollState())) } },
-            confirmButton = { TextButton(onClick = { showVersionDetails = false }) { Text(stringResource(android.R.string.ok)) } },
+            heading = { AppText(titleDescription) },
+            body = { SelectionContainer { AppText(versionDescription, Modifier.verticalScroll(rememberScrollState())) } },
+            primaryActions = { ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = { showVersionDetails = false },
+            ) { AppText(stringResource(android.R.string.ok)) } },
         )
-    }
-}
-
-@Preview(name = "ksud · states", widthDp = 360, heightDp = 800)
-@Preview(name = "ksud · dark", widthDp = 360, heightDp = 800, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview(name = "ksud · large text", widthDp = 320, heightDp = 1100, fontScale = 2f)
-@Composable
-private fun KsudCardPreview() {
-    UtilityPreviewTheme {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(KsudIntegrityStatus.MATCH, KsudIntegrityStatus.MISMATCH, KsudIntegrityStatus.UNAVAILABLE).forEach { status ->
-                KsudStatusCard(
-                    bundledVersion = "v1.3.0-94ca662a-nc", installedVersion = if (status == KsudIntegrityStatus.MATCH) "v1.3.0-94ca662a-nc" else null,
-                    integrity = status, loading = false, syncing = false, syncResult = null,
-                    syncUnavailableReason = null, onSync = {},
-                )
-            }
-            KsudStatusCard("v1.3.0-94ca662a", null, KsudIntegrityStatus.MISMATCH, false, true, null, null, {})
-            KsudStatusCard("v1.3.0-94ca662a", null, KsudIntegrityStatus.MISMATCH, false, false, false, null, {})
-        }
     }
 }

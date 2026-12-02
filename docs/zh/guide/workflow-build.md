@@ -69,7 +69,7 @@ Linux 查看 `bash scripts/build.sh --help`，Windows 查看 `.\scripts\build.ba
 
 本地签名变量为 `ZYSU_KEYSTORE`、`ZYSU_KEYSTORE_PASSWORD`、`ZYSU_KEY_ALIAS`、`ZYSU_KEY_PASSWORD`。未配置签名时 release APK 未签名。本地脚本不会像 Actions 那样自动导出并传入自定义管理器证书信息，测试本地包时仍需配置对应管理器认证方式。
 
-当前 Manager 的工具链配置为 JDK 21、Android SDK 37、Build Tools 36.1.0、NDK 30.0.16248370 和 CMake 3.22.1，原生 userspace 以 API 31 为最低目标。先初始化子模块，并让 Docker 能运行 `linux/amd64` 容器及拉取 `ghcr.io/ylarod/ddk-min:<KMI>-20260828`。
+当前 Manager 的工具链配置为 JDK 21、Android SDK 37.1、Build Tools 36.1.0、NDK 30.0.16248370 和 CMake 3.22.1，原生 userspace 以 API 31 为最低目标。先初始化子模块，并让 Docker 能运行 `linux/amd64` 容器及拉取 `ghcr.io/ylarod/ddk-min:<KMI>-20260828`。
 
 Linux / macOS 的 shell 脚本要求设置 `ANDROID_NDK_HOME`；同时为 Gradle 配置 `JAVA_HOME` 和 Android SDK 路径，并确保 `cmake`、`ninja`、`python3`、`docker` 可调用。Windows 可用 `ANDROID_SDK_ROOT` / `ANDROID_HOME`、`ANDROID_NDK_HOME`、`JAVA_HOME`、`PYTHON` 指定工具；脚本从 SDK 目录寻找 CMake / Ninja，不会自动下载缺失的 SDK 包。
 

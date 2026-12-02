@@ -114,4 +114,13 @@ object LocaleHelper {
             }
         }
     }
+
+    /** Android 12 does not expose the generated per-app language selector. */
+    fun supportedAppLocales(): List<Locale> = listOf(
+            "ar", "az", "bn", "bn-BD", "bs", "da", "de", "en", "es", "et",
+            "fa", "fil", "fr", "gl", "hi", "hr", "hu", "in", "it", "iw",
+            "ja", "kn", "ko", "lt", "lv", "mr", "ms", "nl", "pl", "pt",
+            "pt-BR", "ro", "ru", "sl", "sr", "te", "th", "tr", "uk", "vi",
+            "zh-CN", "zh-HK", "zh-TW",
+        ).map(Locale::forLanguageTag).sortedBy { it.getDisplayName(it) }
 }

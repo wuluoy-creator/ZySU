@@ -1,12 +1,14 @@
 package com.zying.zysu.ui.component
 
+import com.zying.zysu.ui.component.AppText
+import com.zying.zysu.ui.component.SurfaceBox
+import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
@@ -18,17 +20,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
 import com.zying.zysu.ui.screen.WorkspaceTabs
-import com.zying.zysu.ui.theme.ExpressiveShapes
-import com.zying.zysu.ui.theme.ThemeColors
-import com.zying.zysu.ui.theme.Typography
-import com.zying.zysu.ui.theme.utilitySurfaces
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import ui.screen.moreSettings.component.AppearancePreview
 import java.io.File
 import kotlin.test.assertEquals
 
@@ -51,22 +48,15 @@ class PresentationLayoutTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                val brand = ThemeColors.Default
-                val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
-                    primary = if (dark) brand.primaryDark else brand.primaryLight,
-                    onPrimary = if (dark) brand.onPrimaryDark else brand.onPrimaryLight,
-                    primaryContainer = if (dark) brand.primaryContainerDark else brand.primaryContainerLight,
-                    onPrimaryContainer = if (dark) brand.onPrimaryContainerDark else brand.onPrimaryContainerLight,
-                ).utilitySurfaces(dark, false)
-                MaterialTheme(colorScheme = scheme, typography = Typography, shapes = ExpressiveShapes) {
-                    Surface(Modifier.fillMaxSize()) {
+                CouiTheme(darkTheme = dark) {
+                    SurfaceBox(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Text("ZySU", style = MaterialTheme.typography.headlineMedium)
+                            AppText("ZySU")
                             ListOverview("Installed modules", "12 total · 9 enabled · 2 pending restart",
                                 listOf("All", "Enabled", "Disabled", "Pending restart"), selection.intValue,
                                 { selection.intValue = it })
-                            AppearancePreview()
+
                             WorkspaceTabs(listOf("Mount", "Isolation settings", "Active rules", "Kstat", "Maps"), 0, {})
                         }
                     }
@@ -78,8 +68,6 @@ class PresentationLayoutTest {
         compose.onNodeWithText("Pending restart").performScrollTo().performClick()
         assertEquals(3, selection.intValue)
         compose.onNodeWithText("Pending restart").assertIsSelected()
-        compose.onNodeWithText(compose.activity.getString(R.string.appearance_preview_heading)).performScrollTo().assertIsDisplayed()
-        saveFrame("$name-appearance")
     }
 
     private fun saveFrame(name: String) {

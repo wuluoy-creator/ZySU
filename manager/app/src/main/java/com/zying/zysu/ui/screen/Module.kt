@@ -1,5 +1,16 @@
 package com.zying.zysu.ui.screen
 
+import com.zying.zysu.ui.util.NoticeDuration
+import com.itos.coui.switch.Switch
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
+import com.zying.zysu.ui.navigation.rememberManagerNavigator
 import android.annotation.SuppressLint
 import android.app.Activity.*
 import android.content.ClipData
@@ -32,14 +43,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Wysiwyg
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -70,32 +73,20 @@ import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zying.zysu.ui.webui.ModuleConfig
 import com.zying.zysu.ui.webui.ModuleConfig.Companion.asModuleConfig
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.ExecuteModuleActionScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.FlashScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.ModuleRepositoryScreenDestination
 import com.zying.zysu.ui.sumh.SUMHMountConfigDialog
 import com.zying.zysu.ui.sumh.ConfigChoice
 import com.zying.zysu.ui.sumh.util.SUMHManager
 import kotlinx.coroutines.CancellationException
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import com.ramcosta.composedestinations.navigation.EmptyDestinationsNavigator
 import com.zying.zysu.BuildConfig
 import com.zying.zysu.Natives
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.*
-import com.zying.zysu.ui.theme.CardConfig
-import com.zying.zysu.ui.theme.UtilityPreviewTheme
-import com.zying.zysu.ui.theme.getCardElevation
-import com.zying.zysu.ui.theme.getCardBorder
 import com.zying.zysu.ui.util.*
 import com.zying.zysu.ui.util.module.ModuleUtils
 import com.zying.zysu.ui.util.module.Shortcut
 import com.zying.zysu.ui.viewmodel.ModuleViewModel
 import com.zying.zysu.ui.viewmodel.ModuleListFilter
 import com.zying.zysu.ui.viewmodel.formatFileSize
-import com.zying.zysu.ui.theme.getCardShape
 import com.zying.zysu.ui.webui.WebUIActivity
 import com.zying.zysu.ui.webui.WebUIXActivity
 import kotlinx.coroutines.Dispatchers
@@ -120,16 +111,13 @@ private enum class ShortcutType {
  * @date 2025/9/29.
  */
 @SuppressLint("ResourceType", "AutoboxingStateCreation")
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
-fun ModuleScreen(navigator: DestinationsNavigator) {
+fun ModuleScreen(navigator: ManagerNavigator) {
     ModulePage(navigator)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ModulePage(navigator: DestinationsNavigator) {
+internal fun ModulePage(navigator: ManagerNavigator) {
     val viewModel = viewModel<ModuleViewModel>()
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -139,10 +127,6 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
     val confirmDialog = rememberConfirmDialog()
     var lastClickTime by remember { mutableStateOf(0L) }
 
-    val bottomSheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
     var showBottomSheet by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val fabVisible by rememberFabVisibilityState(listState)
@@ -189,21 +173,24 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
         )
     }
     mountConflicts?.let { conflicts ->
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = { mountConflicts = null },
-            title = { Text(stringResource(R.string.sumh_check_conflicts)) },
-            text = {
+            heading = { AppText(stringResource(R.string.sumh_check_conflicts)) },
+            body = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (conflicts.isEmpty()) Text(stringResource(R.string.sumh_no_conflicts))
+                    if (conflicts.isEmpty()) AppText(stringResource(R.string.sumh_no_conflicts))
                     conflicts.forEach { conflict ->
-                        Text(conflict.path, style = MaterialTheme.typography.bodyMedium)
-                        Text(conflict.modules.joinToString(", "), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        AppText(conflict.path, style = ZysuType.supporting)
+                        AppText(conflict.modules.joinToString(", "), style = ZysuType.supporting,
+                            color = CouiTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(12.dp))
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { mountConflicts = null }) { Text(stringResource(android.R.string.ok)) } },
+            primaryActions = { ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = { mountConflicts = null },
+            ) { AppText(stringResource(android.R.string.ok)) } },
         )
     }
     val selectZipLauncher = rememberLauncherForActivityResult(
@@ -255,7 +242,7 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                 if (confirmResult == ConfirmResult.Confirmed) {
                     // 直接安装所有模块
                     try {
-                        navigator.navigate(FlashScreenDestination(FlashIt.FlashModules(selectedModules)))
+                        navigator.navigate(ManagerRoute.Flash(FlashIt.FlashModules(selectedModules)))
                         viewModel.markNeedRefresh()
                     } catch (e: Exception) {
                         Log.e("ModuleScreen", "Error navigating to FlashScreen: ${e.message}")
@@ -283,7 +270,7 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                     )
 
                     if (confirmResult == ConfirmResult.Confirmed) {
-                        navigator.navigate(FlashScreenDestination(FlashIt.FlashModule(uri)))
+                        navigator.navigate(ManagerRoute.Flash(FlashIt.FlashModule(uri)))
                         viewModel.markNeedRefresh()
                     }
                 } catch (e: Exception) {
@@ -389,52 +376,42 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
     val fabTransition = rememberFabTransition(!hideInstallButton && fabVisible)
     val fabPresent = fabTransition.currentState || fabTransition.targetState || !fabTransition.isIdle
 
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
-
     val webUILauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { viewModel.fetchModuleList() }
 
-    YukiPageScaffold(
+    Page(
         topBar = {
-            SearchAppBar(
+            SearchHeader(
                 title = {
-                    YukiTopBarTitle(
+                    PageTitle(
                         text = stringResource(R.string.module),
                     )
                 },
-                searchText = viewModel.search,
-                onSearchTextChange = { viewModel.search = it },
-                onClearClick = { viewModel.search = "" },
+                query = viewModel.search,
+                onQueryChange = { viewModel.search = it },
+                onClose = { viewModel.search = "" },
                 dropdownContent = {
-                    IconButton(
-                        onClick = { navigator.navigate(ModuleRepositoryScreenDestination) },
-                    ) {
-                        YukiIcon(
-                            imageVector = Icons.Outlined.Inventory2,
+                    GlyphButton(onClick = { navigator.navigate(ManagerRoute.Repository) }) {
+                        Glyph(
+                            imageVector = AppGlyph.Inventory2,
                             contentDescription = stringResource(R.string.module_repositories),
                         )
                     }
-                    IconButton(
-                        onClick = { showBottomSheet = true },
-                    ) {
-                        YukiIcon(
-                            imageVector = Icons.Filled.MoreVert,
+                    GlyphButton(onClick = { showBottomSheet = true }) {
+                        Glyph(
+                            imageVector = AppGlyph.MoreVert,
                             contentDescription = stringResource(id = R.string.settings),
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior,
+                hint = stringResource(R.string.log_viewer_search),
             )
         },
         floatingActionButton = {
             AnimatedFab(visibilityState = fabTransition) {
-                ExtendedFloatingActionButton(
-                    modifier = Modifier.padding(bottom = LocalBottomBarPadding.current),
-                    shape = CircleShape,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    containerColor = MaterialTheme.colorScheme.primary,
+                FloatingCommand(
+                    modifier = Modifier.padding(bottom = 0.dp),
                     onClick = {
                         selectZipLauncher.launch(
                             Intent(Intent.ACTION_GET_CONTENT).apply {
@@ -443,22 +420,15 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                             }
                         )
                     },
-                    icon = { YukiIcon(Icons.Outlined.Add, contentDescription = null) },
-                    text = { Text(stringResource(R.string.module_install)) },
+                    icon = { Glyph(
+                        AppGlyph.Add,
+                        contentDescription = null,
+                    ) },
+                    description = stringResource(R.string.module_install),
                 )
             }
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-        ),
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackBarHost.hostState,
-                modifier = Modifier.padding(
-                    bottom = if (fabPresent) 0.dp else LocalBottomBarPadding.current,
-                ),
-            )
-        }
+        snackbarHost = { ZysuSnackbar(snackBarHost) },
     ) { innerPadding ->
         when {
             hasMagisk -> {
@@ -474,17 +444,17 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        YukiIcon(
-                            imageVector = Icons.Outlined.Warning,
+                        Glyph(
+                            imageVector = AppGlyph.Warning,
                             contentDescription = null,
                             modifier = Modifier
                                 .size(64.dp)
-                                .padding(bottom = 16.dp)
+                                .padding(bottom = 16.dp),
                         )
-                        Text(
+                        AppText(
                             stringResource(R.string.module_magisk_conflict),
                             textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = ZysuType.body,
                         )
                     }
                 }
@@ -501,13 +471,13 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                     onClearFilters = { moduleFilter = ModuleListFilter.All; mountFilter = "all"; viewModel.search = "" },
                     onMountConfig = { id, name -> mountDialog = id to name },
                     onRefreshMounts = { mountRefresh++ },
-                    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                    modifier = Modifier,
                     contentPadding = innerPadding,
                     onInstallModule = {
-                        navigator.navigate(FlashScreenDestination(FlashIt.FlashModule(it)))
+                        navigator.navigate(ManagerRoute.Flash(FlashIt.FlashModule(it)))
                     },
                     onUpdateModule = {
-                        navigator.navigate(FlashScreenDestination(FlashIt.FlashModuleUpdate(it)))
+                        navigator.navigate(ManagerRoute.Flash(FlashIt.FlashModuleUpdate(it)))
                     },
                     onClickModule = { id, name, hasWebUi ->
                         val currentTime = System.currentTimeMillis()
@@ -568,102 +538,89 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
             }
         }
 
-        if (showBottomSheet) {
-            ModalBottomSheet(
-                onDismissRequest = {
-                    showBottomSheet = false
-                },
-                modifier = Modifier.clickHapticFeedback(),
-                sheetState = bottomSheetState,
-                dragHandle = {
-                    Surface(
-                        modifier = Modifier.padding(vertical = 11.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                        shape = CircleShape
-                    ) {
-                        Box(
-                            Modifier.size(
-                                width = 32.dp,
-                                height = 4.dp
-                            )
-                        )
-                    }
-                }
-            ) {
-                ModuleBottomSheetContent(
-                    viewModel = viewModel,
-                    prefs = prefs,
-                    scope = scope,
-                    bottomSheetState = bottomSheetState,
-                    mountState = mountState,
-                    mountFilter = mountFilter,
-                    onMountFilter = { mountFilter = it },
-                    checkingConflicts = checkingConflicts,
-                    onCheckConflicts = {
-                        if (!checkingConflicts) {
-                            checkingConflicts = true
-                            scope.launch {
-                                try {
-                                    bottomSheetState.hide()
-                                    showBottomSheet = false
-                                    mountConflicts = SUMHManager.checkConflicts()
-                                } catch (error: Exception) {
-                                    if (error is CancellationException) throw error
-                                    snackBarHost.showSnackbar(error.message ?: resources.getString(R.string.operation_failed))
-                                } finally { checkingConflicts = false }
-                            }
+        AppSheet(
+            visible = showBottomSheet,
+            onDismissRequest = {
+                showBottomSheet = false
+            },
+            modifier = Modifier.clickHapticFeedback(),
+        ) {
+            ModuleBottomSheetContent(
+                viewModel = viewModel,
+                prefs = prefs,
+                mountState = mountState,
+                mountFilter = mountFilter,
+                onMountFilter = { mountFilter = it },
+                checkingConflicts = checkingConflicts,
+                onCheckConflicts = {
+                    if (!checkingConflicts) {
+                        checkingConflicts = true
+                        scope.launch {
+                            try {
+
+                                showBottomSheet = false
+                                mountConflicts = SUMHManager.checkConflicts()
+                            } catch (error: Exception) {
+                                if (error is CancellationException) throw error
+                                snackBarHost.showSnackbar(error.message ?: resources.getString(R.string.operation_failed))
+                            } finally { checkingConflicts = false }
                         }
-                    },
-                    onDismiss = { showBottomSheet = false }
-                )
-            }
+                    }
+                },
+                onDismiss = { showBottomSheet = false }
+            )
         }
 
     // 快捷方式类型选择对话框
     if (showShortcutTypeDialog) {
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = { showShortcutTypeDialog = false },
-            title = { Text(stringResource(R.string.module_shortcut_type_title)) },
-            text = {
+            heading = { AppText(stringResource(R.string.module_shortcut_type_title)) },
+            body = {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.padding(vertical = 8.dp)
                 ) {
-                    FilledTonalButton(
+                    ActionButton(
+                        variant = ActionVariant.Tonal,
                         onClick = {
                             showShortcutTypeDialog = false
                             openShortcutDialogForType(ShortcutType.Action)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Action")
+                        AppText("Action")
                     }
-                    FilledTonalButton(
+                    ActionButton(
+                        variant = ActionVariant.Tonal,
                         onClick = {
                             showShortcutTypeDialog = false
                             openShortcutDialogForType(ShortcutType.WebUI)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("WebUI")
+                        AppText("WebUI")
                     }
                 }
             },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showShortcutTypeDialog = false }) {
-                    Text(stringResource(android.R.string.cancel))
+            primaryActions = {},
+            secondaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { showShortcutTypeDialog = false },
+                ) {
+                    AppText(stringResource(android.R.string.cancel))
                 }
-            }
+            },
         )
     }
 
     // 快捷方式创建/编辑对话框
     if (showShortcutDialog) {
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = { showShortcutDialog = false },
-            title = { Text(stringResource(R.string.module_shortcut_title)) },
-            text = {
+            heading = { AppText(stringResource(R.string.module_shortcut_title)) },
+            body = {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -675,7 +632,7 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                         modifier = Modifier
                             .padding(vertical = 16.dp)
                             .size(100.dp)
-                            .clip(MaterialTheme.shapes.extraLarge)
+                            .clip(CouiPageDefaults.shape)
                     ) {
                         val preview = shortcutPreviewIcon.value
                         if (preview != null) {
@@ -698,22 +655,21 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FilledTonalButton(
+                        ActionButton(
+                            variant = ActionVariant.Tonal,
                             modifier = Modifier.weight(1f),
                             onClick = { pickShortcutIconLauncher.launch("image/*") },
                         ) {
-                            Text(stringResource(id = R.string.module_shortcut_icon_pick))
+                            AppText(stringResource(id = R.string.module_shortcut_icon_pick))
                         }
                         androidx.compose.animation.AnimatedVisibility(
                             visible = shortcutIconUri != defaultShortcutIconUri,
                             enter = expandHorizontally() + slideInHorizontally(initialOffsetX = { it }),
                             exit = shrinkHorizontally() + slideOutHorizontally(targetOffsetX = { it }),
                         ) {
-                            IconButton(
-                                onClick = { shortcutIconUri = defaultShortcutIconUri }
-                            ) {
-                                YukiIcon(
-                                    imageVector = Icons.AutoMirrored.Filled.Undo,
+                            GlyphButton(onClick = { shortcutIconUri = defaultShortcutIconUri }) {
+                                Glyph(
+                                    imageVector = AppGlyph.Undo,
                                     contentDescription = null,
                                     modifier = Modifier.size(28.dp),
                                 )
@@ -722,16 +678,17 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                     }
 
                     // 名称输入框
-                    OutlinedTextField(
+                    FormField(
                         value = shortcutName,
                         onValueChange = { shortcutName = it },
-                        label = { Text(stringResource(id = R.string.module_shortcut_name_label)) },
+                        label = { AppText(stringResource(id = R.string.module_shortcut_name_label)) },
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        singleLine = true,
                     )
 
                     if (hasExistingShortcut) {
-                        FilledTonalButton(
+                        ActionButton(
+                            variant = ActionVariant.Tonal,
                             onClick = {
                                 val moduleId = shortcutModuleId
                                 val type = selectedShortcutType
@@ -745,13 +702,14 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(stringResource(id = R.string.module_shortcut_delete))
+                            AppText(stringResource(id = R.string.module_shortcut_delete))
                         }
                     }
                 }
             },
-            confirmButton = {
-                TextButton(
+            primaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
                     onClick = {
                         val moduleId = shortcutModuleId
                         val type = selectedShortcutType
@@ -776,9 +734,9 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                             }
                         }
                         showShortcutDialog = false
-                    }
+                    },
                 ) {
-                    Text(
+                    AppText(
                         if (hasExistingShortcut) {
                             stringResource(id = R.string.module_update)
                         } else {
@@ -787,23 +745,24 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                     )
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showShortcutDialog = false }) {
-                    Text(stringResource(id = android.R.string.cancel))
+            secondaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { showShortcutDialog = false },
+                ) {
+                    AppText(stringResource(id = android.R.string.cancel))
                 }
-            }
+            },
         )
     }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModuleBottomSheetContent(
     viewModel: ModuleViewModel,
     prefs: android.content.SharedPreferences,
-    scope: kotlinx.coroutines.CoroutineScope,
-    bottomSheetState: SheetState,
+
     mountState: SUMHManager.MountState?,
     mountFilter: String,
     onMountFilter: (String) -> Unit,
@@ -817,9 +776,9 @@ private fun ModuleBottomSheetContent(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp)
     ) {
-        Text(
+        AppText(
             text = stringResource(R.string.sort_options),
-            style = MaterialTheme.typography.titleMedium,
+            style = ZysuType.heading,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
         )
@@ -828,39 +787,46 @@ private fun ModuleBottomSheetContent(
             modifier = Modifier.padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            com.zying.zysu.ui.component.SwitchItem(
-                title = stringResource(R.string.module_sort_action_first), checked = viewModel.sortActionFirst,
+            com.zying.zysu.ui.component.ToggleRow(
+                title = stringResource(R.string.module_sort_action_first),
+                checked = viewModel.sortActionFirst,
                 onCheckedChange = { viewModel.sortActionFirst = it; prefs.edit { putBoolean("module_sort_action_first", it) } },
             )
-            com.zying.zysu.ui.component.SwitchItem(
-                title = stringResource(R.string.module_sort_enabled_first), checked = viewModel.sortEnabledFirst,
+            com.zying.zysu.ui.component.ToggleRow(
+                title = stringResource(R.string.module_sort_enabled_first),
+                checked = viewModel.sortEnabledFirst,
                 onCheckedChange = { viewModel.sortEnabledFirst = it; prefs.edit { putBoolean("module_sort_enabled_first", it) } },
             )
-            com.zying.zysu.ui.component.SwitchItem(
-                title = stringResource(R.string.list_module_sort_name), checked = viewModel.sortByName,
+            com.zying.zysu.ui.component.ToggleRow(
+                title = stringResource(R.string.list_module_sort_name),
+                checked = viewModel.sortByName,
                 onCheckedChange = { viewModel.sortByName = it; prefs.edit { putBoolean("module_sort_by_name", it) } },
             )
-            com.zying.zysu.ui.component.SwitchItem(
-                title = stringResource(R.string.list_module_sort_descending), checked = viewModel.sortDescending,
+            com.zying.zysu.ui.component.ToggleRow(
+                title = stringResource(R.string.list_module_sort_descending),
+                checked = viewModel.sortDescending,
                 onCheckedChange = { viewModel.sortDescending = it; prefs.edit { putBoolean("module_sort_descending", it) } },
             )
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Divider(Modifier.padding(vertical = 8.dp))
             ConfigChoice(stringResource(R.string.sumh_mount_filter), mountFilter,
                 listOf("all", "auto", "sumh", "overlay", "magic", "none", "sumh-active"),
                 mountState != null) { value ->
                 onMountFilter(value)
-                scope.launch { bottomSheetState.hide(); onDismiss() }
+                onDismiss()
             }
-            OutlinedButton(onClick = onCheckConflicts, enabled = mountState != null && !checkingConflicts,
-                modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.sumh_check_conflicts)) }
+            ActionButton(
+                variant = ActionVariant.Outline,
+                onClick = onCheckConflicts,
+                enabled = mountState != null && !checkingConflicts,
+                modifier = Modifier.fillMaxWidth(),
+            ) { AppText(stringResource(R.string.sumh_check_conflicts)) }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModuleList(
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
     viewModel: ModuleViewModel,
     listState: LazyListState,
     mountState: SUMHManager.MountState?,
@@ -1024,12 +990,12 @@ private fun ModuleList(
         snackBarHost.showSnackbar(
             message = message,
             actionLabel = actionLabel,
-            duration = SnackbarDuration.Long,
+            duration = NoticeDuration.Long,
             onAction = { reboot() },
         )
     }
 
-    YukiPullToRefreshBox(
+    RefreshRegion(
         modifier = Modifier.fillMaxSize(),
         indicatorTopPadding = contentPadding.calculateTopPadding(),
         onRefresh = {
@@ -1054,7 +1020,7 @@ private fun ModuleList(
                 top = contentPadding.calculateTopPadding() + 16.dp,
                 end = contentPadding.calculateEndPadding(layoutDirection) + 20.dp,
                 // Keep the last module above the dock, FAB, and snackbar.
-                bottom = contentPadding.calculateBottomPadding() + LocalBottomBarPadding.current + 16.dp + 56.dp + 16.dp + 48.dp + 6.dp,
+                bottom = contentPadding.calculateBottomPadding() + 16.dp + 56.dp + 16.dp + 48.dp + 6.dp,
             ),
         ) {
             if (viewModel.hasLoaded || viewModel.allModules.isNotEmpty()) {
@@ -1072,20 +1038,27 @@ private fun ModuleList(
                             onSelect = { onModuleFilter(ModuleListFilter.entries[it]) },
                         )
                         if (viewModel.search.isNotBlank() || mountFilter != "all" || moduleFilter != ModuleListFilter.All) {
-                            Text(stringResource(R.string.list_modules_results, visibleModules.size, viewModel.allModules.size),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            TextButton(onClick = onClearFilters) { Text(stringResource(R.string.list_clear_filters)) }
+                            AppText(stringResource(R.string.list_modules_results, visibleModules.size, viewModel.allModules.size),
+                                style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
+                            ActionButton(
+                                variant = ActionVariant.Quiet,
+                                onClick = onClearFilters,
+                            ) { AppText(stringResource(R.string.list_clear_filters)) }
                         }
                     }
                 }
             }
             if (viewModel.loadFailed) {
                 item(key = "load-error") {
-                    YukiPanel {
+                    Panel {
                         Column(Modifier.padding(16.dp)) {
-                            Text(stringResource(R.string.list_module_load_error), color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = viewModel::fetchModuleList, enabled = !viewModel.isRefreshing) {
-                                Text(stringResource(R.string.refresh))
+                            AppText(stringResource(R.string.list_module_load_error), color = ZysuColors.danger)
+                            ActionButton(
+                                variant = ActionVariant.Quiet,
+                                onClick = viewModel::fetchModuleList,
+                                enabled = !viewModel.isRefreshing,
+                            ) {
+                                AppText(stringResource(R.string.refresh))
                             }
                         }
                     }
@@ -1104,23 +1077,23 @@ private fun ModuleList(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                if (loading) CircularProgressIndicator(Modifier.padding(bottom = 16.dp)) else YukiIcon(
-                                    imageVector = Icons.Outlined.Extension,
+                                if (loading) ActivityIndicator(Modifier.padding(bottom = 16.dp)) else Glyph(
+                                    imageVector = AppGlyph.Extension,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = CouiTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
                                         .padding(bottom = 16.dp)
-                                        .size(48.dp)
+                                        .size(48.dp),
                                 )
-                                Text(
+                                AppText(
                                     text = stringResource(if (loading) R.string.list_module_loading else if (filtered) R.string.list_no_matches else R.string.module_empty),
                                     textAlign = TextAlign.Center,
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    style = ZysuType.body,
                                 )
-                                if (!loading) Text(
+                                if (!loading) AppText(
                                     stringResource(if (filtered) R.string.list_no_matches_summary else R.string.list_module_empty_summary),
                                     Modifier.padding(top = 8.dp), textAlign = TextAlign.Center,
-                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
@@ -1160,7 +1133,7 @@ private fun ModuleList(
                                     snackBarHost.showSnackbar(
                                         message = rebootToApply,
                                         actionLabel = reboot,
-                                        duration = SnackbarDuration.Long,
+                                        duration = NoticeDuration.Long,
                                         onAction = { reboot() },
                                     )
                                 } else {
@@ -1209,7 +1182,7 @@ private fun ModuleList(
 
 @Composable
 fun ModuleItem(
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
     module: ModuleViewModel.ModuleInfo,
     updateUrl: String,
     mountInfo: SUMHManager.ModuleInfo? = null,
@@ -1235,15 +1208,12 @@ fun ModuleItem(
     val clipboardManager = context.getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
     val hapticFeedback = LocalHapticFeedback.current
 
-    Card(
+    Panel(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = CardConfig.cardAlpha),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        elevation = getCardElevation(),
-        shape = getCardShape(),
-        border = getCardBorder(),
+        color = CouiTheme.colorScheme.card.copy(alpha = 1f),
+        contentColor = CouiTheme.colorScheme.onSurface,
+        shape = CouiPageDefaults.shape,
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
     ) {
         val textDecoration = if (!module.remove) null else TextDecoration.LineThrough
         val viewModel = viewModel<ModuleViewModel>()
@@ -1274,18 +1244,18 @@ fun ModuleItem(
                             when {
                                 module.remove -> ModuleTag(
                                     text = stringResource(R.string.module_pending_removal),
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                    containerColor = ZysuColors.dangerWash,
+                                    contentColor = CouiTheme.colorScheme.onSurface,
                                 )
                                 module.update -> ModuleTag(
                                     text = stringResource(R.string.module_pending_restart),
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    containerColor = ZysuColors.successWash,
+                                    contentColor = CouiTheme.colorScheme.onSurface,
                                 )
                                 updateUrl.isNotEmpty() -> ModuleTag(
                                     text = stringResource(R.string.repository_update_available),
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    containerColor = ZysuColors.accentWash,
+                                    contentColor = CouiTheme.colorScheme.onSurface,
                                 )
                             }
                             if (!isHideTagRow) {
@@ -1302,28 +1272,28 @@ fun ModuleItem(
                             }
                         }
                     }
-                    Text(
+                    AppText(
                         text = module.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = ZysuType.heading,
                         fontWeight = FontWeight.Bold,
                         textDecoration = textDecoration,
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(
+                    AppText(
                         text = "${stringResource(R.string.module_version)}: ${module.version}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
                         textDecoration = textDecoration,
                     )
                     Spacer(Modifier.height(2.dp))
-                    Text(
+                    AppText(
                         text = "${stringResource(R.string.module_author)}: ${module.author}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
                         textDecoration = textDecoration,
                     )
                 }
-                YukiSwitch(
+                Switch(
                     modifier = Modifier.semantics { contentDescription = module.name },
                     enabled = !module.update,
                     checked = localEnabled,
@@ -1340,11 +1310,11 @@ fun ModuleItem(
             if (showMoreModuleInfo && module.updateJson.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 val updateJsonLabel = stringResource(R.string.module_update_json)
-                Text(
+                AppText(
                     text = "$updateJsonLabel: ${module.updateJson}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = ZysuType.supporting,
                     textDecoration = textDecoration,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = CouiTheme.colorScheme.accent,
                     maxLines = 5,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().combinedClickable(
@@ -1364,10 +1334,10 @@ fun ModuleItem(
 
             if (module.description.isNotBlank()) {
                 Spacer(Modifier.height(12.dp))
-                Text(
+                AppText(
                     text = module.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = moduleDescriptionMaxLines,
                     textDecoration = textDecoration,
@@ -1376,10 +1346,10 @@ fun ModuleItem(
 
             module.preinitWarning()?.let { warning ->
                 Spacer(Modifier.height(8.dp))
-                Text(
+                AppText(
                     text = stringResource(warning),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    style = ZysuType.supporting,
+                    color = ZysuColors.danger,
                 )
             }
 
@@ -1389,10 +1359,10 @@ fun ModuleItem(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(module.dirId, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(sizeStr, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    AppText(module.dirId, style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant)
+                    AppText(sizeStr, style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -1412,10 +1382,10 @@ fun ModuleItem(
                         ModuleActionButton(
                             enabled = !module.remove && localEnabled,
                             onClick = {
-                                navigator.navigate(ExecuteModuleActionScreenDestination(module.dirId))
+                                navigator.navigate(ManagerRoute.ModuleAction(module.dirId))
                                 viewModel.markNeedRefresh()
                             },
-                            imageVector = Icons.Outlined.PlayArrow,
+                            imageVector = AppGlyph.PlayArrow,
                             contentDescription = stringResource(R.string.action),
                         )
                     }
@@ -1424,7 +1394,7 @@ fun ModuleItem(
                         ModuleActionButton(
                             enabled = !module.remove && localEnabled,
                             onClick = { onClick(module) },
-                            imageVector = Icons.AutoMirrored.Outlined.Wysiwyg,
+                            imageVector = AppGlyph.Wysiwyg,
                             contentDescription = "WebUI",
                         )
                     }
@@ -1433,7 +1403,7 @@ fun ModuleItem(
                         ModuleActionButton(
                             enabled = !module.remove,
                             onClick = { onUpdate(module) },
-                            imageVector = Icons.Outlined.Download,
+                            imageVector = AppGlyph.Download,
                             contentDescription = stringResource(R.string.module_update),
                             prominent = true,
                         )
@@ -1443,7 +1413,7 @@ fun ModuleItem(
                         ModuleActionButton(
                             enabled = !module.remove && localEnabled,
                             onClick = onMountConfig,
-                            imageVector = Icons.Outlined.Folder,
+                            imageVector = AppGlyph.Folder,
                             contentDescription = stringResource(R.string.sumh_mount_config),
                             iconOnly = true,
                         )
@@ -1453,7 +1423,7 @@ fun ModuleItem(
                         ModuleActionButton(
                             enabled = !module.remove,
                             onClick = onAddShortcut,
-                            imageVector = Icons.Outlined.AddCircle,
+                            imageVector = AppGlyph.AddCircle,
                             contentDescription = stringResource(R.string.module_shortcut_add),
                             iconOnly = true,
                         )
@@ -1462,7 +1432,7 @@ fun ModuleItem(
 
                 ModuleActionButton(
                     onClick = { onUninstallClicked(module) },
-                    imageVector = if (!module.remove) Icons.Outlined.Delete else Icons.AutoMirrored.Filled.Undo,
+                    imageVector = if (!module.remove) AppGlyph.Delete else AppGlyph.Undo,
                     contentDescription = stringResource(if (!module.remove) R.string.uninstall else R.string.cancel),
                     destructive = !module.remove,
                     restoring = module.remove,
@@ -1476,20 +1446,19 @@ fun ModuleItem(
 @Composable
 private fun ModuleTag(
     text: String,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    containerColor: Color = CouiTheme.colorScheme.surface,
+    contentColor: Color = CouiTheme.colorScheme.onSurfaceVariant,
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.extraSmall,
+    SurfaceBox(
+        shape = CouiShape(8.dp),
         color = containerColor,
         contentColor = contentColor,
     ) {
-        Text(text, style = MaterialTheme.typography.labelMedium,
+        AppText(text, style = ZysuType.caption,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModuleActionButton(
     imageVector: ImageVector,
@@ -1501,83 +1470,46 @@ private fun ModuleActionButton(
     restoring: Boolean = false,
     iconOnly: Boolean = false,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = CouiTheme.colorScheme
     val containerColor = when {
-        destructive -> colors.errorContainer
-        restoring -> colors.tertiaryContainer
-        prominent -> colors.primaryContainer
-        else -> colors.secondaryContainer
+        destructive -> ZysuColors.dangerWash
+        restoring -> ZysuColors.successWash
+        prominent -> ZysuColors.accentWash
+        else -> ZysuColors.accentWash
     }
     val contentColor = when {
-        destructive -> colors.onErrorContainer
-        restoring -> colors.onTertiaryContainer
-        prominent -> colors.onPrimaryContainer
-        else -> colors.onSecondaryContainer
+        destructive -> colors.onSurface
+        restoring -> colors.onSurface
+        prominent -> colors.onSurface
+        else -> colors.onSurface
     }
     val button: @Composable () -> Unit = {
-        FilledTonalButton(
+        ActionButton(
+            variant = ActionVariant.Tonal,
             modifier = (if (iconOnly) Modifier.size(48.dp) else Modifier.heightIn(min = 48.dp))
                 .semantics { this.contentDescription = contentDescription },
             enabled = enabled,
             onClick = onClick,
             shape = CircleShape,
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = containerColor,
-                contentColor = contentColor,
-            ),
+            fill = containerColor,
+            ink = contentColor,
             contentPadding = if (iconOnly) PaddingValues(0.dp)
                 else PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            YukiIcon(
+            Glyph(
                 modifier = Modifier.size(20.dp),
                 imageVector = imageVector,
                 contentDescription = null,
             )
             if (!iconOnly) {
                 Spacer(Modifier.width(8.dp))
-                Text(contentDescription, modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {})
+                AppText(contentDescription, modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {})
             }
         }
     }
-    if (iconOnly) {
-        TooltipBox(
-            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text(contentDescription) } },
-            state = rememberTooltipState(),
-            content = button,
-        )
-    } else {
-        button()
-    }
+    button()
 }
 
-@Preview(name = "Module · light", widthDp = 390)
-@Preview(name = "Module · dark", widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview(name = "Module · compact", widthDp = 375, locale = "zh-rCN")
-@Preview(name = "Module · large text", widthDp = 320, fontScale = 2f)
-@Preview(name = "Module · landscape", widthDp = 800)
-@Composable
-fun ModuleItemPreview() {
-    ModuleCardPreviewContent()
-}
-
-@Preview(name = "Module · disabled", widthDp = 390)
-@Composable
-private fun DisabledModuleItemPreview() {
-    ModuleCardPreviewContent(enabled = false)
-}
-
-@Preview(name = "Module · pending restart", widthDp = 390, locale = "zh-rCN")
-@Composable
-private fun UpdatedModuleItemPreview() {
-    ModuleCardPreviewContent(update = true)
-}
-
-@Preview(name = "Module · pending removal", widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun RemovedModuleItemPreview() {
-    ModuleCardPreviewContent(remove = true)
-}
 
 @Composable
 private fun ModuleCardPreviewContent(
@@ -1602,11 +1534,11 @@ private fun ModuleCardPreviewContent(
         dirId = "zygisk_lsposed",
         config = ModuleConfig()
     )
-    UtilityPreviewTheme {
-        Surface(color = MaterialTheme.colorScheme.background) {
+    ZysuTheme {
+        SurfaceBox(color = CouiTheme.colorScheme.background) {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
                 ModuleItem(
-                    navigator = EmptyDestinationsNavigator,
+                    navigator = rememberManagerNavigator(),
                     module = module,
                     updateUrl = if (update || remove) "" else "https://example.com/module.zip",
                     mountInfo = SUMHManager.ModuleInfo(

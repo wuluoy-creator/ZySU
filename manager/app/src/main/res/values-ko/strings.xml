@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">허용 목록 복원 실패: %1$s</string>
     <string name="backup_allowlist">허용 목록 백업</string>
     <string name="restore_allowlist">허용 목록 복원</string>
-    <string name="settings_custom_background">사용자 지정 앱 배경</string>
-    <string name="settings_custom_background_summary">배경으로 사용할 이미지를 선택하세요</string>
     <string name="settings_change_background">배경 이미지 변경</string>
     <string name="settings_change_background_summary">카드 불투명도와 배경 어둡게 설정을 유지하면서 새 이미지를 선택하세요</string>
-    <string name="settings_card_alpha">탐색 모음 투명도</string>
     <string name="home_android_version">Android 버전</string>
     <string name="home_device_model">기기 모델</string>
     <string name="su_not_allowed">%s에 슈퍼유저 권한을 부여할 수 없습니다</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">동적 색상</string>
     <string name="dynamic_color_summary">시스템 테마를 사용한 동적 색상</string>
     <string name="choose_theme_color">테마 색상 선택</string>
-    <string name="color_default">파랑</string>
-    <string name="color_green">초록</string>
-    <string name="color_purple">보라</string>
-    <string name="color_orange">주황</string>
-    <string name="color_pink">분홍</string>
-    <string name="color_gray">회색</string>
-    <string name="color_yellow">노랑</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">정리 완료</string>
     <string name="reboot_complete_msg">지금 바로 재부팅하시겠습니까?</string>
     <string name="yes">예</string>
     <string name="no">아니요</string>
     <string name="home_ContributionCard_kernelsu">ZySU 비전</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU는 재미를 위해 탄생한 KernelSU 포크입니다. KernelSU 공식 프로젝트와 SukiSU, Magisk, APatch 등의 기여에 특별히 감사드립니다.</string>
-    <string name="theme_color">테마 색상</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM 복구/설치</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">잠금 해제 상태 숨기기가 활성화되었습니다. 적용하려면 재부팅하세요</string>
     <string name="hide_bl_disabled_toast">잠금 해제 상태 숨기기가 비활성화되었습니다</string>
     <string name="hide_bl_change_failed">잠금 해제 상태 숨기기 설정을 변경하지 못했습니다</string>
-    <string name="appearance_settings">도구 모음 사용자 지정</string>
     <string name="back">뒤로</string>
-    <string name="background_set_success">배경이 성공적으로 설정되었습니다</string>
-    <string name="background_removed">사용자 지정 배경이 제거되었습니다</string>
     <!-- Webui X settings -->
     <string name="use_webuix">사용할 WebUI 엔진 선택</string>
     <string name="engine_auto_select">자동 선택</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">앱 언어</string>
     <string name="language_system_default">시스템 설정 따르기</string>
-    <string name="settings_card_dim">카드 어둡기 조정</string>
     <!-- Flash related -->
     <string name="error_code">오류 코드</string>
     <string name="check_log">로그를 확인하세요</string>
@@ -465,8 +449,6 @@
     <string name="settings_webview_zygote_umount_summary">마운트 정보 유출을 방지하기 위해 WebView zygote에서 모듈 마운트를 해제합니다. WebView 리소스를 수정하는 모듈이 작동하지 않을 수 있으며, 재부팅 후 적용됩니다.</string>
     <string name="hide_seccomp_status">Seccomp 상태 숨기기</string>
     <string name="hide_seccomp_status_summary">홈 화면의 Seccomp 상태 정보 숨기기</string>
-    <string name="predictive_back_gesture">예측 뒤로 가기 제스처</string>
-    <string name="predictive_back_gesture_summary">뒤로 가기 제스처에 따라 이전 화면을 미리 봅니다. 기본값은 꺼짐입니다</string>
     <string name="feature_control">기능 제어</string>
     <string name="home_working_mode">작동 모드</string>
     <string name="settings_superkey_management">SuperKey 관리</string>

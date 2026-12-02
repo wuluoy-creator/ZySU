@@ -6,9 +6,6 @@ import android.os.Looper
 import android.system.Os
 import android.system.StructUtsname
 import androidx.lifecycle.ViewModelStore
-import com.zying.zysu.ui.screen.home.HomeLayoutStyle
-import com.zying.zysu.ui.screen.home.HomeFactField
-import com.zying.zysu.ui.screen.home.HomeFactVisibility
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,14 +29,11 @@ class HomeDisplayPreferencesTest {
         val model = HomeViewModel()
         val store = ViewModelStore().apply { put("home", model) }
         model.loadUserSettings(context)
-        val expected = HomeFactField.entries.map { it.id }.toSet()
-        assertEquals(expected, model.visibleHomeFactIds)
         assertFalse(model.isHideLinkCard)
         assertFalse(model.isHideVersion)
         val refreshKey = model.dataRefreshTrigger.value
         preferences.edit().putBoolean("is_simple_mode", false).putBoolean("is_kernel_simple_mode", false).commit()
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(expected, model.visibleHomeFactIds)
         assertFalse(model.isCoreDataLoaded)
         assertFalse(model.isRefreshing)
         assertEquals(refreshKey, model.dataRefreshTrigger.value)
@@ -54,27 +48,19 @@ class HomeDisplayPreferencesTest {
         val store = ViewModelStore().apply { put("home", model) }
         model.loadUserSettings(context)
         assertFalse(model.showDeviceDetails)
-        assertEquals(HomeLayoutStyle.Circle, model.homeLayout)
-        assertTrue("device" in model.visibleHomeFactIds)
 
-        preferences.edit().putBoolean("home_show_device_details", true).putString("home_layout", "grid")
+        preferences.edit().putBoolean("home_show_device_details", true)
             .putBoolean("is_hide_version", true).commit()
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue(model.showDeviceDetails)
-        assertEquals(HomeLayoutStyle.Grid, model.homeLayout)
         assertTrue(model.isHideVersion)
-        HomeFactVisibility.setVisible(preferences, HomeFactField.Device, false)
         shadowOf(Looper.getMainLooper()).idle()
-        assertFalse("device" in model.visibleHomeFactIds)
 
         store.clear()
-        preferences.edit().putBoolean("home_show_device_details", false).putString("home_layout", "focus").commit()
+        preferences.edit().putBoolean("home_show_device_details", false).commit()
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue(model.showDeviceDetails)
-        assertEquals(HomeLayoutStyle.Grid, model.homeLayout)
-        HomeFactVisibility.setVisible(preferences, HomeFactField.Device, true)
         shadowOf(Looper.getMainLooper()).idle()
-        assertFalse("device" in model.visibleHomeFactIds)
     }
 }
 

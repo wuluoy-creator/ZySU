@@ -40,10 +40,7 @@ import org.objectweb.asm.Opcodes
 plugins {
     alias(libs.plugins.agp.app)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.ksp)
     id("kotlin-parcelize")
-
-
 }
 
 /** Binds a Gradle APK to the payload filename its compiled code expects. */
@@ -179,6 +176,133 @@ abstract class VerifyWebUiReflectionPatchTask : DefaultTask() {
         receipt.get().asFile.apply {
             parentFile.mkdirs()
             writeText("WebUI color and configuration mappings use direct field access.\n")
+        }
+    }
+}
+
+/** Connects the pinned WebUI-X runtime to the Manager's COUI dialogs and palette. */
+abstract class WebUiHostPatch : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun isInstrumentable(classData: ClassData): Boolean =
+        classData.className.replace('.', '/') in PATCH_COUNTS
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor =
+        visitor(classContext.currentClassData.className.replace('.', '/'), nextClassVisitor)
+
+    companion object {
+        private const val WEB_UI = "com/dergoogler/mmrl/webui"
+        private const val HOST = "com/zying/zysu/ui/webui"
+        private const val LEGACY = "com/dergoogler/mmrl/ui"
+        private const val OPTIONS = "$WEB_UI/util/WebUIOptions"
+        private const val ERRORS = "$WEB_UI/component/ErrorScreenKt"
+        private const val DESCRIPTION = "$ERRORS\$ErrorScreen\$3\$1\$1\$2"
+        private const val HOST_UI = "$HOST/WebUiHostUiKt"
+        private const val PALETTE = "Landroidx/compose/material3/ColorScheme;"
+        private const val COMPOSER = "Landroidx/compose/runtime/Composer;"
+        private const val ERROR_ARGS = "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/List;Ljava/lang/String;" +
+            "Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function0;${COMPOSER}II)V"
+        private val REQUESTS = mapOf(
+            "$LEGACY/component/dialog/ConfirmData" to "$HOST/WebUiConfirmation",
+            "$LEGACY/component/dialog/PromptData" to "$HOST/WebUiPrompt",
+        )
+        private val PATCH_COUNTS = mapOf(
+            "$WEB_UI/activity/WXActivity" to 1,
+            "$WEB_UI/client/WXChromeClient" to 4,
+            "$WEB_UI/client/WXRenderProcessClient" to 1,
+            OPTIONS to 1,
+            ERRORS to 1,
+            DESCRIPTION to 1,
+        )
+
+        fun visitor(owner: String, next: ClassVisitor): ClassVisitor = object : ClassVisitor(Opcodes.ASM9, next) {
+            private var changes = 0
+
+            override fun visitInnerClass(name: String, outerName: String?, innerName: String?, access: Int) {
+                if (owner == OPTIONS && name == "$LEGACY/theme/Colors\$Companion") return
+                super.visitInnerClass(name, outerName, innerName, access)
+            }
+
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor? {
+                val method = super.visitMethod(access, name, descriptor, signature, exceptions)
+                if (owner == ERRORS && name == "ErrorScreen" && descriptor == ERROR_ARGS) {
+                    changes++
+                    method.visitCode()
+                    for (index in 0..10) {
+                        val opcode = if (index == 6 || index >= 9) Opcodes.ILOAD else Opcodes.ALOAD
+                        method.visitVarInsn(opcode, index)
+                    }
+                    method.visitMethodInsn(Opcodes.INVOKESTATIC, HOST_UI, "WebUiErrorScreen", descriptor, false)
+                    method.visitInsn(Opcodes.RETURN)
+                    method.visitMaxs(11, 11)
+                    method.visitEnd()
+                    return null
+                }
+                if (owner == DESCRIPTION && name == "invoke" && descriptor == "(${COMPOSER}I)V") {
+                    // The old compiler-generated lambda still links from the library class.
+                    changes++
+                    method.visitCode()
+                    method.visitVarInsn(Opcodes.ALOAD, 0)
+                    method.visitFieldInsn(Opcodes.GETFIELD, owner, "\$description", "Ljava/lang/String;")
+                    method.visitVarInsn(Opcodes.ALOAD, 1)
+                    method.visitInsn(Opcodes.ICONST_0)
+                    method.visitMethodInsn(Opcodes.INVOKESTATIC, HOST_UI, "WebUiErrorDescription", "(Ljava/lang/String;${COMPOSER}I)V", false)
+                    method.visitInsn(Opcodes.RETURN)
+                    method.visitMaxs(3, 3)
+                    method.visitEnd()
+                    return null
+                }
+                return object : MethodVisitor(Opcodes.ASM9, method) {
+                    override fun visitTypeInsn(opcode: Int, type: String) {
+                        super.visitTypeInsn(opcode, if (opcode == Opcodes.NEW) REQUESTS[type] ?: type else type)
+                    }
+
+                    override fun visitFieldInsn(opcode: Int, target: String, name: String, descriptor: String) {
+                        if (owner == OPTIONS && opcode == Opcodes.GETSTATIC && target == "$LEGACY/theme/Colors" &&
+                            name == "Companion" && descriptor == "L$LEGACY/theme/Colors\$Companion;") return
+                        super.visitFieldInsn(opcode, target, name, descriptor)
+                    }
+
+                    override fun visitMethodInsn(opcode: Int, target: String, name: String, descriptor: String, isInterface: Boolean) {
+                        val request = REQUESTS[target]
+                        if (opcode == Opcodes.INVOKESPECIAL && name == "<init>" && request != null) {
+                            super.visitMethodInsn(opcode, request, name, descriptor, false)
+                            return
+                        }
+                        val dialog = when (target to name) {
+                            "$LEGACY/component/dialog/RememberConfirmKt" to "confirm" -> "ConfirmData" to "showWebUiConfirmation"
+                            "$LEGACY/component/dialog/RememberPromptKt" to "prompt" -> "PromptData" to "showWebUiPrompt"
+                            else -> null
+                        }
+                        if (dialog != null) {
+                            val legacyRequest = "$LEGACY/component/dialog/${dialog.first}"
+                            check(opcode == Opcodes.INVOKESTATIC && descriptor == "(Landroid/content/Context;L$legacyRequest;$PALETTE)V") {
+                                "WebUI-X dialog signature changed: $target#$name$descriptor"
+                            }
+                            changes++
+                            super.visitInsn(Opcodes.POP)
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, HOST_UI, dialog.second,
+                                "(Landroid/content/Context;L${REQUESTS.getValue(legacyRequest)};)V", false)
+                            return
+                        }
+                        if (owner == OPTIONS && target == "$LEGACY/theme/Colors\$Companion" && name == "getColorScheme") {
+                            check(opcode == Opcodes.INVOKEVIRTUAL && descriptor == "(Landroid/content/Context;IZ)$PALETTE")
+                            changes++
+                            // Drop the context and legacy palette ID, keeping the dark-mode flag.
+                            super.visitInsn(Opcodes.SWAP)
+                            super.visitInsn(Opcodes.POP)
+                            super.visitInsn(Opcodes.SWAP)
+                            super.visitInsn(Opcodes.POP)
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "$HOST/WebUiColorMapsKt", "defaultWebUiColors", "(Z)$PALETTE", false)
+                            return
+                        }
+                        super.visitMethodInsn(opcode, target, name, descriptor, isInterface)
+                    }
+                }
+            }
+
+            override fun visitEnd() {
+                check(changes == PATCH_COUNTS.getValue(owner)) { "WebUI-X host patch did not match $owner ($changes changes)" }
+                super.visitEnd()
+            }
         }
     }
 }
@@ -720,6 +844,10 @@ androidComponents {
             WebUiReflectionPatch::class.java,
             InstrumentationScope.ALL,
         ) {}
+        variant.instrumentation.transformClassesWith(
+            WebUiHostPatch::class.java,
+            InstrumentationScope.ALL,
+        ) {}
 
         val capitalizedVariant = variant.name.replaceFirstChar(Char::uppercaseChar)
         val payloadMetadataTask = tasks.register<GeneratePayloadMetadataTask>(
@@ -782,10 +910,6 @@ androidComponents {
     }
 }
 
-ksp {
-    arg("compose-destinations.defaultTransitions", "none")
-}
-
 composeCompiler {
     // MMRL currently contains a method shape the optional mapping tokenizer cannot parse.
     includeComposeMappingFile = false
@@ -794,10 +918,14 @@ composeCompiler {
 dependencies {
     implementation(libs.gson)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.navigation.compose)
 
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.coui.core)
+    implementation(libs.coui.icons)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    // WebUI-X exposes Material3 color data in its module bridge.
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
@@ -817,9 +945,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
-    implementation(libs.compose.destinations.core)
-    ksp(libs.compose.destinations.ksp)
-
     implementation(libs.com.github.topjohnwu.libsu.core)
     implementation(libs.com.github.topjohnwu.libsu.service)
     implementation(libs.com.github.topjohnwu.libsu.io)
@@ -831,10 +956,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     implementation(libs.me.zhanghai.android.appiconloader.coil)
-
-    implementation(libs.sheet.compose.dialogs.core)
-    implementation(libs.sheet.compose.dialogs.list)
-    implementation(libs.sheet.compose.dialogs.input)
 
     implementation(libs.markdown)
     implementation(libs.androidx.webkit)
@@ -857,16 +978,10 @@ dependencies {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")
     }
     implementation(libs.androidx.swiperefreshlayout)
-    implementation(libs.mmrl.ui) {
-        exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")
-    }
-
-    implementation(libs.accompanist.drawablepainter)
-    implementation(libs.ucrop)
-    implementation(libs.yukifb)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
 }

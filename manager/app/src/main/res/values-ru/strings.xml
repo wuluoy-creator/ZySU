@@ -156,11 +156,8 @@
     <string name="allowlist_restore_failed">Не удалось восстановить список: %1$s</string>
     <string name="backup_allowlist">Резервное копирование списка</string>
     <string name="restore_allowlist">Восстановить список</string>
-    <string name="settings_custom_background">Пользовательский фон приложения</string>
-    <string name="settings_custom_background_summary">Выберите изображение в качестве фона</string>
     <string name="settings_change_background">Изменить фоновое изображение</string>
     <string name="settings_change_background_summary">Выберите новое изображение, сохранив непрозрачность карточек и настройки затемнения</string>
-    <string name="settings_card_alpha">Прозрачность панели навигации</string>
     <string name="home_android_version">Версия Android</string>
     <string name="home_device_model">Модель устройства</string>
     <string name="su_not_allowed">Предоставление рут-доступа %s запрещено</string>
@@ -192,21 +189,12 @@
     <string name="dynamic_color_title">Динамические цвета</string>
     <string name="dynamic_color_summary">Использовать акцентные цвета системы</string>
     <string name="choose_theme_color">Выберите цвет темы</string>
-    <string name="color_default">Синий</string>
-    <string name="color_green">Зеленый</string>
-    <string name="color_purple">Фиолетовый</string>
-    <string name="color_orange">Оранжевый</string>
-    <string name="color_pink">Розовый</string>
-    <string name="color_gray">Серый</string>
-    <string name="color_yellow">Желтый</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Скрабровка завершена</string>
     <string name="reboot_complete_msg">Будет ли перезагрузка немедленно?</string>
     <string name="yes">Да</string>
     <string name="no">Нет</string>
     <string name="home_ContributionCard_kernelsu">ZySU Видение</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU — форк KernelSU, созданный ради удовольствия. Особая благодарность официальному проекту KernelSU, а также SukiSU, Magisk, APatch и другим за их вклад.</string>
-    <string name="theme_color">Цвет темы</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">Починить/установить LKM</string>
@@ -221,10 +209,7 @@
     <string name="hide_bl_enabled_toast">Скрытие статуса разблокировки включено, перезагрузите для применения</string>
     <string name="hide_bl_disabled_toast">Скрытие статуса разблокировки отключено</string>
     <string name="hide_bl_change_failed">Не удалось изменить настройку скрытия статуса разблокировки</string>
-    <string name="appearance_settings">Внешний вид</string>
     <string name="back">Возвращение</string>
-    <string name="background_set_success">Фон успешно установлен</string>
-    <string name="background_removed">Пользовательский фон удалён</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Движок WebUI</string>
     <string name="engine_auto_select">Автовыбор</string>
@@ -248,7 +233,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Язык приложения</string>
     <string name="language_system_default">Как в системе</string>
-    <string name="settings_card_dim">Затемнение карточек</string>
     <!-- Flash related -->
     <string name="error_code">код ошибки</string>
     <string name="check_log">Пожалуйста, проверьте журнал</string>
@@ -452,8 +436,6 @@
     <string name="settings_webview_zygote_umount_summary">Отмонтировать модули из WebView zygote, чтобы предотвратить утечку сведений о монтированиях. Модули, изменяющие ресурсы WebView, могут перестать работать. Вступит в силу после перезагрузки.</string>
     <string name="hide_seccomp_status">Скрыть состояние Seccomp</string>
     <string name="hide_seccomp_status_summary">Скрыть сведения о состоянии Seccomp на главной странице</string>
-    <string name="predictive_back_gesture">Предиктивный жест «Назад»</string>
-    <string name="predictive_back_gesture_summary">Показывать предыдущую страницу в соответствии с жестом возврата. По умолчанию выключено</string>
     <string name="feature_control">Управление функциями</string>
     <string name="home_working_mode">Режим работы</string>
     <string name="settings_superkey_management">Управление суперключом</string>

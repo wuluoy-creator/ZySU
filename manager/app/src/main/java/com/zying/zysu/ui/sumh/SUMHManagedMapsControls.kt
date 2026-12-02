@@ -1,18 +1,15 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -27,8 +24,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiAlertDialog
-import com.zying.zysu.ui.component.YukiIcon
 import com.zying.zysu.ui.sumh.util.SUMHFeatureSupport
 import com.zying.zysu.ui.sumh.util.SUMHMapsPathError
 import com.zying.zysu.ui.sumh.util.SUMHMapsImportError
@@ -79,20 +74,21 @@ internal fun ManagedMapsControls(
 
     removeTarget?.let { selected ->
         val rule = rules.firstOrNull { it.targetPath == selected }
-        if (rule != null) YukiAlertDialog(
+        if (rule != null) ModalPanel(
             onDismissRequest = { removeTarget = null },
             modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
             properties = DialogProperties(usePlatformDefaultWidth = false),
-            title = { Text(stringResource(R.string.sumh_maps_path_remove)) },
-            text = {
+            heading = { AppText(stringResource(R.string.sumh_maps_path_remove)) },
+            body = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.sumh_maps_path_remove_confirm))
-                    Text(rule.targetPath, fontFamily = FontFamily.Monospace)
-                    Text(rule.replacementPath, fontFamily = FontFamily.Monospace)
+                    AppText(stringResource(R.string.sumh_maps_path_remove_confirm))
+                    AppText(rule.targetPath, fontFamily = FontFamily.Monospace)
+                    AppText(rule.replacementPath, fontFamily = FontFamily.Monospace)
                 }
             },
-            confirmButton = {
-                TextButton(
+            primaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
                     onClick = {
                         if (enabled) {
                             removeTarget = null
@@ -101,12 +97,16 @@ internal fun ManagedMapsControls(
                     },
                     enabled = enabled,
                     modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.delete)) }
+                    ink = ZysuColors.danger,
+                ) { AppText(stringResource(R.string.delete)) }
             },
-            dismissButton = {
-                TextButton(onClick = { removeTarget = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.sumh_rules_cancel))
+            secondaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { removeTarget = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    AppText(stringResource(R.string.sumh_rules_cancel))
                 }
             },
         )
@@ -114,45 +114,57 @@ internal fun ManagedMapsControls(
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SUMHRuleOverview(stringResource(R.string.sumh_maps_rules_page), headingActions) {
-            Text(stringResource(R.string.sumh_maps_path_saved, rules.size), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.sumh_maps_path_description), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AppText(stringResource(R.string.sumh_maps_path_saved, rules.size), style = ZysuType.body)
+            AppText(stringResource(R.string.sumh_maps_path_description), style = ZysuType.supporting,
+                color = CouiTheme.colorScheme.onSurfaceVariant)
             val availability = when (support) {
                 SUMHFeatureSupport.KernelUnavailable -> R.string.sumh_features_kernel_unavailable
                 SUMHFeatureSupport.Unknown -> R.string.sumh_features_support_unknown
                 SUMHFeatureSupport.Unsupported -> R.string.sumh_maps_path_unsupported
                 SUMHFeatureSupport.Supported -> if (!mapsEnabled) R.string.sumh_maps_path_disabled else null
             }
-            availability?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if (limitReached) Text(stringResource(R.string.sumh_maps_path_limit), style = MaterialTheme.typography.bodySmall)
+            availability?.let { AppText(stringResource(it), style = ZysuType.supporting,
+                color = CouiTheme.colorScheme.onSurfaceVariant) }
+            if (limitReached) AppText(stringResource(R.string.sumh_maps_path_limit), style = ZysuType.supporting)
             SUMHRuleActions {
-                FilledTonalButton(
+                ActionButton(
+                    variant = ActionVariant.Tonal,
                     onClick = { if (canEdit) { originalTarget = null; showEditor = true } },
                     enabled = canEdit && !limitReached,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    YukiIcon(Icons.Filled.Add, null)
+                    Glyph(
+                        AppGlyph.Add,
+                        null,
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.sumh_maps_path_add))
+                    AppText(stringResource(R.string.sumh_maps_path_add))
                 }
-                OutlinedButton(
+                ActionButton(
+                    variant = ActionVariant.Outline,
                     onClick = { showImport = true },
                     enabled = canEdit,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    YukiIcon(Icons.Filled.Upload, null)
+                    Glyph(
+                        AppGlyph.Upload,
+                        null,
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.sumh_maps_import_title))
+                    AppText(stringResource(R.string.sumh_maps_import_title))
                 }
-                if (rules.isNotEmpty() && !runtimeApplyPending) OutlinedButton(
+                if (rules.isNotEmpty() && !runtimeApplyPending) ActionButton(
+                    variant = ActionVariant.Outline,
                     onClick = onRetryApply,
                     enabled = canEdit && mapsEnabled,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    YukiIcon(Icons.Filled.Refresh, null)
+                    Glyph(
+                        AppGlyph.Refresh,
+                        null,
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.sumh_maps_path_apply))
+                    AppText(stringResource(R.string.sumh_maps_path_apply))
                 }
             }
             additionalActions()
@@ -163,20 +175,32 @@ internal fun ManagedMapsControls(
         rules.forEach { rule ->
             key(rule.targetPath) {
                 SUMHRuleCard {
-                    Text(stringResource(R.string.sumh_maps_path_target), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(rule.targetPath, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium,
+                    AppText(stringResource(R.string.sumh_maps_path_target), style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant)
+                    AppText(rule.targetPath, fontFamily = FontFamily.Monospace, style = ZysuType.supporting,
                         maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.sumh_maps_path_replacement), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(rule.replacementPath, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium,
+                    AppText(stringResource(R.string.sumh_maps_path_replacement), style = ZysuType.supporting,
+                        color = CouiTheme.colorScheme.onSurfaceVariant)
+                    AppText(rule.replacementPath, fontFamily = FontFamily.Monospace, style = ZysuType.supporting,
                         maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        IconButton(onClick = { originalTarget = rule.targetPath; showEditor = true }, enabled = canEdit) {
-                            YukiIcon(Icons.Filled.Edit, stringResource(R.string.sumh_maps_path_edit_label, rule.targetPath))
+                        GlyphButton(
+                            onClick = { originalTarget = rule.targetPath; showEditor = true },
+                            enabled = canEdit,
+                        ) {
+                            Glyph(
+                                AppGlyph.Edit,
+                                stringResource(R.string.sumh_maps_path_edit_label, rule.targetPath),
+                            )
                         }
-                        IconButton(onClick = { removeTarget = rule.targetPath }, enabled = enabled) {
-                            YukiIcon(Icons.Filled.Delete, stringResource(R.string.sumh_maps_path_remove_label, rule.targetPath))
+                        GlyphButton(
+                            onClick = { removeTarget = rule.targetPath },
+                            enabled = enabled,
+                        ) {
+                            Glyph(
+                                AppGlyph.Delete,
+                                stringResource(R.string.sumh_maps_path_remove_label, rule.targetPath),
+                            )
                         }
                     }
                 }
@@ -203,70 +227,82 @@ private fun MapsPathRuleImport(
         if (pendingCandidate != null && rules == pendingCandidate) onSaved()
     }
 
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
         modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = { Text(stringResource(R.string.sumh_maps_import_title)) },
-        text = {
+        heading = { AppText(stringResource(R.string.sumh_maps_import_title)) },
+        body = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.sumh_maps_import_format), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(
+                AppText(stringResource(R.string.sumh_maps_import_format), style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant)
+                FormField(
                     value = input,
                     onValueChange = { input = it; pendingCandidate = null; allowReplace = false },
-                    label = { Text(stringResource(R.string.sumh_maps_import_input)) },
+                    label = { AppText(stringResource(R.string.sumh_maps_import_input)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = enabled,
                     minLines = 5,
                     maxLines = 9,
-                    shape = MaterialTheme.shapes.small,
-                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    textStyle = ZysuType.supporting.copy(fontFamily = FontFamily.Monospace),
                 )
-                Text(stringResource(R.string.sumh_maps_import_preview, preview.additions,
-                    preview.replacements.size, preview.issues.size), style = MaterialTheme.typography.bodyMedium)
-                if (preview.limitExceeded) Text(stringResource(R.string.sumh_maps_path_limit),
-                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                if (preview.budgetExceeded) Text(stringResource(R.string.sumh_maps_path_budget),
-                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                if (!preview.hasChanges && preview.issues.isEmpty()) Text(
-                    stringResource(R.string.sumh_maps_import_empty), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                AppText(stringResource(R.string.sumh_maps_import_preview, preview.additions,
+                    preview.replacements.size, preview.issues.size), style = ZysuType.supporting)
+                if (preview.limitExceeded) AppText(stringResource(R.string.sumh_maps_path_limit),
+                    color = ZysuColors.danger, style = ZysuType.supporting)
+                if (preview.budgetExceeded) AppText(stringResource(R.string.sumh_maps_path_budget),
+                    color = ZysuColors.danger, style = ZysuType.supporting)
+                if (!preview.hasChanges && preview.issues.isEmpty()) AppText(
+                    stringResource(R.string.sumh_maps_import_empty), style = ZysuType.supporting,
+                    color = CouiTheme.colorScheme.onSurfaceVariant)
                 preview.issues.forEach { issue ->
-                    Text(stringResource(R.string.sumh_maps_import_line_error, issue.line,
+                    AppText(stringResource(R.string.sumh_maps_import_line_error, issue.line,
                         stringResource(mapsImportErrorResource(issue))),
-                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        color = ZysuColors.danger, style = ZysuType.supporting)
                 }
                 if (preview.replacements.isNotEmpty()) {
-                    Text(stringResource(R.string.sumh_maps_import_replacements),
-                        style = MaterialTheme.typography.labelMedium)
+                    AppText(stringResource(R.string.sumh_maps_import_replacements),
+                        style = ZysuType.caption)
                     preview.replacements.forEach { rule ->
-                        Text(rule.targetPath, fontFamily = FontFamily.Monospace,
-                            style = MaterialTheme.typography.bodySmall)
+                        AppText(rule.targetPath, fontFamily = FontFamily.Monospace,
+                            style = ZysuType.supporting)
                     }
                     Row(Modifier.fillMaxWidth().toggleable(value = allowReplace, enabled = enabled,
                         onValueChange = { allowReplace = it }), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = allowReplace, onCheckedChange = null, enabled = enabled)
-                        Text(stringResource(R.string.sumh_maps_import_allow_replace),
-                            style = MaterialTheme.typography.bodySmall)
+                        CheckControl(
+                            checked = allowReplace,
+                            onCheckedChange = null,
+                            enabled = enabled,
+                        )
+                        AppText(stringResource(R.string.sumh_maps_import_allow_replace),
+                            style = ZysuType.supporting)
                     }
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = {
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = {
                 if (canSubmit) {
                     pendingCandidate = preview.candidate
                     onRulesChanged(preview.candidate)
                 }
-            }, enabled = canSubmit, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sumh_maps_import_confirm))
+            },
+                enabled = canSubmit,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                AppText(stringResource(R.string.sumh_maps_import_confirm))
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sumh_rules_cancel))
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                AppText(stringResource(R.string.sumh_rules_cancel))
             }
         },
     )
@@ -325,59 +361,66 @@ private fun MapsPathRuleEditor(
         pendingSubmission = true
         onRulesChanged(requireNotNull(candidate))
     }
-    YukiAlertDialog(
+    ModalPanel(
         onDismissRequest = onDismiss,
         modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = { Text(stringResource(if (originalTarget == null) R.string.sumh_maps_path_add else R.string.sumh_maps_path_edit)) },
-        text = {
+        heading = { AppText(stringResource(if (originalTarget == null) R.string.sumh_maps_path_add else R.string.sumh_maps_path_edit)) },
+        body = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.sumh_maps_path_hint), style = MaterialTheme.typography.bodySmall)
+                AppText(stringResource(R.string.sumh_maps_path_hint), style = ZysuType.supporting)
                 val targetError = if (submitted || editedFields and 1 != 0) {
                     if (validation.duplicateTarget) R.string.sumh_maps_path_duplicate
                     else mapsPathErrorResource(validation.targetError, target = true)
                 } else null
                 val replacementError = if (submitted || editedFields and 2 != 0)
                     mapsPathErrorResource(validation.replacementError, target = false) else null
-                OutlinedTextField(
+                FormField(
                     value = target,
                     onValueChange = { target = it; editedFields = editedFields or 1; pendingSubmission = false },
-                    label = { Text(stringResource(R.string.sumh_maps_path_target)) },
+                    label = { AppText(stringResource(R.string.sumh_maps_path_target)) },
                     modifier = Modifier.fillMaxWidth().focusRequester(targetFocus),
                     enabled = enabled,
                     singleLine = true,
-                    shape = MaterialTheme.shapes.small,
                     isError = targetError != null,
-                    supportingText = targetError?.let { error -> { Text(stringResource(error)) } },
+                    supportingText = targetError?.let { error -> { AppText(stringResource(error)) } },
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { replacementFocus.requestFocus() }),
                 )
-                OutlinedTextField(
+                FormField(
                     value = replacement,
                     onValueChange = { replacement = it; editedFields = editedFields or 2; pendingSubmission = false },
-                    label = { Text(stringResource(R.string.sumh_maps_path_replacement)) },
+                    label = { AppText(stringResource(R.string.sumh_maps_path_replacement)) },
                     modifier = Modifier.fillMaxWidth().focusRequester(replacementFocus),
                     enabled = enabled,
                     singleLine = true,
-                    shape = MaterialTheme.shapes.small,
                     isError = replacementError != null,
-                    supportingText = replacementError?.let { error -> { Text(stringResource(error)) } },
+                    supportingText = replacementError?.let { error -> { AppText(stringResource(error)) } },
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                 )
-                if (validation.limitReached) Text(stringResource(R.string.sumh_maps_path_limit), color = MaterialTheme.colorScheme.error)
-                if (candidate == null) Text(stringResource(R.string.sumh_maps_path_missing), color = MaterialTheme.colorScheme.error)
-                else if (!withinBudget) Text(stringResource(R.string.sumh_maps_path_budget), color = MaterialTheme.colorScheme.error)
+                if (validation.limitReached) AppText(stringResource(R.string.sumh_maps_path_limit), color = ZysuColors.danger)
+                if (candidate == null) AppText(stringResource(R.string.sumh_maps_path_missing), color = ZysuColors.danger)
+                else if (!withinBudget) AppText(stringResource(R.string.sumh_maps_path_budget), color = ZysuColors.danger)
             }
         },
-        confirmButton = {
-            TextButton(onClick = { submit() }, enabled = canSave, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sumh_rules_save))
+        primaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = { submit() },
+                enabled = canSave,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                AppText(stringResource(R.string.sumh_rules_save))
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sumh_rules_cancel))
+        secondaryActions = {
+            ActionButton(
+                variant = ActionVariant.Quiet,
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                AppText(stringResource(R.string.sumh_rules_cancel))
             }
         },
     )

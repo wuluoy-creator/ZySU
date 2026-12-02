@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">అనుమతి జాబితా పునరుద్ధరణ విఫలమైంది: %1$s</string>
     <string name="backup_allowlist">అనుమతి జాబితాను బ్యాకప్ చేయండి</string>
     <string name="restore_allowlist">అనుమతి జాబితాను పునరుద్ధరించండి</string>
-    <string name="settings_custom_background">కస్టమ్ యాప్ నేపథ్యం</string>
-    <string name="settings_custom_background_summary">నేపథ్యంగా చిత్రాన్ని ఎంచుకోండి</string>
     <string name="settings_change_background">నేపథ్య చిత్రాన్ని మార్చండి</string>
     <string name="settings_change_background_summary">కార్డ్ అస్పష్టత మరియు నేపథ్యాన్ని మసకబార్చే సెట్టింగ్‌లను ఉంచుతూ కొత్త చిత్రాన్ని ఎంచుకోండి</string>
-    <string name="settings_card_alpha">నావిగేషన్ బార్ పారదర్శకత</string>
     <string name="home_android_version">Android వెర్షన్</string>
     <string name="home_device_model">పరికర మోడల్</string>
     <string name="su_not_allowed">%sకు సూపర్‌యూజర్ ఇవ్వడానికి అనుమతి లేదు</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">డైనమిక్ రంగులు</string>
     <string name="dynamic_color_summary">సిస్టమ్ థీమ్‌లను ఉపయోగించి డైనమిక్ రంగులు</string>
     <string name="choose_theme_color">థీమ్ రంగును ఎంచుకోండి</string>
-    <string name="color_default">నీలం</string>
-    <string name="color_green">ఆకుపచ్చ</string>
-    <string name="color_purple">ఊదా</string>
-    <string name="color_orange">నారింజ</string>
-    <string name="color_pink">గులాబీ</string>
-    <string name="color_gray">బూడిద</string>
-    <string name="color_yellow">పసుపు</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">శుభ్రపరచడం పూర్తయింది</string>
     <string name="reboot_complete_msg">వెంటనే రీబూట్ చేయాలా?</string>
     <string name="yes">అవును</string>
     <string name="no">కాదు</string>
     <string name="home_ContributionCard_kernelsu">ZySU విజన్</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, సరదా కోసం పుట్టిన KernelSU శాఖ. అధికారిక KernelSU ప్రాజెక్ట్‌తో పాటు SukiSU, Magisk, APatch మరియు ఇతరులు అందించిన సహకారానికి ప్రత్యేక ధన్యవాదాలు.</string>
-    <string name="theme_color">థీమ్ రంగు</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM మరమ్మతు/ఇన్‌స్టాలేషన్</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">అన్‌లాక్ స్థితి దాచడం ప్రారంభించబడింది, వర్తింపజేయడానికి రీబూట్ చేయండి</string>
     <string name="hide_bl_disabled_toast">అన్‌లాక్ స్థితి దాచడం నిలిపివేయబడింది</string>
     <string name="hide_bl_change_failed">అన్‌లాక్ స్థితి దాచడం సెట్టింగ్‌ను మార్చడం విఫలమైంది</string>
-    <string name="appearance_settings">టూల్‌బార్‌ను అనుకూలీకరించండి</string>
     <string name="back">వెనుకకు</string>
-    <string name="background_set_success">నేపథ్యం విజయవంతంగా సెట్ చేయబడింది</string>
-    <string name="background_removed">కస్టమ్ నేపథ్యాలు తీసివేయబడ్డాయి</string>
     <!-- Webui X settings -->
     <string name="use_webuix">ఉపయోగించడానికి WebUI ఇంజిన్‌ను ఎంచుకోండి</string>
     <string name="engine_auto_select">స్వయంచాలక ఎంపిక</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">యాప్ భాష</string>
     <string name="language_system_default">సిస్టమ్‌ను అనుసరించండి</string>
-    <string name="settings_card_dim">కార్డ్ చీకటి సర్దుబాటు</string>
     <!-- Flash related -->
     <string name="error_code">లోప కోడ్</string>
     <string name="check_log">దయచేసి లాగ్‌ను తనిఖీ చేయండి</string>
@@ -465,8 +449,6 @@
     <string name="settings_webview_zygote_umount_summary">మౌంట్ సమాచారం లీక్ కాకుండా WebView zygote నుండి మాడ్యూల్‌లను అన్‌మౌంట్ చేయండి. WebView వనరులను మార్చే మాడ్యూల్‌లు పనిచేయకపోవచ్చు. పునఃప్రారంభం తర్వాత అమలవుతుంది.</string>
     <string name="hide_seccomp_status">Seccomp స్థితిని దాచండి</string>
     <string name="hide_seccomp_status_summary">హోమ్ పేజీలో Seccomp స్థితి సమాచారాన్ని దాచండి</string>
-    <string name="predictive_back_gesture">ఊహాత్మక వెనుకకు వెళ్లే సంజ్ఞ</string>
-    <string name="predictive_back_gesture_summary">వెనుకకు వెళ్లే సంజ్ఞతో మునుపటి పేజీ ప్రివ్యూ చూపండి. డిఫాల్ట్‌గా ఆఫ్</string>
     <string name="feature_control">ఫీచర్ నియంత్రణ</string>
     <string name="home_working_mode">పని మోడ్</string>
     <string name="settings_superkey_management">SuperKey నిర్వహణ</string>

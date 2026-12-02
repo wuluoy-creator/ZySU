@@ -1,13 +1,21 @@
 package com.zying.zysu.ui.component.profile
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.selection.toggleable
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.Item
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -21,34 +29,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.text.isDigitsOnly
-import com.maxkeppeker.sheets.core.models.base.Header
-import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
-import com.maxkeppeler.sheets.input.InputDialog
-import com.maxkeppeler.sheets.input.models.*
-import com.maxkeppeler.sheets.list.ListDialog
-import com.maxkeppeler.sheets.list.models.ListOption
-import com.maxkeppeler.sheets.list.models.ListSelection
 import com.zying.zysu.Natives
 import com.zying.zysu.R
 import com.zying.zysu.profile.Capabilities
 import com.zying.zysu.profile.Groups
 import com.zying.zysu.ui.component.rememberCustomDialog
-import com.zying.zysu.ui.component.SwitchItem
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPanel
-import com.zying.zysu.ui.component.YukiDialogTheme
 import com.zying.zysu.ui.component.performClickHapticFeedback
 import com.zying.zysu.ui.util.isSepolicyValid
-import com.zying.zysu.ui.theme.getCardBorder
 
-@Composable
-internal fun profileTextFieldColors() = OutlinedTextFieldDefaults.colors(
-    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.35f),
-    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RootProfileConfig(
     modifier: Modifier = Modifier,
@@ -58,71 +46,15 @@ fun RootProfileConfig(
 ) {
     Column(modifier = modifier) {
         if (!fixedName) {
-            OutlinedTextField(
+            FormField(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = MaterialTheme.shapes.large,
-                colors = profileTextFieldColors(),
-                label = { Text(stringResource(R.string.profile_name)) },
+                label = { AppText(stringResource(R.string.profile_name)) },
                 value = profile.name,
-                onValueChange = { onProfileChange(profile.copy(name = it)) }
+                onValueChange = { onProfileChange(profile.copy(name = it)) },
             )
         }
 
-        /* 
-        var expanded by remember { mutableStateOf(false) }
-        val currentNamespace = when (profile.namespace) {
-            Natives.Profile.Namespace.INHERITED.ordinal -> stringResource(R.string.profile_namespace_inherited)
-            Natives.Profile.Namespace.GLOBAL.ordinal -> stringResource(R.string.profile_namespace_global)
-            Natives.Profile.Namespace.INDIVIDUAL.ordinal -> stringResource(R.string.profile_namespace_individual)
-            else -> stringResource(R.string.profile_namespace_inherited)
-        }
-        ListItem(headlineContent = {
-            ExposedDropdownMenuBox(
-                expanded = expanded,
-                onExpandedChange = { expanded = !expanded }
-            ) {
-                OutlinedTextField(
-                    modifier = Modifier
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth(),
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.profile_namespace)) },
-                    value = currentNamespace,
-                    onValueChange = {},
-                    trailingIcon = {
-                        if (expanded) Icon(Icons.Filled.ArrowDropUp, null)
-                        else Icon(Icons.Filled.ArrowDropDown, null)
-                    },
-                )
-                ExposedDropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.profile_namespace_inherited)) },
-                        onClick = {
-                            onProfileChange(profile.copy(namespace = Natives.Profile.Namespace.INHERITED.ordinal))
-                            expanded = false
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.profile_namespace_global)) },
-                        onClick = {
-                            onProfileChange(profile.copy(namespace = Natives.Profile.Namespace.GLOBAL.ordinal))
-                            expanded = false
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.profile_namespace_individual)) },
-                        onClick = {
-                            onProfileChange(profile.copy(namespace = Natives.Profile.Namespace.INDIVIDUAL.ordinal))
-                            expanded = false
-                        },
-                    )
-                }
-            }
-        })
-        */
+
 
         UidPanel(uid = profile.uid, label = "uid", onUidChange = {
             onProfileChange(
@@ -186,7 +118,7 @@ fun RootProfileConfig(
         } else {
             profile.flags and Natives.FLAG_KSU_NO_NEW_PRIVS != 0L
         }
-        SwitchItem(
+        ToggleRow(
             title = stringResource(R.string.profile_no_new_privs),
             summary = stringResource(R.string.profile_no_new_privs_summary),
             checked = noNewPrivs,
@@ -205,144 +137,41 @@ fun RootProfileConfig(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GroupsPanel(selected: List<Groups>, closeSelection: (selection: Set<Groups>) -> Unit) {
-    val selectGroupsDialog = rememberCustomDialog { dismiss: () -> Unit ->
-        val feedbackView = LocalView.current
-        val groups = Groups.entries.toTypedArray().sortedWith(
-            compareBy<Groups> { if (selected.contains(it)) 0 else 1 }
-                .then(compareBy {
-                    when (it) {
-                        Groups.ROOT -> 0
-                        Groups.SYSTEM -> 1
-                        Groups.SHELL -> 2
-                        else -> Int.MAX_VALUE
-                    }
-                })
-                .then(compareBy { it.name })
-
-        )
-        val options = groups.map { value ->
-            ListOption(
-                titleText = value.display,
-                subtitleText = value.desc,
-                selected = selected.contains(value),
-            )
-        }
-
-        val selection = HashSet(selected)
-
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
-                surface = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
-        ) {
-            YukiDialogTheme {
-                ListDialog(
-                    state = rememberUseCaseState(visible = true, onFinishedRequest = {
-                        feedbackView.performClickHapticFeedback()
-                        closeSelection(selection)
-                    }, onCloseRequest = {
-                        dismiss()
-                    }),
-                    header = Header.Default(
-                        title = stringResource(R.string.profile_groups),
-                    ),
-                    selection = ListSelection.Multiple(
-                        showCheckBoxes = true,
-                        options = options,
-                        maxChoices = 32, // Kernel only supports 32 groups at most
-                    ) { indecies, _ ->
-                        feedbackView.performClickHapticFeedback()
-                        // Handle selection
-                        selection.clear()
-                        indecies.forEach { index ->
-                            val group = groups[index]
-                            selection.add(group)
-                        }
-                    }
-                )
+    val groups = remember(selected) {
+        Groups.entries.sortedWith(compareBy<Groups> { it !in selected }.thenBy {
+            when (it) {
+                Groups.ROOT -> 0
+                Groups.SYSTEM -> 1
+                Groups.SHELL -> 2
+                else -> 3
             }
-        }
+        }.thenBy { it.name })
     }
-
-    ProfileSelectionPanel(
-        title = stringResource(R.string.profile_groups),
-        values = selected.map { it.display },
-        onClick = { selectGroupsDialog.show() },
-    )
+    ProfileChecklist(stringResource(R.string.profile_groups), groups, selected.toSet(),
+        name = { it.display }, description = { it.desc }, limit = 32, onApply = closeSelection)
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CapsPanel(
     selected: Collection<Capabilities>,
     closeSelection: (selection: Set<Capabilities>) -> Unit
 ) {
-    val selectCapabilitiesDialog = rememberCustomDialog { dismiss ->
-        val feedbackView = LocalView.current
-        val caps = Capabilities.entries.toTypedArray().sortedWith(
-            compareBy<Capabilities> { if (selected.contains(it)) 0 else 1 }
-                .then(compareBy { it.name })
-        )
-        val options = caps.map { value ->
-            ListOption(
-                titleText = value.display,
-                subtitleText = value.desc,
-                selected = selected.contains(value),
-            )
-        }
-
-        val selection = HashSet(selected)
-
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
-                surface = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
-        ) {
-            YukiDialogTheme {
-                ListDialog(
-                    state = rememberUseCaseState(visible = true, onFinishedRequest = {
-                        feedbackView.performClickHapticFeedback()
-                        closeSelection(selection)
-                    }, onCloseRequest = {
-                        dismiss()
-                    }),
-                    header = Header.Default(
-                        title = stringResource(R.string.profile_capabilities),
-                    ),
-                    selection = ListSelection.Multiple(
-                        showCheckBoxes = true,
-                        options = options
-                    ) { indecies, _ ->
-                        feedbackView.performClickHapticFeedback()
-                        // Handle selection
-                        selection.clear()
-                        indecies.forEach { index ->
-                            val group = caps[index]
-                            selection.add(group)
-                        }
-                    }
-                )
-            }
-        }
-    }
-
-    ProfileSelectionPanel(
-        title = stringResource(R.string.profile_capabilities),
-        values = selected.map { it.display },
-        onClick = { selectCapabilitiesDialog.show() },
-    )
+    val caps = remember(selected) { Capabilities.entries.sortedWith(compareBy<Capabilities> { it !in selected }.thenBy { it.name }) }
+    ProfileChecklist(stringResource(R.string.profile_capabilities), caps, selected.toSet(),
+        name = { it.display }, description = { it.desc }, limit = caps.size, onApply = closeSelection)
 }
 
 /** The panel is the action; its value pills never intercept taps or add empty actions. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfileSelectionPanel(title: String, values: List<String>, onClick: () -> Unit) {
-    YukiPanel(
+    Panel(
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(MaterialTheme.shapes.extraLarge)
+            .clip(CouiPageDefaults.shape)
             .clickable(role = Role.Button, onClickLabel = title, onClick = onClick),
     ) {
         Column(
@@ -350,8 +179,12 @@ private fun ProfileSelectionPanel(title: String, values: List<String>, onClick: 
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                YukiIcon(Icons.Filled.Edit, null, tint = MaterialTheme.colorScheme.primary)
+                AppText(title, Modifier.weight(1f), style = ZysuType.heading)
+                Glyph(
+                    AppGlyph.Edit,
+                    null,
+                    tint = CouiTheme.colorScheme.accent,
+                )
             }
             if (values.isNotEmpty()) {
                 FlowRow(
@@ -359,15 +192,15 @@ private fun ProfileSelectionPanel(title: String, values: List<String>, onClick: 
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     values.forEach { value ->
-                        Surface(
+                        SurfaceBox(
                             shape = RoundedCornerShape(percent = 50),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            color = ZysuColors.accentWash.copy(alpha = 0.65f),
+                            contentColor = CouiTheme.colorScheme.onSurface,
                         ) {
-                            Text(
+                            AppText(
                                 value,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = ZysuType.heading,
                             )
                         }
                     }
@@ -380,7 +213,8 @@ private fun ProfileSelectionPanel(title: String, values: List<String>, onClick: 
 @Composable
 private fun UidPanel(uid: Int, label: String, onUidChange: (Int) -> Unit) {
 
-    ListItem(content = {
+    DetailRow(
+        headlineContent = {
         var isError by remember {
             mutableStateOf(false)
         }
@@ -389,11 +223,9 @@ private fun UidPanel(uid: Int, label: String, onUidChange: (Int) -> Unit) {
         }
         val keyboardController = LocalSoftwareKeyboardController.current
 
-        OutlinedTextField(
+        FormField(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            colors = profileTextFieldColors(),
-            label = { Text(label) },
+            label = { AppText(label) },
             value = uid.toString(),
             isError = isError,
             keyboardOptions = KeyboardOptions(
@@ -406,7 +238,7 @@ private fun UidPanel(uid: Int, label: String, onUidChange: (Int) -> Unit) {
             onValueChange = {
                 if (it.isEmpty()) {
                     onUidChange(0)
-                    return@OutlinedTextField
+                    return@FormField
                 }
                 val valid = isTextValidUid(it)
 
@@ -418,101 +250,43 @@ private fun UidPanel(uid: Int, label: String, onUidChange: (Int) -> Unit) {
                 onUidChange(targetUid)
 
                 isError = !valid
-            }
+            },
         )
-    })
+    },
+    )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SELinuxPanel(
     profile: Natives.Profile,
     onSELinuxChange: (domain: String, rules: String) -> Unit
 ) {
-    val editSELinuxDialog = rememberCustomDialog { dismiss ->
-        val feedbackView = LocalView.current
-        var domain by remember { mutableStateOf(profile.context) }
-        var rules by remember { mutableStateOf(profile.rules) }
-
-        val inputOptions = listOf(
-            InputTextField(
-                text = domain,
-                header = InputHeader(
-                    title = stringResource(id = R.string.profile_selinux_domain),
-                ),
-                type = InputTextFieldType.OUTLINED,
-                required = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Ascii,
-                    imeAction = ImeAction.Next
-                ),
-                resultListener = {
-                    domain = it ?: ""
-                },
-                validationListener = { value ->
-                    // value can be a-zA-Z0-9_
-                    val regex = Regex("^[a-z_]+:[a-z0-9_]+:[a-z0-9_]+(:[a-z0-9_]+)?$")
-                    if (value?.matches(regex) == true) ValidationResult.Valid
-                    else ValidationResult.Invalid("Domain must be in the format of \"user:role:type:level\"")
-                }
-            ),
-            InputTextField(
-                text = rules,
-                header = InputHeader(
-                    title = stringResource(id = R.string.profile_selinux_rules),
-                ),
-                type = InputTextFieldType.OUTLINED,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Ascii,
-                ),
-                singleLine = false,
-                resultListener = {
-                    rules = it ?: ""
-                },
-                validationListener = { value ->
-                    if (isSepolicyValid(value)) ValidationResult.Valid
-                    else ValidationResult.Invalid("SELinux rules is invalid!")
-                }
-            )
-        )
-
-
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
-                surface = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
-        ) {
-            YukiDialogTheme {
-                InputDialog(
-                    state = rememberUseCaseState(
-                        visible = true,
-                        onFinishedRequest = {
-                            feedbackView.performClickHapticFeedback()
-                            onSELinuxChange(domain, rules)
-                        },
-                        onCloseRequest = {
-                            dismiss()
-                        }),
-                    header = Header.Default(
-                        title = stringResource(R.string.profile_selinux_context),
-                    ),
-                    selection = InputSelection(
-                        input = inputOptions,
-                        onPositiveClick = { _ ->
-                            // Handled by the individual field result listeners.
-                        },
-                    )
-                )
-            }
+    var open by rememberSaveable { mutableStateOf(false) }
+    var domain by remember { mutableStateOf(profile.context) }
+    var rules by remember { mutableStateOf(profile.rules) }
+    val domainValid = domain.matches(Regex("^[a-z_]+:[a-z0-9_]+:[a-z0-9_]+(:[a-z0-9_]+)?$"))
+    val rulesValid = remember(rules) { rules.isBlank() || isSepolicyValid(rules) }
+    ManagerDialog(
+        visible = open, title = stringResource(R.string.profile_selinux_context), onDismissRequest = { open = false },
+        primary = CouiDialogAction(stringResource(android.R.string.ok), { open = false; onSELinuxChange(domain, rules) }, enabled = domainValid && rulesValid),
+        secondary = CouiDialogAction(stringResource(android.R.string.cancel), { open = false }),
+    ) {
+        Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FormField(domain, { domain = it }, label = { AppText(stringResource(R.string.profile_selinux_domain)) },
+                isError = !domainValid, singleLine = true,
+                supportingText = if (!domainValid) ({ AppText("user:role:type:level") }) else null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next))
+            FormField(rules, { rules = it }, label = { AppText(stringResource(R.string.profile_selinux_rules)) },
+                isError = !rulesValid, minLines = 3, maxLines = 10, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii))
         }
     }
 
-    Surface(
-        onClick = { editSELinuxDialog.show() },
+    SurfaceBox(
+        onClick = { domain = profile.context; rules = profile.rules; open = true },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.35f),
-        border = getCardBorder(),
+        shape = CouiShape(20.dp),
+        color = CouiTheme.colorScheme.container.copy(alpha = 0.35f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier.heightIn(min = 64.dp).padding(16.dp),
@@ -520,27 +294,57 @@ private fun SELinuxPanel(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
+                AppText(
                     stringResource(R.string.profile_selinux_context),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ZysuType.caption,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(profile.context, style = MaterialTheme.typography.bodyLarge)
+                AppText(profile.context, style = ZysuType.body)
             }
-            YukiIcon(Icons.Filled.Edit, null, tint = MaterialTheme.colorScheme.primary)
+            Glyph(
+                AppGlyph.Edit,
+                null,
+                tint = CouiTheme.colorScheme.accent,
+            )
         }
     }
 }
 
-@Preview
-@Composable
-private fun RootProfileConfigPreview() {
-    var profile by remember { mutableStateOf(Natives.Profile("")) }
-    RootProfileConfig(fixedName = true, profile = profile) {
-        profile = it
-    }
-}
 
 private fun isTextValidUid(text: String): Boolean {
-    return text.isNotEmpty() && text.isDigitsOnly() && text.toInt() >= 0
+    return text.isNotEmpty() && text.isDigitsOnly() && text.toIntOrNull()?.let { it >= 0 } == true
+}
+
+@Composable
+private fun <T> ProfileChecklist(
+    title: String,
+    options: List<T>,
+    selected: Set<T>,
+    name: (T) -> String,
+    description: (T) -> String,
+    limit: Int,
+    onApply: (Set<T>) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    var draft by remember { mutableStateOf(selected) }
+    ProfileSelectionPanel(title, selected.map(name)) { draft = selected; open = true }
+    ManagerDialog(
+        visible = open, title = title, onDismissRequest = { open = false },
+        primary = CouiDialogAction(stringResource(android.R.string.ok), { open = false; onApply(draft) }),
+        secondary = CouiDialogAction(stringResource(android.R.string.cancel), { open = false }),
+    ) {
+        options.forEachIndexed { index, option ->
+            if (index > 0) Divider()
+            val marked = option in draft
+            val selectable = marked || draft.size < limit
+            Item(
+                modifier = Modifier.toggleable(marked, enabled = selectable, role = Role.Checkbox, onValueChange = { value ->
+                    draft = if (value) draft + option else draft - option
+                }),
+                title = { AppText(name(option), style = ZysuType.heading) },
+                summary = { AppText(description(option), style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant) },
+                trailing = { CheckControl(marked, onCheckedChange = null, enabled = selectable) },
+            )
+        }
+    }
 }

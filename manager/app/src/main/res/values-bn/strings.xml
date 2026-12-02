@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">অনুমতি তালিকা পুনরুদ্ধার ব্যর্থ: %1$s</string>
     <string name="backup_allowlist">অনুমতি তালিকা ব্যাকআপ করুন</string>
     <string name="restore_allowlist">অনুমতি তালিকা পুনরুদ্ধার করুন</string>
-    <string name="settings_custom_background">কাস্টম অ্যাপ পটভূমি</string>
-    <string name="settings_custom_background_summary">পটভূমি হিসেবে একটি ইমেজ নির্বাচন করুন</string>
     <string name="settings_change_background">পটভূমির ছবি পরিবর্তন করুন</string>
     <string name="settings_change_background_summary">কার্ডের অস্বচ্ছতা ও পটভূমি ম্লান করার সেটিংস রেখে নতুন ছবি বেছে নিন</string>
-    <string name="settings_card_alpha">নেভিগেশন বার স্বচ্ছতা</string>
     <string name="home_android_version">Android সংস্করণ</string>
     <string name="home_device_model">ডিভাইস মডেল</string>
     <string name="su_not_allowed">%s কে সুপারইউজার প্রদান করার অনুমতি নেই</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">ডায়নামিক রঙ</string>
     <string name="dynamic_color_summary">সিস্টেম থিম ব্যবহার করে ডায়নামিক রঙ</string>
     <string name="choose_theme_color">একটি থিম রঙ চয়ন করুন</string>
-    <string name="color_default">নীল</string>
-    <string name="color_green">সবুজ</string>
-    <string name="color_purple">বেগুনি</string>
-    <string name="color_orange">কমলা</string>
-    <string name="color_pink">গোলাপি</string>
-    <string name="color_gray">ধূসর</string>
-    <string name="color_yellow">হলুদ</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">পরিষ্কার সম্পন্ন</string>
     <string name="reboot_complete_msg">এখনই রিবুট করবেন?</string>
     <string name="yes">হ্যাঁ</string>
     <string name="no">না</string>
     <string name="home_ContributionCard_kernelsu">ZySU দৃষ্টি</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, মজা করার জন্য তৈরি একটি KernelSU শাখা। অবদানের জন্য মূল KernelSU প্রকল্প, SukiSU, Magisk, APatch এবং অন্যান্যদের বিশেষ ধন্যবাদ।</string>
-    <string name="theme_color">থিম রঙ</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM মেরামত/ইনস্টলেশন</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">আনলক স্থিতি লুকানো সক্রিয় করা হয়েছে, প্রয়োগ করতে রিবুট করুন</string>
     <string name="hide_bl_disabled_toast">আনলক স্থিতি লুকানো নিষ্ক্রিয় করা হয়েছে</string>
     <string name="hide_bl_change_failed">আনলক স্থিতি লুকানো সেটিং পরিবর্তন করতে ব্যর্থ</string>
-    <string name="appearance_settings">টুলবার কাস্টমাইজ করুন</string>
     <string name="back">ফিরে যান</string>
-    <string name="background_set_success">পটভূমি সফলভাবে সেট করা হয়েছে</string>
-    <string name="background_removed">কাস্টম পটভূমি সরানো হয়েছে</string>
     <!-- Webui X settings -->
     <string name="use_webuix">ব্যবহার করার জন্য WebUI ইঞ্জিন নির্বাচন করুন</string>
     <string name="engine_auto_select">স্বয়ংক্রিয় নির্বাচন</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">অ্যাপ ভাষা</string>
     <string name="language_system_default">সিস্টেম অনুসরণ করুন</string>
-    <string name="settings_card_dim">কার্ড অন্ধকার সমন্বয়</string>
     <!-- Flash related -->
     <string name="error_code">ত্রুটি কোড</string>
     <string name="check_log">অনুগ্রহ করে লগ পরীক্ষা করুন</string>
@@ -465,8 +449,6 @@
     <string name="settings_webview_zygote_umount_summary">মাউন্টের তথ্য ফাঁস রোধে WebView zygote থেকে মডিউল আনমাউন্ট করুন। WebView-এর রিসোর্স বদলানো মডিউল অকার্যকর হতে পারে। পুনরায় চালুর পর কার্যকর হবে।</string>
     <string name="hide_seccomp_status">Seccomp-এর অবস্থা লুকান</string>
     <string name="hide_seccomp_status_summary">হোম পৃষ্ঠায় Seccomp-এর অবস্থার তথ্য লুকান</string>
-    <string name="predictive_back_gesture">পূর্বানুমানভিত্তিক ফিরে যাওয়ার অঙ্গভঙ্গি</string>
-    <string name="predictive_back_gesture_summary">ফিরে যাওয়ার অঙ্গভঙ্গির সঙ্গে আগের পৃষ্ঠার পূর্বরূপ দেখান। ডিফল্টভাবে বন্ধ</string>
     <string name="feature_control">বৈশিষ্ট্য নিয়ন্ত্রণ</string>
     <string name="home_working_mode">কাজের মোড</string>
     <string name="settings_superkey_management">SuperKey পরিচালনা</string>

@@ -1,6 +1,5 @@
 package com.zying.zysu.ui.webui
 
-import com.zying.zysu.ui.theme.ThemeManager
 import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
@@ -8,13 +7,12 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import com.zying.zysu.R
-import com.zying.zysu.ui.theme.KernelSUTheme
+import com.zying.zysu.ui.theme.ZysuTheme
 import kotlinx.coroutines.CancellationException
 
 class WebUIActivity : ComponentActivity() {
@@ -29,14 +27,11 @@ class WebUIActivity : ComponentActivity() {
             return
         }
 
-        ThemeManager.loadThemeMode(this)
-        ThemeManager.loadThemeColors(this)
-        ThemeManager.loadDynamicColorState(this)
 
         setContent {
-            KernelSUTheme {
+            ZysuTheme {
                 val state = remember { WebUIState() }
-                val colorScheme = MaterialTheme.colorScheme
+                val colorScheme = webUiPalette().colors
                 val colorsCss = remember(colorScheme) { MonetColorsProvider.getColorsCss(colorScheme) }
                 SideEffect { state.colorsCss = colorsCss }
 

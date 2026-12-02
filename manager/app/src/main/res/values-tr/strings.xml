@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">İzin verilen listesi geri yükleme başarısız: %1$s</string>
     <string name="backup_allowlist">İzin verilen listesini yedekle</string>
     <string name="restore_allowlist">İzin verilen listesini geri yükle</string>
-    <string name="settings_custom_background">Özel Uygulama Arka Planı</string>
-    <string name="settings_custom_background_summary">Bir görüntü seçin ve arka plan olarak ayarlayın</string>
     <string name="settings_change_background">Arka plan resmini değiştir</string>
     <string name="settings_change_background_summary">Kart opaklığı ve arka plan karartma ayarlarını koruyarak yeni bir resim seçin</string>
-    <string name="settings_card_alpha">Geçiş çubuğu şeffaflığı</string>
     <string name="home_android_version">Android sürümü</string>
     <string name="home_device_model">Cihaz modeli</string>
     <string name="su_not_allowed">%s için süper kullanıcı yetkisi verilemiyor</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Dinamik renkler</string>
     <string name="dynamic_color_summary">Sistem temaları kullanarak dinamik renkler</string>
     <string name="choose_theme_color">Bir tema rengi seçin</string>
-    <string name="color_default">Mavi</string>
-    <string name="color_green">Yeşil</string>
-    <string name="color_purple">Mor</string>
-    <string name="color_orange">Turuncu</string>
-    <string name="color_pink">Pembe</string>
-    <string name="color_gray">Gri</string>
-    <string name="color_yellow">Sarı</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Temizleme tamamlandı</string>
     <string name="reboot_complete_msg">Hemen yeniden başlatmak istiyor musunuz?</string>
     <string name="yes">Evet</string>
     <string name="no">Hayır</string>
     <string name="home_ContributionCard_kernelsu">ZySU Vizyonu</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU, eğlence için doğmuş bir KernelSU çatalıdır. Katkılarından dolayı resmi KernelSU projesine, SukiSU, Magisk, APatch ve diğerlerine özel teşekkürler.</string>
-    <string name="theme_color">Tema Rengi</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM onarımı/yükle</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Kilit açma durumunu gizleme etkinleştirildi, uygulamak için yeniden başlatın</string>
     <string name="hide_bl_disabled_toast">Kilit açma durumunu gizleme devre dışı bırakıldı</string>
     <string name="hide_bl_change_failed">Kilit açma durumunu gizleme ayarı değiştirilemedi</string>
-    <string name="appearance_settings">Araç çubuğunu özelleştir</string>
     <string name="back">Geri</string>
-    <string name="background_set_success">Arka plan başarıyla ayarlandı</string>
-    <string name="background_removed">Özel arka planlar kaldırıldı</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Kullanılacak WebUI motorunu seç</string>
     <string name="engine_auto_select">Otomatik Seçim</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Uygulama Dili</string>
     <string name="language_system_default">Sistemi takip et</string>
-    <string name="settings_card_dim">Kart Karanlığını Ayarlama</string>
     <!-- Flash related -->
     <string name="error_code">hata kodu</string>
     <string name="check_log">Lütfen günlük kaydını kontrol edin</string>
@@ -450,8 +434,6 @@
     <string name="settings_webview_zygote_umount_summary">Bağlama bilgilerinin sızmasını önlemek için WebView zygote içindeki modüllerin bağlamasını kaldırır. WebView kaynaklarını değiştiren modüller çalışmayabilir. Yeniden başlatınca uygulanır.</string>
     <string name="hide_seccomp_status">Seccomp durumunu gizle</string>
     <string name="hide_seccomp_status_summary">Ana sayfadaki Seccomp durum bilgisini gizler</string>
-    <string name="predictive_back_gesture">Öngörülü geri hareketi</string>
-    <string name="predictive_back_gesture_summary">Geri hareketini izleyerek önceki sayfanın önizlemesini gösterir. Varsayılan olarak kapalıdır</string>
     <string name="feature_control">Özellik denetimi</string>
     <string name="home_working_mode">Çalışma kipi</string>
     <string name="settings_superkey_management">Süper anahtar yönetimi</string>

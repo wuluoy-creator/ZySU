@@ -1,8 +1,8 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -26,7 +26,7 @@ class SUMHMapsBatchImportDialogTest {
     fun replacementRequiresExplicitConsentAndSavesWholeBatchOnce() {
         val saved = mutableStateOf(listOf(MapsPathRule("/old", "/before")))
         val requests = mutableListOf<List<MapsPathRule>>()
-        compose.setContent { MaterialTheme {
+        compose.setContent { CouiTheme {
             ManagedMapsControls(saved.value, true, SUMHFeatureSupport.Supported, true,
                 { requests += it })
         } }
@@ -50,7 +50,7 @@ class SUMHMapsBatchImportDialogTest {
     @Test
     fun malformedLineBlocksImportWithoutDiscardingDraft() {
         var requests = 0
-        compose.setContent { MaterialTheme {
+        compose.setContent { CouiTheme {
             ManagedMapsControls(emptyList(), true, SUMHFeatureSupport.Supported, true,
                 { requests++ })
         } }

@@ -1,10 +1,9 @@
 package com.zying.zysu.ui.sumh
 
+import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -36,7 +35,7 @@ class SUMHMountConfigDialogTest {
         val initial = SUMHManager.ModuleInfo("module", "auto", listOf(ModuleRule("/system/legacy", "hide")))
         var requested: Pair<String, String>? = null
         var saved = false
-        compose.setContent { MaterialTheme {
+        compose.setContent { CouiTheme {
             SUMHMountConfigDialog("module", "Module", initial, true, "auto", {}, { saved = true },
                 onSave = { id, mode -> requested = id to mode })
         } }
@@ -54,7 +53,7 @@ class SUMHMountConfigDialogTest {
     @Test fun failedSaveRetainsModeAcrossStateRestoration() {
         val restoration = StateRestorationTester(compose)
         var requested: String? = null
-        restoration.setContent { MaterialTheme {
+        restoration.setContent { CouiTheme {
             SUMHMountConfigDialog("module", "Module", null, true, "auto", {}, {},
                 onSave = { _, mode -> requested = mode; error("Write failed") })
         } }
@@ -71,7 +70,7 @@ class SUMHMountConfigDialogTest {
     @Test fun unsupportedKernelShowsSavedSumhModeButCannotSelectItAgain() {
         val initial = SUMHManager.ModuleInfo("module", "sumh", listOf(ModuleRule("/system/legacy", "hide")))
         var requested: String? = null
-        compose.setContent { MaterialTheme {
+        compose.setContent { CouiTheme {
             SUMHMountConfigDialog("module", "Module", initial, false, "auto", {}, {},
                 onSave = { _, mode -> requested = mode })
         } }
@@ -86,7 +85,7 @@ class SUMHMountConfigDialogTest {
     @Config(qualifiers = "zh-rCN-w760dp-h360dp-land-xhdpi")
     fun largeTextLandscapeKeepsModeAndSaveReachable() {
         RuntimeEnvironment.setFontScale(2f)
-        compose.setContent { MaterialTheme(colorScheme = darkColorScheme()) {
+        compose.setContent { CouiTheme(darkTheme = true) {
             SUMHMountConfigDialog("module", "模块", null, true, "sumh", {}, {},
                 onSave = { _, _ -> })
         } }

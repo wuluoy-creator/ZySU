@@ -154,11 +154,8 @@
     <string name="allowlist_restore_failed">Lubatud loendi taastamine ebaõnnestus: %1$s</string>
     <string name="backup_allowlist">Varunda lubatud loend</string>
     <string name="restore_allowlist">Taasta lubatud loend</string>
-    <string name="settings_custom_background">Kohandatud rakenduse taust</string>
-    <string name="settings_custom_background_summary">Vali pilt taustaks</string>
     <string name="settings_change_background">Muuda taustapilti</string>
     <string name="settings_change_background_summary">Vali uus pilt, säilitades kaartide läbipaistmatuse ja tausta tumendamise seaded</string>
-    <string name="settings_card_alpha">Navigeerimisriba läbipaistvus</string>
     <string name="home_android_version">Androidi versioon</string>
     <string name="home_device_model">Seadme mudel</string>
     <string name="su_not_allowed">Superkasutaja õiguste andmine %s-le pole lubatud</string>
@@ -190,21 +187,12 @@
     <string name="dynamic_color_title">Dünaamilised värvid</string>
     <string name="dynamic_color_summary">Dünaamilised värvid süsteemi teemade põhjal</string>
     <string name="choose_theme_color">Vali teema värv</string>
-    <string name="color_default">Sinine</string>
-    <string name="color_green">Roheline</string>
-    <string name="color_purple">Lilla</string>
-    <string name="color_orange">Oranž</string>
-    <string name="color_pink">Roosa</string>
-    <string name="color_gray">Hall</string>
-    <string name="color_yellow">Kollane</string>
-    <string name="color_trans_pride">Trans Pride</string>
     <string name="reboot_complete_title">Puhastamine lõpetatud</string>
     <string name="reboot_complete_msg">Kas taaskäivitada kohe?</string>
     <string name="yes">Jah</string>
     <string name="no">Ei</string>
     <string name="home_ContributionCard_kernelsu">ZySU Nägemine</string>
     <string name="home_click_to_ContributionCard_kernelsu">ZySU on lõbu pärast loodud KernelSU haru. Eriline tänu ametlikule KernelSU projektile ning SukiSU-le, Magiskile, APatchile ja teistele nende panuse eest.</string>
-    <string name="theme_color">Teema värv</string>
     <!-- Error Messages -->
     <!-- lkm/gki install -->
     <string name="Lkm_install_methods">LKM parandamine/installimine</string>
@@ -219,10 +207,7 @@
     <string name="hide_bl_enabled_toast">Avamise oleku peitmine lubatud, taaskäivitage rakendamiseks</string>
     <string name="hide_bl_disabled_toast">Avamise oleku peitmine keelatud</string>
     <string name="hide_bl_change_failed">Avamise oleku peitmise seade muutmine ebaõnnestus</string>
-    <string name="appearance_settings">Kohanda tööriistariba</string>
     <string name="back">Tagasi</string>
-    <string name="background_set_success">Taust edukalt määratud</string>
-    <string name="background_removed">Kohandatud taustad eemaldatud</string>
     <!-- Webui X settings -->
     <string name="use_webuix">Vali kasutatav WebUI mootor</string>
     <string name="engine_auto_select">Automaatne valik</string>
@@ -246,7 +231,6 @@
     <!-- Language settings related strings -->
     <string name="settings_language">Rakenduse keel</string>
     <string name="language_system_default">Järgi süsteemi</string>
-    <string name="settings_card_dim">Kaardi tumeduse reguleerimine</string>
     <!-- Flash related -->
     <string name="error_code">veakood</string>
     <string name="check_log">Palun kontrollige logi</string>
@@ -450,8 +434,6 @@
     <string name="settings_webview_zygote_umount_summary">Haagi moodulid WebView zygote-ist lahti, et vältida haakimisinfo lekkimist. See võib takistada WebView ressursse muutvate moodulite tööd. Jõustub pärast taaskäivitust.</string>
     <string name="hide_seccomp_status">Peida Seccompi olek</string>
     <string name="hide_seccomp_status_summary">Peida Seccompi olek avalehel</string>
-    <string name="predictive_back_gesture">Ennustav tagasiliikumise žest</string>
-    <string name="predictive_back_gesture_summary">Eelvaata tagasiliikumisel eelmist lehte vastavalt žestile. Vaikimisi väljas.</string>
     <string name="feature_control">Funktsioonide juhtimine</string>
     <string name="home_working_mode">Töörežiim</string>
     <string name="settings_superkey_management">SuperKey haldamine</string>

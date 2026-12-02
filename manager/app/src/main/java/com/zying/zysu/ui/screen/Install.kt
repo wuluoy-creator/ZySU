@@ -1,5 +1,18 @@
 package com.zying.zysu.ui.screen
 
+import com.itos.coui.dialog.CouiSingleChoiceItem
+import com.itos.coui.dialog.SingleChoiceDialog
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.switch.Switch
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.theme.CouiTheme
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.navigation.ManagerNavigator
+import com.zying.zysu.ui.navigation.ManagerRoute
+import com.zying.zysu.ui.navigation.rememberManagerNavigator
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -19,18 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeveloperMode
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -48,43 +49,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import com.maxkeppeker.sheets.core.models.base.Header
-import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
-import com.maxkeppeler.sheets.list.ListDialog
-import com.maxkeppeler.sheets.list.models.ListOption
-import com.maxkeppeler.sheets.list.models.ListSelection
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.FlashScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.PartitionManagerScreenDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import com.ramcosta.composedestinations.navigation.EmptyDestinationsNavigator
 import com.zying.zysu.Natives
 import com.zying.zysu.R
 import com.zying.zysu.superkey.SuperKeyHelper
 import com.zying.zysu.superkey.encodeSuperKey
 import com.zying.zysu.ui.component.DialogHandle
-import com.zying.zysu.ui.component.SuperDropdown
-import com.zying.zysu.ui.component.YukiIcon
-import com.zying.zysu.ui.component.YukiPageScaffold
-import com.zying.zysu.ui.component.YukiPanel
-import com.zying.zysu.ui.component.YukiTopAppBar
-import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.component.YukiSwitch
-import com.zying.zysu.ui.component.YukiAlertDialog
-import com.zying.zysu.ui.component.YukiDialogTheme
 import com.zying.zysu.ui.component.rememberConfirmDialog
 import com.zying.zysu.ui.component.rememberCustomDialog
 import com.zying.zysu.ui.component.rememberLoadingDialog
 import com.zying.zysu.ui.component.performClickHapticFeedback
-import com.zying.zysu.ui.theme.CardConfig.cardAlpha
-import com.zying.zysu.ui.theme.ExpressiveListGroupMinHeight
-import com.zying.zysu.ui.theme.ThemeConfig
-import com.zying.zysu.ui.theme.ThemeColors
-import com.zying.zysu.ui.theme.ThemeManager
-import com.zying.zysu.ui.theme.getCardColors
-import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.getCardElevation
 import com.zying.zysu.ui.util.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -96,11 +69,9 @@ import kotlinx.coroutines.withContext
  * @date 2025/5/31.
  */
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Destination<RootGraph>
 @Composable
 fun InstallScreen(
-    navigator: DestinationsNavigator,
+    navigator: ManagerNavigator,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -129,7 +100,7 @@ fun InstallScreen(
     var partitionSelectionIndex by remember { mutableIntStateOf(0) }
     var partitionsState by remember { mutableStateOf<List<String>>(emptyList()) }
     var hasCustomSelected by remember { mutableStateOf(false) }
-    
+
     // SuperKey for APatch-style authentication.
     // If we've already saved one (previous patch), prefill with a `********`
     // placeholder so the user can re-patch with the same key by just hitting
@@ -198,7 +169,7 @@ fun InstallScreen(
                     return@onInstall
                 }
                 navigator.navigate(
-                    FlashScreenDestination(
+                    ManagerRoute.Flash(
                         FlashIt.FlashBoot(
                             boot = selectedBoot,
                             lkm = selectedLkm,
@@ -250,7 +221,7 @@ fun InstallScreen(
                 superKey = effectiveSuperKey.ifEmpty { null },
                 signatureBypass = signatureBypass
             )
-            navigator.navigate(FlashScreenDestination(flashIt))
+            navigator.navigate(ManagerRoute.Flash(flashIt))
         }
 
     val selectKmiDialog = rememberSelectKmiDialog { kmi ->
@@ -373,601 +344,569 @@ fun InstallScreen(
         }
     }
 
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
-
     if (showDownloadDialog) {
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = { showDownloadDialog = false },
-            title = { Text(stringResource(R.string.download_dialog_title)) },
-            text = {
-                OutlinedTextField(
+            heading = { AppText(stringResource(R.string.download_dialog_title)) },
+            body = {
+                FormField(
                     value = downloadUrl,
                     onValueChange = { downloadUrl = it },
-                    label = { Text(stringResource(R.string.download_dialog_msg)) },
+                    label = { AppText(stringResource(R.string.download_dialog_msg)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
-            confirmButton = {
-                TextButton(onClick = onDownload) {
-                    Text(stringResource(android.R.string.ok))
+            primaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = onDownload,
+                ) {
+                    AppText(stringResource(android.R.string.ok))
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showDownloadDialog = false }) {
-                    Text(stringResource(android.R.string.cancel))
+            secondaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = { showDownloadDialog = false },
+                ) {
+                    AppText(stringResource(android.R.string.cancel))
                 }
             },
         )
     }
 
-    YukiPageScaffold(
+    Page(
         topBar = {
             TopBar(
                 onBack = { navigator.popBackStack() },
-                scrollBehavior = scrollBehavior
-            )
+                )
         },
     ) { innerPadding ->
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
-                surface = Color.Transparent
-            )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+
+                .verticalScroll(rememberScrollState())
+                .padding(innerPadding)
+                .padding(top = 12.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .imePadding()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .verticalScroll(rememberScrollState())
-                    .padding(innerPadding)
-                    .padding(top = 12.dp)
-            ) {
-            SelectInstallMethod(
-                onSelected = {
-                    installMethod = it
-                    hasCustomSelected = false
-                },
-                onDownload = {
-                    downloadUrl = ""
-                    showDownloadDialog = true
-                },
-                selectedMethod = installMethod,
-            )
+        SelectInstallMethod(
+            onSelected = {
+                installMethod = it
+                hasCustomSelected = false
+            },
+            onDownload = {
+                downloadUrl = ""
+                showDownloadDialog = true
+            },
+            selectedMethod = installMethod,
+        )
 
-            // Select the target partition for direct LKM installation.
-            AnimatedVisibility(
-                visible = !embedLkmInBoot &&
-                    (installMethod is InstallMethod.DirectInstall ||
-                        installMethod is InstallMethod.DirectInstallToInactiveSlot),
-                enter = fadeIn() + expandVertically(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    InstallSurface(
-                        colors = getCardColors(MaterialTheme.colorScheme.surfaceVariant),
-                        elevation = getCardElevation(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp),
-                    ) {
-                        val isOta = installMethod is InstallMethod.DirectInstallToInactiveSlot
-                        val suffix = produceState(initialValue = "", isOta) {
-                            value = getSlotSuffix(isOta)
-                        }.value
-
-                        val partitions = produceState(initialValue = emptyList()) {
-                            value = getAvailablePartitions()
-                        }.value
-
-                        val defaultPartition = produceState(initialValue = "") {
-                            value = getDefaultPartition()
-                        }.value
-
-                        partitionsState = partitions
-                        val displayPartitions = partitions.map { name ->
-                            if (defaultPartition == name) "$name (default)" else name
-                        }
-
-                        val defaultIndex = partitions.indexOf(defaultPartition).takeIf { it >= 0 } ?: 0
-                        if (!hasCustomSelected) partitionSelectionIndex = defaultIndex
-
-                        SuperDropdown(
-                            items = displayPartitions,
-                            selectedIndex = partitionSelectionIndex,
-                            title = "${stringResource(R.string.install_select_partition)} (${suffix})",
-                            onSelectedIndexChange = { index ->
-                                hasCustomSelected = true
-                                partitionSelectionIndex = index
-                            },
-                            leftAction = {
-                                YukiIcon(
-                                    Icons.Filled.Build,
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(end = 16.dp),
-                                    contentDescription = null
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-
-            AnimatedVisibility(
-                visible = installMethod is InstallMethod.DownloadFile,
-                enter = fadeIn() + expandVertically(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    InstallSurface(
-                        colors = getCardColors(MaterialTheme.colorScheme.surfaceVariant),
-                        elevation = getCardElevation(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        val method = installMethod as? InstallMethod.DownloadFile
-                        SuperDropdown(
-                            items = remotePartitions,
-                            selectedIndex = remotePartitionSelectionIndex,
-                            title = stringResource(R.string.install_select_partition),
-                            summary = method?.url,
-                            onSelectedIndexChange = { index ->
-                                remotePartitionSelectionIndex = index
-                                method?.let {
-                                    installMethod = it.copy(
-                                        partition = remotePartitions.getOrNull(index)
-                                    )
-                                }
-                            },
-                            leftAction = {
-                                YukiIcon(
-                                    Icons.Filled.Build,
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(end = 16.dp),
-                                    contentDescription = null
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-
+        // Select the target partition for direct LKM installation.
+        AnimatedVisibility(
+            visible = !embedLkmInBoot &&
+                (installMethod is InstallMethod.DirectInstall ||
+                    installMethod is InstallMethod.DirectInstallToInactiveSlot),
+            enter = fadeIn() + expandVertically(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                // Select a local LKM file.
-                InstallSurface(
-                    colors = getCardColors(MaterialTheme.colorScheme.surfaceVariant),
-                    elevation = getCardElevation(),
+                Panel(
+                    color = CouiTheme.colorScheme.container,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 12.dp),
                 ) {
-                    ListItem(
-                        content = {
-                            Text(stringResource(id = R.string.install_upload_lkm_file))
+                    val isOta = installMethod is InstallMethod.DirectInstallToInactiveSlot
+                    val suffix = produceState(initialValue = "", isOta) {
+                        value = getSlotSuffix(isOta)
+                    }.value
+
+                    val partitions = produceState(initialValue = emptyList()) {
+                        value = getAvailablePartitions()
+                    }.value
+
+                    val defaultPartition = produceState(initialValue = "") {
+                        value = getDefaultPartition()
+                    }.value
+
+                    partitionsState = partitions
+                    val displayPartitions = partitions.map { name ->
+                        if (defaultPartition == name) "$name (default)" else name
+                    }
+
+                    val defaultIndex = partitions.indexOf(defaultPartition).takeIf { it >= 0 } ?: 0
+                    if (!hasCustomSelected) partitionSelectionIndex = defaultIndex
+
+                    ChoiceField(
+                        options = displayPartitions.mapIndexed { index, label -> index to label },
+                        selected = partitionSelectionIndex,
+                        title = "${stringResource(R.string.install_select_partition)} (${suffix})",
+                        onSelect = { index ->
+                            hasCustomSelected = true
+                            partitionSelectionIndex = index
                         },
-                        supportingContent = {
-                            (lkmSelection as? LkmSelection.LkmUri)?.let {
-                                Text(
-                                    stringResource(
-                                        id = R.string.selected_lkm,
-                                        it.uri.lastPathSegment ?: "(file)"
-                                    )
-                                )
-                            }
-                        },
-                        leadingContent = {
-                            YukiIcon(
-                                Icons.Filled.Download,
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onLkmUpload() }
+                        icon = AppGlyph.Build,
                     )
                 }
+            }
+        }
 
-                // SuperKey input is shared by ramdisk and ImgPatch flows.
-                AnimatedVisibility(
-                    visible = installMethod is InstallMethod.DirectInstall || 
-                              installMethod is InstallMethod.DirectInstallToInactiveSlot ||
-                              installMethod is InstallMethod.SelectFile ||
-                              installMethod is InstallMethod.DownloadFile,
-                    enter = fadeIn() + expandVertically(),
-                    exit = shrinkVertically() + fadeOut()
+        AnimatedVisibility(
+            visible = installMethod is InstallMethod.DownloadFile,
+            enter = fadeIn() + expandVertically(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Panel(
+                    color = CouiTheme.colorScheme.container,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    InstallSurface(
-                        colors = getCardColors(MaterialTheme.colorScheme.tertiaryContainer),
-                        elevation = getCardElevation(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            ) {
-                                YukiIcon(
-                                    Icons.Default.Security,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.tertiary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(id = R.string.superkey_optional_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.tertiary
+                    val method = installMethod as? InstallMethod.DownloadFile
+                    ChoiceField(
+                        options = remotePartitions.mapIndexed { index, label -> index to label },
+                        selected = remotePartitionSelectionIndex,
+                        title = stringResource(R.string.install_select_partition),
+                        summary = method?.url,
+                        onSelect = { index ->
+                            remotePartitionSelectionIndex = index
+                            method?.let {
+                                installMethod = it.copy(
+                                    partition = remotePartitions.getOrNull(index)
                                 )
                             }
-                            Text(
-                                text = stringResource(id = R.string.superkey_optional_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.padding(bottom = 12.dp)
-                            )
-                            OutlinedTextField(
-                                value = if (usingSavedKey) "********" else superKey,
-                                onValueChange = { newValue ->
-                                    if (usingSavedKey) {
-                                        // First edit drops the placeholder; the user has to
-                                        // type the new key from scratch.
-                                        usingSavedKey = false
-                                        superKey = ""
-                                        return@OutlinedTextField
-                                    }
-                                    superKey = newValue
-                                    if (newValue.equals("transright", ignoreCase = true) && !ThemeConfig.isTransPrideUnlocked) {
-                                        ThemeManager.unlockTransPride(context)
-                                        ThemeConfig.currentTheme = ThemeColors.TransPride
-                                        ThemeManager.saveThemeColors(context, "trans")
-                                        Toast.makeText(context, "🏳️‍⚧️ Trans Rights! ✨", Toast.LENGTH_LONG).show()
-                                    }
-                                },
-                                label = { Text(stringResource(id = R.string.superkey_input_hint)) },
-                                placeholder = { Text(stringResource(id = R.string.superkey_input_placeholder)) },
-                                isError = !isSuperKeyValid,
-                                supportingText = if (!isSuperKeyValid) {
-                                    { Text(stringResource(R.string.superkey_invalid)) }
-                                } else null,
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true
-                            )
-                            
-                            // Signature bypass switch
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(id = R.string.signature_bypass_title),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                                    )
-                                    Text(
-                                        text = stringResource(id = R.string.signature_bypass_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
-                                    )
-                                }
-                                YukiSwitch(
-                                    checked = signatureBypass,
-                                    onCheckedChange = { signatureBypass = it },
-                                    enabled = effectiveSuperKey.isNotEmpty() && isSuperKeyValid
-                                )
-                            }
-                        }
-                    }
+                        },
+                        icon = AppGlyph.Build,
+                    )
                 }
+            }
+        }
 
-                AnimatedVisibility(
-                    visible = directKernelMethod && embedLkmInBoot,
-                    enter = fadeIn() + expandVertically(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    InstallSurface(
-                        colors = getCardColors(MaterialTheme.colorScheme.errorContainer),
-                        elevation = getCardElevation(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            YukiIcon(
-                                Icons.Outlined.Warning,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            // Select a local LKM file.
+            Panel(
+                color = CouiTheme.colorScheme.container,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+            ) {
+                DetailRow(
+                    headlineContent = {
+                        AppText(stringResource(id = R.string.install_upload_lkm_file))
+                    },
+                    supportingContent = {
+                        (lkmSelection as? LkmSelection.LkmUri)?.let {
+                            AppText(
+                                stringResource(
+                                    id = R.string.selected_lkm,
+                                    it.uri.lastPathSegment ?: "(file)"
+                                )
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.install_direct_lkm_warning_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = stringResource(R.string.install_direct_lkm_warning_summary),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                )
-                            }
                         }
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = installMethod != null,
-                    enter = fadeIn() + expandVertically(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    InstallSurface(
-                        colors = getCardColors(MaterialTheme.colorScheme.secondaryContainer),
-                        elevation = getCardElevation(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                YukiIcon(
-                                    Icons.Default.DeveloperMode,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(id = R.string.advanced_options),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.secondary
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            if (directKernelMethod) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.install_direct_lkm_title),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.install_direct_lkm_summary),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
-                                        )
-                                    }
-                                    YukiSwitch(
-                                        checked = embedLkmInBoot,
-                                        onCheckedChange = { embedLkmInBoot = it },
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(12.dp))
-                            }
-
-                            if (installMethod is InstallMethod.SelectFile && !embedLkmInBoot) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(id = R.string.install_force_backup),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
-                                        Text(
-                                            text = stringResource(id = R.string.install_force_backup_summary),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
-                                        )
-                                    }
-                                    YukiSwitch(
-                                        checked = forceBackup,
-                                        onCheckedChange = { forceBackup = it }
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(id = R.string.allow_shell),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Text(
-                                        text = stringResource(id = R.string.allow_shell_summary),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
-                                    )
-                                }
-                                YukiSwitch(
-                                    checked = allowShell,
-                                    onCheckedChange = { allowShell = it }
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(id = R.string.enable_adb),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Text(
-                                        text = stringResource(id = R.string.enable_adb_summary),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
-                                    )
-                                }
-                                YukiSwitch(
-                                    checked = enableAdb,
-                                    onCheckedChange = { enableAdb = it }
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
-                                    value = blockModulesEnabled,
-                                    role = Role.Checkbox,
-                                    onValueChange = { blockModulesEnabled = it },
-                                ),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.install_block_modules),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.install_block_modules_warning),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    )
-                                }
-                                Checkbox(checked = blockModulesEnabled, onCheckedChange = null)
-                            }
-                            if (blockModulesEnabled) {
-                                val valid = normalizeBlockModules(blockModules) != null
-                                OutlinedTextField(
-                                    value = blockModules,
-                                    onValueChange = {
-                                        blockModulesEdited = true
-                                        blockModules = it
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text(stringResource(R.string.install_block_modules_list)) },
-                                    supportingText = {
-                                        Text(stringResource(
-                                            if (valid) R.string.install_block_modules_summary
-                                            else R.string.install_block_modules_invalid
-                                        ))
-                                    },
-                                    isError = !valid,
-                                    singleLine = true,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 高级功能入口：未选择安装方式时显示，选择后隐藏
-                AnimatedVisibility(
-                    visible = installMethod == null,
-                    enter = fadeIn() + expandVertically(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = stringResource(R.string.install_advanced_tools),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(bottom = 8.dp)
+                    },
+                    leadingContent = {
+                        Glyph(
+                            AppGlyph.Download,
+                            contentDescription = null,
                         )
-
-                        InstallSurface(
-                            onClick = { navigator.navigate(PartitionManagerScreenDestination) },
-                            colors = getCardColors(MaterialTheme.colorScheme.surfaceVariant),
-                            elevation = getCardElevation(),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            ListItem(
-                                content = {
-                                    Text(stringResource(R.string.partition_manager))
-                                },
-                                supportingContent = {
-                                    Text(stringResource(R.string.partition_manager_desc))
-                                },
-                                leadingContent = {
-                                    YukiIcon(
-                                        Icons.Filled.Folder,
-                                        contentDescription = null
-                                    )
-                                },
-                                trailingContent = {
-                                    YukiIcon(
-                                        Icons.AutoMirrored.Filled.NavigateNext,
-                                        contentDescription = null
-                                    )
-                                }
-                            )
-                        }
-
-                        Spacer(Modifier.height(16.dp))
-                    }
-                }
-
-                Button(
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 56.dp),
-                    enabled = installMethod != null && !isResolvingKmi && isSuperKeyValid,
-                    onClick = onClickNext,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                ) {
-                    Text(
-                        stringResource(id = R.string.install_next),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+                        .clickable { onLkmUpload() },
+                )
+            }
 
+            // SuperKey input is shared by ramdisk and ImgPatch flows.
+            AnimatedVisibility(
+                visible = installMethod is InstallMethod.DirectInstall ||
+                          installMethod is InstallMethod.DirectInstallToInactiveSlot ||
+                          installMethod is InstallMethod.SelectFile ||
+                          installMethod is InstallMethod.DownloadFile,
+                enter = fadeIn() + expandVertically(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Panel(
+                    color = ZysuColors.successWash,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        ) {
+                            Glyph(
+                                AppGlyph.Security,
+                                contentDescription = null,
+                                tint = ZysuColors.success,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            AppText(
+                                text = stringResource(id = R.string.superkey_optional_title),
+                                style = ZysuType.heading,
+                                color = ZysuColors.success
+                            )
+                        }
+                        AppText(
+                            text = stringResource(id = R.string.superkey_optional_desc),
+                            style = ZysuType.supporting,
+                            color = CouiTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        )
+                        FormField(
+                            value = if (usingSavedKey) "********" else superKey,
+                            onValueChange = { newValue ->
+                                if (usingSavedKey) {
+                                    // First edit drops the placeholder; the user has to
+                                    // type the new key from scratch.
+                                    usingSavedKey = false
+                                    superKey = ""
+                                    return@FormField
+                                }
+                                superKey = newValue
+                            },
+                            label = { AppText(stringResource(id = R.string.superkey_input_hint)) },
+                            placeholder = { AppText(stringResource(id = R.string.superkey_input_placeholder)) },
+                            isError = !isSuperKeyValid,
+                            supportingText = if (!isSuperKeyValid) {
+                                { AppText(stringResource(R.string.superkey_invalid)) }
+                            } else null,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+
+                        // Signature bypass switch
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                AppText(
+                                    text = stringResource(id = R.string.signature_bypass_title),
+                                    style = ZysuType.supporting,
+                                    color = CouiTheme.colorScheme.onSurface
+                                )
+                                AppText(
+                                    text = stringResource(id = R.string.signature_bypass_desc),
+                                    style = ZysuType.supporting,
+                                    color = CouiTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                )
+                            }
+                            Switch(
+                                checked = signatureBypass,
+                                onCheckedChange = { signatureBypass = it },
+                                enabled = effectiveSuperKey.isNotEmpty() && isSuperKeyValid,
+                            )
+                        }
+                    }
+                }
             }
+
+            AnimatedVisibility(
+                visible = directKernelMethod && embedLkmInBoot,
+                enter = fadeIn() + expandVertically(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Panel(
+                    color = ZysuColors.dangerWash,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Glyph(
+                            AppGlyph.Warning,
+                            contentDescription = null,
+                            tint = ZysuColors.danger,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            AppText(
+                                text = stringResource(R.string.install_direct_lkm_warning_title),
+                                style = ZysuType.heading,
+                                color = CouiTheme.colorScheme.onSurface,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            AppText(
+                                text = stringResource(R.string.install_direct_lkm_warning_summary),
+                                style = ZysuType.supporting,
+                                color = CouiTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
             }
+
+            AnimatedVisibility(
+                visible = installMethod != null,
+                enter = fadeIn() + expandVertically(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Panel(
+                    color = ZysuColors.accentWash,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Glyph(
+                                AppGlyph.DeveloperMode,
+                                contentDescription = null,
+                                tint = CouiTheme.colorScheme.accentOnSurface,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            AppText(
+                                text = stringResource(id = R.string.advanced_options),
+                                style = ZysuType.heading,
+                                color = CouiTheme.colorScheme.accentOnSurface
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        if (directKernelMethod) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    AppText(
+                                        text = stringResource(R.string.install_direct_lkm_title),
+                                        style = ZysuType.supporting,
+                                        color = CouiTheme.colorScheme.onSurface,
+                                    )
+                                    AppText(
+                                        text = stringResource(R.string.install_direct_lkm_summary),
+                                        style = ZysuType.supporting,
+                                        color = CouiTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                                    )
+                                }
+                                Switch(
+                                    checked = embedLkmInBoot,
+                                    onCheckedChange = { embedLkmInBoot = it },
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+
+                        if (installMethod is InstallMethod.SelectFile && !embedLkmInBoot) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    AppText(
+                                        text = stringResource(id = R.string.install_force_backup),
+                                        style = ZysuType.supporting,
+                                        color = CouiTheme.colorScheme.onSurface
+                                    )
+                                    AppText(
+                                        text = stringResource(id = R.string.install_force_backup_summary),
+                                        style = ZysuType.supporting,
+                                        color = CouiTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                    )
+                                }
+                                Switch(
+                                    checked = forceBackup,
+                                    onCheckedChange = { forceBackup = it },
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                AppText(
+                                    text = stringResource(id = R.string.allow_shell),
+                                    style = ZysuType.supporting,
+                                    color = CouiTheme.colorScheme.onSurface
+                                )
+                                AppText(
+                                    text = stringResource(id = R.string.allow_shell_summary),
+                                    style = ZysuType.supporting,
+                                    color = CouiTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                )
+                            }
+                            Switch(
+                                checked = allowShell,
+                                onCheckedChange = { allowShell = it },
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                AppText(
+                                    text = stringResource(id = R.string.enable_adb),
+                                    style = ZysuType.supporting,
+                                    color = CouiTheme.colorScheme.onSurface
+                                )
+                                AppText(
+                                    text = stringResource(id = R.string.enable_adb_summary),
+                                    style = ZysuType.supporting,
+                                    color = CouiTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                )
+                            }
+                            Switch(
+                                checked = enableAdb,
+                                onCheckedChange = { enableAdb = it },
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                                value = blockModulesEnabled,
+                                role = Role.Checkbox,
+                                onValueChange = { blockModulesEnabled = it },
+                            ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                AppText(
+                                    text = stringResource(R.string.install_block_modules),
+                                    style = ZysuType.supporting,
+                                    color = CouiTheme.colorScheme.onSurface,
+                                )
+                                AppText(
+                                    text = stringResource(R.string.install_block_modules_warning),
+                                    style = ZysuType.supporting,
+                                    color = CouiTheme.colorScheme.onSurface,
+                                )
+                            }
+                            CheckControl(
+                                checked = blockModulesEnabled,
+                                onCheckedChange = null,
+                            )
+                        }
+                        if (blockModulesEnabled) {
+                            val valid = normalizeBlockModules(blockModules) != null
+                            FormField(
+                                value = blockModules,
+                                onValueChange = {
+                                    blockModulesEdited = true
+                                    blockModules = it
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { AppText(stringResource(R.string.install_block_modules_list)) },
+                                supportingText = {
+                                    AppText(stringResource(
+                                        if (valid) R.string.install_block_modules_summary
+                                        else R.string.install_block_modules_invalid
+                                    ))
+                                },
+                                isError = !valid,
+                                singleLine = true,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 高级功能入口：未选择安装方式时显示，选择后隐藏
+            AnimatedVisibility(
+                visible = installMethod == null,
+                enter = fadeIn() + expandVertically(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.height(16.dp))
+                    AppText(
+                        text = stringResource(R.string.install_advanced_tools),
+                        style = ZysuType.heading,
+                        fontWeight = FontWeight.Normal,
+                        color = CouiTheme.colorScheme.accent,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+
+                    Panel(
+                        onClick = { navigator.navigate(ManagerRoute.Partitions) },
+                        color = CouiTheme.colorScheme.container,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        DetailRow(
+                            headlineContent = {
+                                AppText(stringResource(R.string.partition_manager))
+                            },
+                            supportingContent = {
+                                AppText(stringResource(R.string.partition_manager_desc))
+                            },
+                            leadingContent = {
+                                Glyph(
+                                    AppGlyph.Folder,
+                                    contentDescription = null,
+                                )
+                            },
+                            trailingContent = {
+                                Glyph(
+                                    AppGlyph.NavigateNext,
+                                    contentDescription = null,
+                                )
+                            },
+                        )
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+
+            ActionButton(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 56.dp),
+                enabled = installMethod != null && !isResolvingKmi && isSuperKeyValid,
+                onClick = onClickNext,
+                shape = CouiPageDefaults.shape,
+                fill = CouiTheme.colorScheme.accent,
+                ink = CouiTheme.colorScheme.onAccent,
+            ) {
+                AppText(
+                    stringResource(id = R.string.install_next),
+                    style = ZysuType.supporting
+                )
+            }
+
+        }
         }
     }
 }
@@ -979,27 +918,9 @@ private fun InstallMethodSectionSurface(
 ) {
     // Shares the card material with the other install sections so the LKM
     // method group never floats on the raw page background.
-    YukiPanel(modifier = modifier) {
+    Panel(modifier = modifier) {
         Column(Modifier.padding(vertical = 4.dp), content = content)
     }
-}
-
-@Composable
-private fun InstallSurface(
-    modifier: Modifier = Modifier,
-    colors: CardColors = CardDefaults.elevatedCardColors(),
-    elevation: CardElevation = CardDefaults.elevatedCardElevation(),
-    onClick: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    YukiPanel(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.extraLarge)
-            .then(
-                if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-            ),
-        content = content,
-    )
 }
 
 @Composable
@@ -1009,20 +930,26 @@ private fun RebootDialog(
     onConfirm: () -> Unit
 ) {
     if (show) {
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(id = R.string.reboot_complete_title)) },
-            text = { Text(stringResource(id = R.string.reboot_complete_msg)) },
-            confirmButton = {
-                TextButton(onClick = onConfirm) {
-                    Text(stringResource(id = R.string.yes))
+            heading = { AppText(stringResource(id = R.string.reboot_complete_title)) },
+            body = { AppText(stringResource(id = R.string.reboot_complete_msg)) },
+            primaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = onConfirm,
+                ) {
+                    AppText(stringResource(id = R.string.yes))
                 }
             },
-            dismissButton = {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(id = R.string.no))
+            secondaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    onClick = onDismiss,
+                ) {
+                    AppText(stringResource(id = R.string.no))
                 }
-            }
+            },
         )
     }
 }
@@ -1156,22 +1083,22 @@ private fun SelectInstallMethod(
                     .fillMaxWidth()
                     .padding(bottom = 16.dp)
             ) {
-                ListItem(
+                DetailRow(
                     leadingContent = {
-                        YukiIcon(
-                            Icons.Filled.AutoAwesome,
+                        Glyph(
+                            AppGlyph.AutoAwesome,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = CouiTheme.colorScheme.accent,
                         )
                     },
-                    content = {
-                        Text(
+                    headlineContent = {
+                        AppText(
                             stringResource(R.string.Lkm_install_methods),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = ZysuType.heading,
                             fontWeight = FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = CouiTheme.colorScheme.accent,
                         )
-                    }
+                    },
                 )
 
                 Column(
@@ -1180,25 +1107,25 @@ private fun SelectInstallMethod(
                     radioOptions.forEachIndexed { index, option ->
                             val interactionSource = remember { MutableInteractionSource() }
                             val optionShape = if (radioOptions.size == 1) {
-                                MaterialTheme.shapes.large
+                                CouiShape(20.dp)
                             } else {
-                                ListItemDefaults.segmentedShapes(index, radioOptions.size).shape
+                                CouiPageDefaults.shape
                             }
-                            Surface(
+                            SurfaceBox(
                                 color = if (option.javaClass == selectedOption?.javaClass)
-                                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = cardAlpha)
+                                    ZysuColors.accentWash
                                 else
                                     Color.Transparent,
                                 shape = optionShape,
-                                border = getCardBorder(),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(
                                         horizontal = 6.dp,
-                                        vertical = ListItemDefaults.SegmentedGap / 2,
+                                        vertical = 0.dp / 2,
                                     )
-                                    .defaultMinSize(minHeight = ExpressiveListGroupMinHeight)
-                                    .clip(optionShape)
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(optionShape),
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1213,29 +1140,24 @@ private fun SelectInstallMethod(
                                         )
                                         .padding(vertical = 8.dp, horizontal = 12.dp)
                                 ) {
-                                    RadioButton(
+                                    RadioControl(
                                         selected = option.javaClass == selectedOption?.javaClass,
                                         onClick = null,
-                                        interactionSource = interactionSource,
-                                        colors = RadioButtonDefaults.colors(
-                                            selectedColor = MaterialTheme.colorScheme.primary,
-                                            unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
                                     )
                                     Column(
                                         modifier = Modifier
                                             .padding(start = 10.dp)
                                             .weight(1f)
                                     ) {
-                                        Text(
+                                        AppText(
                                             text = stringResource(id = option.label),
-                                            style = MaterialTheme.typography.bodyLarge
+                                            style = ZysuType.body
                                         )
                                         option.summary?.let {
-                                            Text(
+                                            AppText(
                                                 text = it,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                style = ZysuType.supporting,
+                                                color = CouiTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
@@ -1247,70 +1169,44 @@ private fun SelectInstallMethod(
         }
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberSelectKmiDialog(onSelected: (String?) -> Unit): DialogHandle {
     return rememberCustomDialog { dismiss ->
-        val feedbackView = LocalView.current
-        val supportedKmi by produceState(initialValue = emptyList()) {
-            value = getSupportedKmis()
-        }
-        val options = supportedKmi.map { value ->
-            ListOption(
-                titleText = value
-            )
-        }
-
-        var selection by remember { mutableStateOf<String?>(null) }
-
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
-                surface = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
-        ) {
-            YukiDialogTheme {
-                ListDialog(state = rememberUseCaseState(visible = true, onFinishedRequest = {
-                    feedbackView.performClickHapticFeedback()
-                    onSelected(selection)
-                }, onCloseRequest = {
-                    dismiss()
-                }), header = Header.Default(
-                    title = stringResource(R.string.select_kmi),
-                ), selection = ListSelection.Single(
-                    showRadioButtons = true,
-                    options = options,
-                ) { _, option ->
-                    feedbackView.performClickHapticFeedback()
-                    selection = option.titleText
-                })
-            }
-        }
+        val supported by produceState(initialValue = emptyList<String>()) { value = getSupportedKmis() }
+        var selection by rememberSaveable { mutableStateOf<String?>(null) }
+        SingleChoiceDialog(
+            visible = true, title = stringResource(R.string.select_kmi),
+            items = supported.map { CouiSingleChoiceItem(it, it) },
+            selectedValue = selection, onItemSelected = { selection = it }, onDismissRequest = dismiss,
+            actionRows = listOf(listOf(
+                CouiDialogAction(stringResource(android.R.string.cancel), dismiss),
+                CouiDialogAction(stringResource(android.R.string.ok), { dismiss(); onSelected(selection) }, enabled = selection != null),
+            )),
+        )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopBar(
     onBack: () -> Unit = {},
-    scrollBehavior: TopAppBarScrollBehavior? = null
+
 ) {
     val title: @Composable () -> Unit = {
-        YukiTopBarTitle(
+        PageTitle(
             text = stringResource(R.string.install),
         )
     }
     val navigationIcon: @Composable () -> Unit = {
-        IconButton(onClick = onBack) {
-            YukiIcon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.back)
+        GlyphButton(onClick = onBack) {
+            Glyph(
+                AppGlyph.ArrowBack,
+                contentDescription = stringResource(R.string.back),
             )
         }
     }
-    YukiTopAppBar(
+    PageBar(
         title = title,
         navigationIcon = navigationIcon,
-        scrollBehavior = scrollBehavior,
     )
 }
 
@@ -1337,10 +1233,4 @@ private fun isKoFile(context: Context, uri: Uri): Boolean {
     } catch (_: Throwable) {
         false
     }
-}
-
-@Preview
-@Composable
-fun SelectInstallPreview() {
-    InstallScreen(EmptyDestinationsNavigator)
 }

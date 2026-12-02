@@ -2,7 +2,7 @@
     <string name="settings_workspace_personalization" tools:ignore="MissingTranslation">Personalization</string>
     <string name="settings_workspace_system" tools:ignore="MissingTranslation">System and support</string>
     <string name="settings_category_appearance" tools:ignore="MissingTranslation">Appearance</string>
-    <string name="settings_category_appearance_summary" tools:ignore="MissingTranslation">Theme, language, background and display size</string>
+    <string name="settings_category_appearance_summary" tools:ignore="MissingTranslation">Theme, language and display density</string>
     <string name="settings_category_display" tools:ignore="MissingTranslation">Content and display</string>
     <string name="settings_category_display_summary" tools:ignore="MissingTranslation">Home information, module details and visibility</string>
     <string name="settings_category_app" tools:ignore="MissingTranslation">Updates and uninstall</string>

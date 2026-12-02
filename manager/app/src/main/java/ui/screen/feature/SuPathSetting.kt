@@ -1,5 +1,8 @@
 package ui.screen.feature
 
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.theme.*
+import com.zying.zysu.ui.component.*
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -7,22 +10,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.Natives
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.YukiAlertDialog
 import com.zying.zysu.ui.screen.SettingItem
-import com.zying.zysu.ui.screen.SettingsItemPosition
 import com.zying.zysu.ui.util.getKsud
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineStart
@@ -73,11 +67,11 @@ internal fun SuPathSetting(
     val current = path ?: return
 
     SettingItem(
-        icon = Icons.Rounded.Folder,
+        icon = AppGlyph.Folder,
         title = title,
         summary = current,
         enabled = enabled && !saving,
-        groupPosition = SettingsItemPosition.Last,
+
         onClick = {
             if (enabled && !saving) {
                 input = current
@@ -89,47 +83,53 @@ internal fun SuPathSetting(
 
     if (showDialog) {
         val valid = isValidSuPath(input)
-        YukiAlertDialog(
+        ModalPanel(
             onDismissRequest = { if (!saving) showDialog = false },
-            title = { Text(title) },
-            text = {
+            heading = { AppText(title) },
+            body = {
                 Column {
-                    Text(stringResource(R.string.su_compact_path_help))
+                    AppText(stringResource(R.string.su_compact_path_help))
                     Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
+                    FormField(
                         value = input,
                         onValueChange = { input = it; error = null },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !saving,
                         singleLine = true,
-                        label = { Text(title) },
+                        label = { AppText(title) },
                         isError = !valid || error != null,
                         supportingText = {
-                            if (!valid) Text(stringResource(R.string.su_compact_path_invalid))
+                            if (!valid) AppText(stringResource(R.string.su_compact_path_invalid))
                         },
                     )
                     error?.let { message ->
-                        Text(
+                        AppText(
                             stringResource(message),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
+                            color = ZysuColors.danger,
+                            style = ZysuType.supporting,
                         )
                     }
-                    TextButton(
+                    ActionButton(
+                        variant = ActionVariant.Quiet,
                         enabled = !saving,
                         onClick = { input = DEFAULT_SU_PATH; error = null },
                     ) {
-                        Text(stringResource(R.string.su_compact_path_reset))
+                        AppText(stringResource(R.string.su_compact_path_reset))
                     }
                 }
             },
-            dismissButton = {
-                TextButton(enabled = !saving, onClick = { showDialog = false }) {
-                    Text(stringResource(R.string.cancel))
+            secondaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
+                    enabled = !saving,
+                    onClick = { showDialog = false },
+                ) {
+                    AppText(stringResource(R.string.cancel))
                 }
             },
-            confirmButton = {
-                TextButton(
+            primaryActions = {
+                ActionButton(
+                    variant = ActionVariant.Quiet,
                     enabled = enabled && valid && !saving,
                     onClick = savePath@{
                         if (!enabled || !valid || saving) return@savePath
@@ -176,8 +176,11 @@ internal fun SuPathSetting(
                         }
                     },
                 ) {
-                    if (saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Text(stringResource(R.string.app_profile_template_save))
+                    if (saving) ActivityIndicator(
+                        Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    else AppText(stringResource(R.string.app_profile_template_save))
                 }
             },
         )

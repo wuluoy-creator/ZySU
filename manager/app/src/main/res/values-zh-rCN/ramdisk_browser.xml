@@ -1,0 +1,18 @@
+<resources>
+    <string name="ramdisk_new_file">新建文件</string>
+    <string name="ramdisk_new_directory">新建文件夹</string>
+    <string name="ramdisk_rename">重命名</string>
+    <string name="ramdisk_symbolic_link">创建符号链接</string>
+    <string name="ramdisk_hard_link">创建硬链接</string>
+    <string name="ramdisk_permissions">权限（八进制）</string>
+    <string name="ramdisk_copy_entries">复制</string>
+    <string name="ramdisk_move_entries">移动</string>
+    <string name="ramdisk_paste_entries">粘贴到此处</string>
+    <string name="ramdisk_import_file">导入文件</string>
+    <string name="ramdisk_export_file">导出文件</string>
+    <string name="ramdisk_file_name">名称</string>
+    <string name="ramdisk_link_target">目标路径</string>
+    <string name="ramdisk_save_text">保存文件</string>
+    <string name="ramdisk_text_encoding">字符编码</string>
+    <string name="ramdisk_reopen_encoding">以指定编码重新打开</string>
+</resources>
