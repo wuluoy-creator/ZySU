@@ -9,6 +9,7 @@
 #include <linux/fs.h>
 #include <linux/limits.h>
 #include <linux/path.h>
+#include <linux/stat.h>
 #include <linux/uaccess.h>
 #include <linux/cred.h>
 #include <linux/uidgid.h>
@@ -1308,9 +1309,13 @@ static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,
 		 * can still carry a pre-detach (dev, ino) pair while stat(path)
 		 * resolves the reader's current mount view (per-app umount or
 		 * system-wide module mounts). Re-resolve the mapping path in
-		 * the reader's own namespace and publish that identity, so
-		 * /proc/self/maps agrees with stat() instead of leaking the
-		 * mount view. Explicit rules above take precedence. */
+		 * the reader's own namespace and publish the identity stat()
+		 * reports, so /proc/self/maps agrees with stat() instead of
+		 * leaking the mount view. Overlayfs (stock lower layers or
+		 * the module-mount backend) and SUMH's kstat projection both
+		 * override st_dev/st_ino in getattr, which the raw inode
+		 * fields never reflect. Explicit rules above take
+		 * precedence. */
 		if (!have_replacement_path && proxy->maps_reconcile &&
 		    task_tgid_vnr(current) == proxy->maps_install_tgid &&
 		    original_path_len > 0 && src[pathname_offset] == '/' &&
@@ -1318,7 +1323,6 @@ static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,
 			char *pathbuf = replacement_path;
 			char *allocated = NULL;
 			struct path rpath;
-			struct inode *rinode;
 
 			if (original_path_len >= sizeof(replacement_path)) {
 				allocated =
@@ -1331,12 +1335,14 @@ static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,
 			       original_path_len);
 			pathbuf[original_path_len] = '\0';
 			if (!kern_path(pathbuf, LOOKUP_FOLLOW, &rpath)) {
-				rinode = d_inode(rpath.dentry);
-				if (rinode && rinode->i_sb) {
-					spoof_ino =
-					    (unsigned long)rinode->i_ino;
-					spoof_dev =
-					    (unsigned long)rinode->i_sb->s_dev;
+				struct kstat rstat;
+
+				memset(&rstat, 0, sizeof(rstat));
+				if (!vfs_getattr(&rpath, &rstat,
+						 STATX_BASIC_STATS,
+						 AT_STATX_SYNC_AS_STAT)) {
+					spoof_ino = (unsigned long)rstat.ino;
+					spoof_dev = (unsigned long)rstat.dev;
 				}
 				path_put(&rpath);
 			}

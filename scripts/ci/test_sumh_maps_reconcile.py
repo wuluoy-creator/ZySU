@@ -53,6 +53,8 @@ typedef int pid_t;
 #define MKDEV(ma, mi) (((ma) << 8) | ((mi) & 0xff))
 #define MAJOR(dev) ((dev) >> 8)
 #define MINOR(dev) ((dev) & 0xff)
+#define STATX_BASIC_STATS 0x7ff
+#define AT_STATX_SYNC_AS_STAT 0
 #define min(a, b) ((a) < (b) ? (a) : (b))
 #define ARRAY_SIZE(v) (sizeof(v) / sizeof((v)[0]))
 enum sumh_policy_scope { SUMH_POLICY_SCOPE_NONE, SUMH_POLICY_SCOPE_VIEW, SUMH_POLICY_SCOPE_SPOOF };
@@ -189,6 +191,7 @@ struct super_block { unsigned long s_dev; };
 struct inode { struct super_block *i_sb; unsigned long i_ino; };
 struct dentry { struct inode *d_inode; };
 struct path { struct dentry *dentry; };
+struct kstat { unsigned long dev; unsigned long long ino; };
 struct task_struct { int unused; };
 static struct task_struct task;
 static struct task_struct *current = &task;
@@ -209,14 +212,20 @@ static struct super_block sb_long = { 0xab };
 static struct inode inode_long = { &sb_long, 777 };
 static struct dentry dentry_long = { &inode_long };
 static struct path path_long = { &dentry_long };
-struct resolve_entry { const char *path; struct path *resolved; };
-static struct resolve_entry resolves[] = {
-    { "/system/framework/arm64/boot.oat", &path_other },
-    { "/apex/com.android.runtime/lib64/bionic/libc.so", &path_line_same },
-    { "/system/lib64/libandroid.so", &path_other_same_ino },
-    { NULL, &path_long },
+struct resolve_entry {
+    const char *path;
+    struct path *resolved;
+    unsigned long stat_dev;
+    unsigned long stat_ino;
 };
-static int path_calls, resolve_off;
+static struct resolve_entry resolves[] = {
+    { "/system/framework/arm64/boot.oat", &path_other, 0xf28, 456 },
+    { "/apex/com.android.runtime/lib64/bionic/libc.so", &path_line_same,
+      0x710, 789 },
+    { "/system/lib64/libandroid.so", &path_other_same_ino, 0xf28, 789 },
+    { NULL, &path_long, 0xab, 777 },
+};
+static int path_calls, stat_calls, resolve_off, stat_fail;
 static char last_kern_path[PATH_MAX];
 static struct inode *d_inode(struct dentry *dentry) {
     return dentry ? dentry->d_inode : NULL;
@@ -235,6 +244,21 @@ static int kern_path(const char *pathname, unsigned int flags, struct path *out)
         if (!resolves[r].path) continue;
         if (!strcmp(pathname, resolves[r].path)) {
             *out = *resolves[r].resolved;
+            return 0;
+        }
+    }
+    return -2;
+}
+static int vfs_getattr(struct path *p, struct kstat *k, unsigned int mask,
+                       unsigned int flags) {
+    (void)mask; (void)flags;
+    stat_calls++;
+    if (stat_fail) return -2;
+    for (size_t r = 0; r < ARRAY_SIZE(resolves); r++) {
+        if (!resolves[r].path) continue;
+        if (resolves[r].resolved->dentry == p->dentry) {
+            k->dev = resolves[r].stat_dev;
+            k->ino = resolves[r].stat_ino;
             return 0;
         }
     }
@@ -328,6 +352,7 @@ int main(void) {
     proxy.maps_install_tgid = 17;
     current_tgid = 17;
     path_calls = 0;
+    stat_calls = 0;
     lock_entries = 0;
     output[0] = 0;
     CHECK(!run_filter(&proxy, line_boot, output, sizeof(output), &written,
@@ -335,10 +360,11 @@ int main(void) {
     CHECK(!expect_line(output, 0xf28, 456,
                        "/system/framework/arm64/boot.oat"));
     CHECK(changed && written == strlen(output) && path_calls == 1 &&
-          !lock_entries && clean());
+          stat_calls == 1 && !lock_entries && clean());
     ksu_module_mounted = false;
     proxy.maps_reconcile = false;
     path_calls = 0;
+    stat_calls = 0;
 
     /* SPOOF without reconcile: rule lookup runs, resolution does not. */
     output[0] = 0;
@@ -368,7 +394,8 @@ int main(void) {
                       &changed, SUMH_POLICY_SCOPE_SPOOF));
     CHECK(!memcmp(output, line_boot, strlen(line_boot) + 1) && !path_calls);
 
-    /* Armed and detached: dev/ino are rewritten to the resolved identity. */
+    /* Armed and detached: dev/ino are rewritten to the stat() identity
+     * (overlayfs pseudo device), not the raw inode fields. */
     proxy.maps_reconcile = true;
     ksu_module_mounted = true;
     output[0] = 0;
@@ -376,7 +403,8 @@ int main(void) {
                       &changed, SUMH_POLICY_SCOPE_SPOOF));
     CHECK(!expect_line(output, 0xf28, 456,
                        "/system/framework/arm64/boot.oat"));
-    CHECK(changed && written == strlen(output) && path_calls == 1);
+    CHECK(changed && written == strlen(output) && path_calls == 1 &&
+          stat_calls == 1);
     CHECK(!strcmp(last_kern_path, "/system/framework/arm64/boot.oat"));
     build_line(expected, sizeof(expected), 0x1000, 0x2000, "r--p", 0xf28, 456,
                "/system/framework/arm64/boot.oat");
@@ -384,19 +412,21 @@ int main(void) {
 
     /* Same identity: untouched line, resolution still consulted. */
     path_calls = 0;
+    stat_calls = 0;
     output[0] = 0;
     CHECK(!run_filter(&proxy, line_libc, output, sizeof(output), &written,
                       &changed, SUMH_POLICY_SCOPE_SPOOF));
     CHECK(!memcmp(output, line_libc, strlen(line_libc) + 1));
-    CHECK(!changed && path_calls == 1 && clean());
+    CHECK(!changed && path_calls == 1 && stat_calls == 1 && clean());
 
     /* Deleted pathname fails resolution and is left unchanged. */
     path_calls = 0;
+    stat_calls = 0;
     output[0] = 0;
     CHECK(!run_filter(&proxy, line_deleted, output, sizeof(output), &written,
                       &changed, SUMH_POLICY_SCOPE_SPOOF));
     CHECK(!memcmp(output, line_deleted, strlen(line_deleted) + 1));
-    CHECK(!changed && path_calls == 1);
+    CHECK(!changed && path_calls == 1 && !stat_calls);
 
     /* Empty pathname (anonymous mapping) skips resolution. */
     path_calls = 0;
@@ -420,6 +450,14 @@ int main(void) {
                       &changed, SUMH_POLICY_SCOPE_SPOOF));
     CHECK(!memcmp(output, line_boot, strlen(line_boot) + 1) && !changed);
     resolve_off = 0;
+
+    /* getattr failure leaves the line byte-identical as well. */
+    stat_fail = 1;
+    output[0] = 0;
+    CHECK(!run_filter(&proxy, line_boot, output, sizeof(output), &written,
+                      &changed, SUMH_POLICY_SCOPE_SPOOF));
+    CHECK(!memcmp(output, line_boot, strlen(line_boot) + 1) && !changed);
+    stat_fail = 0;
 
     /* Mixed stream: changed line, identical line, smaps metadata. */
     {
