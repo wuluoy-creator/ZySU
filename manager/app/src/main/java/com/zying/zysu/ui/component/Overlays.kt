@@ -72,7 +72,10 @@ fun ModalPanel(
                 }
             }
             if (body != null) {
-                Box(Modifier.fillMaxWidth().heightIn(max = maxHeight)) { body() }
+                // Measure the footer before constraining the scrollable body to the remaining height.
+                Box(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = maxHeight)) {
+                    body()
+                }
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 secondaryActions?.invoke()

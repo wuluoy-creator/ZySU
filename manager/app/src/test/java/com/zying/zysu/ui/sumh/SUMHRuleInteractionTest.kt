@@ -259,6 +259,8 @@ class SUMHRuleInteractionTest {
     }
 
     @Test
+    // The native Robolectric renderer cannot construct COUI's API 34+ shadow mesh.
+    @Config(sdk = [33])
     fun unfinishedImportRetriesPersistedPathsWithoutResubmittingSuccesses() {
         val saved = mutableListOf<ActiveRule>()
         val requests = mutableListOf<List<String>>()
