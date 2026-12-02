@@ -111,7 +111,6 @@ jobs:
           python3 scripts/ci/test_selinux_hide_setprocattr.py --cc clang
           python3 scripts/ci/test_selinux_hide_setxattr.py --cc clang
           python3 scripts/ci/test_sumh_guards.py --cc clang
-          python3 scripts/ci/test_sumh_unicode_guard.py --cc clang
           python3 scripts/ci/test_sumh_kernel_build.py --cc clang
           python3 scripts/ci/test_sumh_rules.py --cc clang
           python3 scripts/ci/test_sumh_maps.py --cc clang

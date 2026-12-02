@@ -26,7 +26,6 @@ ksud boot-patch-v2 --boot boot.img --output patched-boot.img \
 | `shell_su_adb_only` | 6 |
 | `hide_bootloader` | 104 |
 | `unshare_mnt` | 107 |
-| `unicode_path_guard` | 109 |
 
 本地 ID 5 仍在使用，不能复用于 Shell 限制。已移除的功能、`su_compat`、SUMH、增强安全、默认
 NO_NEW_PRIVS 和只读状态 ID 不接受强制配置，避免改变固定策略或锁住 SUMH 的路径重绑定。

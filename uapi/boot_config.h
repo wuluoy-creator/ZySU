@@ -13,8 +13,7 @@
   X(KSU_FEATURE_WEBVIEW_ZYGOTE_UMOUNT, "webview_zygote_umount")                \
   X(KSU_FEATURE_SHELL_SU_ADB_ONLY, "shell_su_adb_only")                        \
   X(KSU_FEATURE_HIDE_BOOTLOADER, "hide_bootloader")                            \
-  X(KSU_FEATURE_UNSHARE_MNT, "unshare_mnt")                                    \
-  X(KSU_FEATURE_UNICODE_PATH_GUARD, "unicode_path_guard")
+  X(KSU_FEATURE_UNSHARE_MNT, "unshare_mnt")
 
 #define KSU_BLOCK_MODULES_SIZE 256U
 #define KSU_BLOCK_MODULE_NAME_MAX 64U

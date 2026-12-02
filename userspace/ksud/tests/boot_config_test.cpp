@@ -92,9 +92,9 @@ int main() {
     for (const auto* invalid :
          {"", "sulog", "sulog=-1", "sulog=+1", "sulog=1;reboot", "999=1", "su_compat=1", "sumh=0",
           "enhanced_security=0", "kernel_umount=0", "kernel_umount=1", "1=0", "1=1",
-          "selinux_hide_status=1", "sulog=18446744073709551616"})
+          "selinux_hide_status=1", "sulog=18446744073709551616",
+          "109=18446744073709551615", "unicode_path_guard=1"})
         assert(!config.add_force_feature(invalid));
-    assert(config.add_force_feature("109=18446744073709551615"));
     assert(config.add_block_modules(" mkp,vr "));
     assert(config.add_block_modules("vr,oplus_secure_guard"));
     assert(config.block_modules() == "mkp,vr,oplus_secure_guard");

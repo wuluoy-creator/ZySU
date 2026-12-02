@@ -36,7 +36,6 @@ SUMHP 已内置于 ksud。自动挂载按适用条件选择 OverlayFS 或 Magic 
 | [Kstat 路径规则](guide/sumh-kstat-rules.md) | 按路径指定元数据来源、应用和恢复 |
 | [模块路径规则](guide/sumh-module-rules.md) | 模块隐藏、模式范围、原子保存与规则状态 |
 | [内核构建信息替换](guide/sumh-kernel-build.md) | Release / Version 字符串、配置、生效时机与验证 |
-| [Unicode 路径防护](guide/unicode-path-guard.md) | CVE-2025-48567 原理、SUMH 防护开关、边界与验证 |
 | [Magic Mount 验证](guide/magic-mount-validation.md) | 挂载树、生命周期、回归和设备检查 |
 | [OverlayFS 验证](guide/overlayfs-validation.md) | 目录分层、能力限制和回归入口 |
 | [环境状态与可观测性](guide/environment-observability.md) | 设置值、有效值、运行时证据与错误定位 |

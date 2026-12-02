@@ -59,7 +59,6 @@ int restore_su_path() {
     return 0;
 }
 void print_selinux_hide_runtime_status() {}
-void print_unicode_path_guard_runtime_status() {}
 namespace sumhp::sumh {
 bool is_available() {
     return true;
