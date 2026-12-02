@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">ಅನುಮತಿ ಪಟ್ಟಿ ಮರುಸ್ಥಾಪನೆ ವಿಫಲವಾಗಿದೆ: %1$s</string>
     <string name="backup_allowlist">ಅನುಮತಿ ಪಟ್ಟಿ ಬ್ಯಾಕಪ್ ಮಾಡಿ</string>
     <string name="restore_allowlist">ಅನುಮತಿ ಪಟ್ಟಿ ಮರುಸ್ಥಾಪಿಸಿ</string>
-    <string name="settings_change_background">ಹಿನ್ನೆಲೆ ಚಿತ್ರವನ್ನು ಬದಲಾಯಿಸಿ</string>
-    <string name="settings_change_background_summary">ಕಾರ್ಡ್ ಅಪಾರದರ್ಶಕತೆ ಮತ್ತು ಹಿನ್ನೆಲೆ ಮಬ್ಬಾಗಿಸುವ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಉಳಿಸಿಕೊಂಡು ಹೊಸ ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="home_android_version">Android ಆವೃತ್ತಿ</string>
     <string name="home_device_model">ಸಾಧನ ಮಾದರಿ</string>
     <string name="su_not_allowed">%s ಗೆ ಸೂಪರ್‌ಯೂಸರ್ ನೀಡಲು ಅನುಮತಿಯಿಲ್ಲ</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">ಕರ್ನಲ್ ಈ ವೈಶಿಷ್ಟ್ಯವನ್ನು ಬೆಂಬಲಿಸುವುದಿಲ್ಲ</string>
     <string name="feature_status_managed_summary">ಈ ವೈಶಿಷ್ಟ್ಯವನ್ನು ಮಾಡ್ಯೂಲ್ ಮೂಲಕ ನಿರ್ವಹಿಸಲಾಗುತ್ತದೆ</string>
     <string name="module_install_multiple_confirm_with_names">ನೀವು ಈ ಕೆಳಗಿನ %1$d ಮಾಡ್ಯೂಲ್‌ಗಳನ್ನು ಸ್ಥಾಪಿಸಲು ಬಯಸುತ್ತೀರಿ ಎಂದು ಖಚಿತವೇ? \n\n%2$s</string>
-    <string name="more_settings">ಹೆಚ್ಚಿನ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">ಸಕ್ರಿಯ</string>
     <string name="selinux_disabled">ನಿಷ್ಕ್ರಿಯ</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">ಸಿಸ್ಟಂ ಅನುಸರಿಸಿ</string>
     <string name="theme_light">ತಿಳಿ</string>
     <string name="theme_dark">ಗಾಢ</string>
-    <string name="dynamic_color_title">ಡೈನಾಮಿಕ್ ಬಣ್ಣಗಳು</string>
-    <string name="dynamic_color_summary">ಸಿಸ್ಟಂ ಥೀಮ್‌ಗಳನ್ನು ಬಳಸಿ ಡೈನಾಮಿಕ್ ಬಣ್ಣಗಳು</string>
-    <string name="choose_theme_color">ಥೀಮ್ ಬಣ್ಣವನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="reboot_complete_title">ಸ್ವಚ್ಛಗೊಳಿಸುವಿಕೆ ಪೂರ್ಣಗೊಂಡಿದೆ</string>
     <string name="reboot_complete_msg">ತಕ್ಷಣ ರೀಬೂಟ್ ಮಾಡಬೇಕೆ?</string>
     <string name="yes">ಹೌದು</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">ಅನ್ವಯಿಸಿದ DPI</string>
     <string name="app_dpi_summary">ಪ್ರಸ್ತುತ ಅಪ್ಲಿಕೇಶನ್‌ಗೆ ಮಾತ್ರ ಸ್ಕ್ರೀನ್ ಪ್ರದರ್ಶನ ಸಾಂದ್ರತೆಯನ್ನು ಸರಿಹೊಂದಿಸಿ</string>
-    <string name="dpi_size_small">ಚಿಕ್ಕ</string>
-    <string name="dpi_size_medium">ಮಧ್ಯಮ</string>
-    <string name="dpi_size_large">ದೊಡ್ಡ</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">DPI ಬದಲಾವಣೆ ಖಚಿತಪಡಿಸಿ</string>
     <string name="dpi_confirm_message">ನೀವು ಅಪ್ಲಿಕೇಶನ್ DPI ಅನ್ನು %1$d ನಿಂದ %2$d ಗೆ ಬದಲಾಯಿಸಲು ಬಯಸುತ್ತೀರಿ ಎಂದು ಖಚಿತವೇ?</string>
     <string name="dpi_confirm_summary">ಹೊಸ DPI ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಅನ್ವಯಿಸಲು ಅಪ್ಲಿಕೇಶನ್ ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಬೇಕು, ಇದು ಸಿಸ್ಟಂ ಸ್ಟೇಟಸ್ ಬಾರ್ ಅಥವಾ ಇತರ ಅಪ್ಲಿಕೇಶನ್‌ಗಳ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರುವುದಿಲ್ಲ</string>
-    <string name="dpi_applied_success">DPI ಅನ್ನು %1$d ಗೆ ಹೊಂದಿಸಲಾಗಿದೆ, ಅಪ್ಲಿಕೇಶನ್ ಮರುಪ್ರಾರಂಭಿಸಿದ ನಂತರ ಪರಿಣಾಮಕಾರಿಯಾಗುತ್ತದೆ</string>
     <!-- Language settings related strings -->
     <string name="settings_language">ಆ್ಯಪ್ ಭಾಷೆ</string>
     <string name="language_system_default">ಸಿಸ್ಟಂ ಅನುಸರಿಸಿ</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">ಅನುಸ್ಥಾಪನಾ ಸಮಯ (ಹಳೆಯ ಮೊದಲ)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">ಅಧಿಕಾರ ನಿರಾಕರಿಸಿ</string>
-    <string name="grant_authorization">ಅಧಿಕಾರಗಳು</string>
-    <string name="unmount_modules">ಮಾಡ್ಯೂಲ್ ಮೌಂಟ್‌ಗಳನ್ನು ಅನ್‌ಮೌಂಟ್ ಮಾಡಲಾಗುತ್ತಿದೆ</string>
-    <string name="disable_unmount">ಮಾಡ್ಯೂಲ್ ಮೌಂಟಿಂಗ್ ಅನ್‌ಮೌಂಟ್ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ</string>
     <string name="expand_menu">ಮೆನು ವಿಸ್ತರಿಸಿ</string>
     <string name="collapse_menu">ಮೆನು ಮುಚ್ಚಿ</string>
-    <string name="scroll_to_top">ಮೇಲೆ</string>
-    <string name="scroll_to_bottom">ಕೆಳಗೆ</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">ಇದರ ಪ್ರಕಾರ ವಿಂಗಡಿಸಿ</string>
     <string name="show_more_module_info">ಹೆಚ್ಚಿನ ಮಾಡ್ಯೂಲ್ ಮಾಹಿತಿ ತೋರಿಸಿ</string>

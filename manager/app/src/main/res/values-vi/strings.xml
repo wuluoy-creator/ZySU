@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">Khôi phục danh sách cho phép thất bại: %1$s</string>
     <string name="backup_allowlist">Sao lưu danh sách cho phép</string>
     <string name="restore_allowlist">Khôi phục danh sách cho phép</string>
-    <string name="settings_change_background">Thay đổi ảnh nền</string>
-    <string name="settings_change_background_summary">Chọn ảnh mới và giữ nguyên độ mờ của thẻ cùng cài đặt làm tối nền</string>
     <string name="home_android_version">Phiên bản Android</string>
     <string name="home_device_model">Mẫu thiết bị</string>
     <string name="su_not_allowed">Không thể cấp quyền Superuser cho %s</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">Kernel không hỗ trợ tính năng này</string>
     <string name="feature_status_managed_summary">Tính năng này được quản lý bởi một module</string>
     <string name="module_install_multiple_confirm_with_names">Bạn có chắc muốn cài đặt các module %1$d không? \n\n%2$s</string>
-    <string name="more_settings">Nhiều cài đặt hơn</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Đang bật</string>
     <string name="selinux_disabled">Đang tắt</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Theo hệ thống</string>
     <string name="theme_light">Sáng</string>
     <string name="theme_dark">Tối</string>
-    <string name="dynamic_color_title">Màu sắc động</string>
-    <string name="dynamic_color_summary">Sử dụng màu sắc động làm chủ đề hệ thống</string>
-    <string name="choose_theme_color">Chọn màu chủ đề</string>
     <string name="reboot_complete_title">Khởi động lại để hoàn tất</string>
     <string name="reboot_complete_msg">Khởi động lại ngay lập tức?</string>
     <string name="yes">Có</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Tuỳ chỉnh DPI</string>
     <string name="app_dpi_summary">Điều chỉnh mật độ hiển thị màn hình chỉ cho ứng dụng hiện tại</string>
-    <string name="dpi_size_small">Nhỏ</string>
-    <string name="dpi_size_medium">Vừa</string>
-    <string name="dpi_size_large">Lớn</string>
-    <string name="dpi_size_extra_large">Cực lớn</string>
-    <string name="dpi_size_custom">Có thể tùy chỉnh</string>
     <string name="dpi_apply_settings">Áp dụng</string>
     <string name="dpi_confirm_title">Xác nhận thay đổi DPI</string>
     <string name="dpi_confirm_message">Bạn có chắc chắn muốn thay đổi DPI của ứng dụng từ %1$d thành %2$d?</string>
     <string name="dpi_confirm_summary">Ứng dụng cần được khởi động lại để áp dụng cài đặt DPI mới, không ảnh hưởng đến thanh trạng thái hệ thống hoặc các ứng dụng khác</string>
-    <string name="dpi_applied_success">DPI đã được đặt thành %1$d, có hiệu lực sau khi khởi động lại ứng dụng</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Ngôn ngữ ứng dụng</string>
     <string name="language_system_default">Mặc định theo hệ thống</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">Thời gian cài đặt (Cũ)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Huỷ bỏ uỷ quyền</string>
-    <string name="grant_authorization">Uỷ quyền</string>
-    <string name="unmount_modules">Umount modules</string>
-    <string name="disable_unmount">Vô hiệu hoá umount modules</string>
     <string name="expand_menu">Mở rộng Menu</string>
     <string name="collapse_menu">Thu gọn Menu</string>
-    <string name="scroll_to_top">Lên trên</string>
-    <string name="scroll_to_bottom">Xuống dưới</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Sắp xếp theo</string>
     <string name="show_more_module_info">Hiển thị thêm thông tin mô-đun</string>

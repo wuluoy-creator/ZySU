@@ -156,8 +156,6 @@
     <string name="allowlist_restore_failed">許可リストの復元に失敗: %1$s</string>
     <string name="backup_allowlist">許可リストをバックアップ</string>
     <string name="restore_allowlist">許可リストを復元</string>
-    <string name="settings_change_background">背景画像を変更</string>
-    <string name="settings_change_background_summary">カードの不透明度や背景の暗さの設定を保持したまま新しい画像を選択します</string>
     <string name="home_android_version">Android バージョン</string>
     <string name="home_device_model">デバイスモデル</string>
     <string name="su_not_allowed">「%s」にスーパーユーザー権限を付与することはできません</string>
@@ -166,7 +164,6 @@
     <string name="feature_status_unsupported_summary">カーネルがこの機能をサポートしていません</string>
     <string name="feature_status_managed_summary">この機能はモジュールによって管理されています</string>
     <string name="module_install_multiple_confirm_with_names">%1$d 個のモジュールをインストールしてもよろしいですか？\n\n%2$s</string>
-    <string name="more_settings">その他の設定</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">有効</string>
     <string name="selinux_disabled">無効</string>
@@ -186,9 +183,6 @@
     <string name="theme_follow_system">システムに従う</string>
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>
-    <string name="dynamic_color_title">ダイナミックカラー</string>
-    <string name="dynamic_color_summary">システムテーマのダイナミックカラーを使用します。</string>
-    <string name="choose_theme_color">テーマカラーを選択</string>
     <string name="reboot_complete_title">スクラブが完了しました</string>
     <string name="reboot_complete_msg">すぐに再起動しますか？</string>
     <string name="yes">はい</string>
@@ -220,16 +214,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">DPI の変更を適用</string>
     <string name="app_dpi_summary">このアプリのみで画面表示密度を調整します。</string>
-    <string name="dpi_size_small">小</string>
-    <string name="dpi_size_medium">中</string>
-    <string name="dpi_size_large">大</string>
-    <string name="dpi_size_extra_large">特大</string>
-    <string name="dpi_size_custom">カスタマイズ</string>
     <string name="dpi_apply_settings">DPI の設定を適用する</string>
     <string name="dpi_confirm_title">DPI の変更を確認</string>
     <string name="dpi_confirm_message">アプリの DPI を %1$d から %2$d に変更してもよろしいですか？</string>
     <string name="dpi_confirm_summary">変更した DPI 設定を適用するにはアプリを再起動する必要がありますが、システムステータスバーや他のアプリには影響しません</string>
-    <string name="dpi_applied_success">DPI は %1$d に変更されました。アプリの再起動後に適用されます。</string>
     <!-- Language settings related strings -->
     <string name="settings_language">アプリの言語</string>
     <string name="language_system_default">システムに従う</string>
@@ -248,14 +236,8 @@
     <string name="sort_install_time_old">インストール日時 (古い)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">権限の認証</string>
-    <string name="grant_authorization">認証</string>
-    <string name="unmount_modules">モジュールのマウントを解除</string>
-    <string name="disable_unmount">アンインストールするモジュールのマウントを無効化します。</string>
     <string name="expand_menu">メニューを展開</string>
     <string name="collapse_menu">メニューを収納</string>
-    <string name="scroll_to_top">上詰め</string>
-    <string name="scroll_to_bottom">画面下</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">並べ替え</string>
     <string name="show_more_module_info">モジュール情報の詳細を表示</string>

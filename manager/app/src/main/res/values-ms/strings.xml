@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">Gagal memulihkan senarai dibenarkan: %1$s</string>
     <string name="backup_allowlist">Sandarkan Senarai Dibenarkan</string>
     <string name="restore_allowlist">Pulihkan Senarai Dibenarkan</string>
-    <string name="settings_change_background">Tukar imej latar belakang</string>
-    <string name="settings_change_background_summary">Pilih imej baharu sambil mengekalkan kelegapan kad dan tetapan malap latar belakang</string>
     <string name="home_android_version">Versi Android</string>
     <string name="home_device_model">Model peranti</string>
     <string name="su_not_allowed">Pemberian superuser kepada %s tidak dibenarkan</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">Kernel tidak menyokong ciri ini</string>
     <string name="feature_status_managed_summary">Ciri ini diurus oleh sebuah modul</string>
     <string name="module_install_multiple_confirm_with_names">Adakah anda pasti mahu memasang %1$d modul berikut? \n\n%2$s</string>
-    <string name="more_settings">Tetapan lain</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Didayakan</string>
     <string name="selinux_disabled">Dilumpuhkan</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Ikut sistem</string>
     <string name="theme_light">Cerah</string>
     <string name="theme_dark">Gelap</string>
-    <string name="dynamic_color_title">Warna dinamik</string>
-    <string name="dynamic_color_summary">Warna dinamik menggunakan tema sistem</string>
-    <string name="choose_theme_color">Pilih warna tema</string>
     <string name="reboot_complete_title">Pembersihan selesai</string>
     <string name="reboot_complete_msg">Adakah anda mahu but semula serta-merta?</string>
     <string name="yes">Ya</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">DPI Digunakan</string>
     <string name="app_dpi_summary">Laraskan ketumpatan paparan skrin untuk aplikasi semasa sahaja</string>
-    <string name="dpi_size_small">Kecil</string>
-    <string name="dpi_size_medium">Sederhana</string>
-    <string name="dpi_size_large">Besar</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">Sahkan perubahan DPI</string>
     <string name="dpi_confirm_message">Adakah anda pasti mahu menukar DPI aplikasi daripada %1$d kepada %2$d?</string>
     <string name="dpi_confirm_summary">Aplikasi perlu dimulakan semula untuk menerapkan tetapan DPI baharu, ia tidak menjejaskan bar status sistem atau aplikasi lain</string>
-    <string name="dpi_applied_success">DPI telah ditetapkan kepada %1$d, berkuat kuasa selepas memulakan semula aplikasi</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Bahasa Aplikasi</string>
     <string name="language_system_default">Ikut Sistem</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">Masa pemasangan (paling lama dahulu)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Tolak kebenaran</string>
-    <string name="grant_authorization">Berikan kebenaran</string>
-    <string name="unmount_modules">Menyahlekap Lekapan Modul</string>
-    <string name="disable_unmount">Lumpuhkan nyahlekap lekapan modul</string>
     <string name="expand_menu">Kembangkan menu</string>
     <string name="collapse_menu">Kuncupkan menu</string>
-    <string name="scroll_to_top">Atas</string>
-    <string name="scroll_to_bottom">Bawah</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Isih mengikut</string>
     <string name="show_more_module_info">Tunjukkan Lebih Banyak Maklumat Modul</string>

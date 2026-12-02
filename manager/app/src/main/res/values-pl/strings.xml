@@ -156,8 +156,6 @@
     <string name="allowlist_restore_failed">Przywracanie listy dozwolonych nie powiodło się: %1$s</string>
     <string name="backup_allowlist">Kopia zapasowa listy dozwolonych</string>
     <string name="restore_allowlist">Przywróć listę dozwolonych</string>
-    <string name="settings_change_background">Zmień obraz tła</string>
-    <string name="settings_change_background_summary">Wybierz nowy obraz, zachowując krycie kart i ustawienia przyciemnienia tła</string>
     <string name="home_android_version">Wersja Androida</string>
     <string name="home_device_model">Model urządzenia</string>
     <string name="su_not_allowed">Przyznanie superużytkownika dla %s jest niedozwolone</string>
@@ -166,7 +164,6 @@
     <string name="feature_status_unsupported_summary">Jądro nie obsługuje tej funkcji</string>
     <string name="feature_status_managed_summary">Ta funkcja jest zarządzana przez moduł</string>
     <string name="module_install_multiple_confirm_with_names">Czy na pewno chcesz zainstalować następujące moduły (%1$d)? \n\n%2$s</string>
-    <string name="more_settings">Więcej ustawień</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Włączony</string>
     <string name="selinux_disabled">Wyłączony</string>
@@ -186,9 +183,6 @@
     <string name="theme_follow_system">Zgodnie z systemem</string>
     <string name="theme_light">Jasny</string>
     <string name="theme_dark">Ciemny</string>
-    <string name="dynamic_color_title">Kolory dynamiczne</string>
-    <string name="dynamic_color_summary">Kolory dynamiczne na podstawie motywów systemu</string>
-    <string name="choose_theme_color">Wybierz kolor motywu</string>
     <string name="reboot_complete_title">Czyszczenie zakończone</string>
     <string name="reboot_complete_msg">Uruchomić ponownie teraz?</string>
     <string name="yes">Tak</string>
@@ -220,16 +214,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Zastosowane DPI</string>
     <string name="app_dpi_summary">Dostosuj gęstość wyświetlania ekranu tylko dla bieżącej aplikacji</string>
-    <string name="dpi_size_small">Małe</string>
-    <string name="dpi_size_medium">Średnie</string>
-    <string name="dpi_size_large">Duże</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">Potwierdź zmianę DPI</string>
     <string name="dpi_confirm_message">Czy na pewno chcesz zmienić DPI aplikacji z %1$d na %2$d?</string>
     <string name="dpi_confirm_summary">Aplikacja musi zostać uruchomiona ponownie, aby zastosować nowe ustawienia DPI; nie wpływa to na systemowy pasek stanu ani inne aplikacje</string>
-    <string name="dpi_applied_success">DPI ustawione na %1$d, obowiązuje po ponownym uruchomieniu aplikacji</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Język aplikacji</string>
     <string name="language_system_default">Zgodnie z systemem</string>
@@ -248,14 +236,8 @@
     <string name="sort_install_time_old">Czas instalacji (najpierw najstarszy)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Cofnij autoryzację</string>
-    <string name="grant_authorization">Autoryzuj</string>
-    <string name="unmount_modules">Odmontuj montowania modułów</string>
-    <string name="disable_unmount">Wyłącz odmontowywanie montowań modułów</string>
     <string name="expand_menu">Rozwiń menu</string>
     <string name="collapse_menu">Zwiń menu</string>
-    <string name="scroll_to_top">Góra</string>
-    <string name="scroll_to_bottom">Dół</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Sortuj według</string>
     <string name="show_more_module_info">Pokaż więcej informacji o module</string>

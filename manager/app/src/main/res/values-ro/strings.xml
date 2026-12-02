@@ -156,8 +156,6 @@
     <string name="allowlist_restore_failed">Restaurarea listei de permisiuni a eșuat: %1$s</string>
     <string name="backup_allowlist">Copie de rezervă a listei de permisiuni</string>
     <string name="restore_allowlist">Restaurează lista de permisiuni</string>
-    <string name="settings_change_background">Schimbă imaginea de fundal</string>
-    <string name="settings_change_background_summary">Alegeți o imagine nouă păstrând opacitatea cardurilor și setările de întunecare</string>
     <string name="home_android_version">Versiune Android</string>
     <string name="home_device_model">Modelul dispozitivului</string>
     <string name="su_not_allowed">Acordarea privilegiilor de superutilizator pentru %s nu este permisă</string>
@@ -166,7 +164,6 @@
     <string name="feature_status_unsupported_summary">Kernelul nu acceptă această funcție</string>
     <string name="feature_status_managed_summary">Această funcție este gestionată de un modul</string>
     <string name="module_install_multiple_confirm_with_names">Sigur doriți să instalați următoarele %1$d module? \n\n%2$s</string>
-    <string name="more_settings">Mai multe setări</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Activat</string>
     <string name="selinux_disabled">Dezactivat</string>
@@ -186,9 +183,6 @@
     <string name="theme_follow_system">Urmează sistemul</string>
     <string name="theme_light">Luminos</string>
     <string name="theme_dark">Întunecat</string>
-    <string name="dynamic_color_title">Culori dinamice</string>
-    <string name="dynamic_color_summary">Culori dinamice folosind temele sistemului</string>
-    <string name="choose_theme_color">Alegeți o culoare de temă</string>
     <string name="reboot_complete_title">Curățare finalizată</string>
     <string name="reboot_complete_msg">Reporniți imediat?</string>
     <string name="yes">Da</string>
@@ -220,16 +214,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">DPI aplicat</string>
     <string name="app_dpi_summary">Ajustează densitatea afișării ecranului doar pentru aplicația curentă</string>
-    <string name="dpi_size_small">Mic</string>
-    <string name="dpi_size_medium">Mediu</string>
-    <string name="dpi_size_large">Mare</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">Confirmă schimbarea DPI</string>
     <string name="dpi_confirm_message">Sigur doriți să schimbați DPI-ul aplicației de la %1$d la %2$d?</string>
     <string name="dpi_confirm_summary">Aplicația trebuie repornită pentru a aplica noile setări DPI; nu afectează bara de stare a sistemului sau alte aplicații</string>
-    <string name="dpi_applied_success">DPI setat la %1$d, va avea efect după repornirea aplicației</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Limba aplicației</string>
     <string name="language_system_default">Urmează sistemul</string>
@@ -248,14 +236,8 @@
     <string name="sort_install_time_old">Timp de instalare (cel mai vechi mai întâi)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Revocă autorizarea</string>
-    <string name="grant_authorization">Autorizează</string>
-    <string name="unmount_modules">Demontează montările modulelor</string>
-    <string name="disable_unmount">Dezactivează demontarea montărilor modulelor</string>
     <string name="expand_menu">Extinde meniul</string>
     <string name="collapse_menu">Restrânge meniul</string>
-    <string name="scroll_to_top">Sus</string>
-    <string name="scroll_to_bottom">Jos</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Sortează după</string>
     <string name="show_more_module_info">Afișează mai multe informații despre modul</string>

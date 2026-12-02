@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">İcazə siyahısının bərpası alınmadı: %1$s</string>
     <string name="backup_allowlist">İcazə siyahısını ehtiyatla</string>
     <string name="restore_allowlist">İcazə siyahısını bərpa et</string>
-    <string name="settings_change_background">Fon şəklini dəyişdirin</string>
-    <string name="settings_change_background_summary">Kart şəffaflığı və fon qaraltma ayarlarını saxlayaraq yeni şəkil seçin</string>
     <string name="home_android_version">Android versiyası</string>
     <string name="home_device_model">Cihaz modeli</string>
     <string name="su_not_allowed">%s üçün superistifadəçi səlahiyyəti verilməsinə icazə yoxdur</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">Nüvə bu xüsusiyyəti dəstəkləmir</string>
     <string name="feature_status_managed_summary">Bu xüsusiyyət bir modul tərəfindən idarə olunur</string>
     <string name="module_install_multiple_confirm_with_names">Aşağıdakı %1$d modulu quraşdırmaq istədiyinizə əminsiniz? \n\n%2$s</string>
-    <string name="more_settings">Daha çox ayar</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Aktivdir</string>
     <string name="selinux_disabled">Deaktivdir</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Sistemi izlə</string>
     <string name="theme_light">Açıq</string>
     <string name="theme_dark">Tünd</string>
-    <string name="dynamic_color_title">Dinamik rənglər</string>
-    <string name="dynamic_color_summary">Sistem temalarından istifadə edən dinamik rənglər</string>
-    <string name="choose_theme_color">Bir tema rəngi seçin</string>
     <string name="reboot_complete_title">Təmizləmə tamamlandı</string>
     <string name="reboot_complete_msg">İndi yenidən başladılsın?</string>
     <string name="yes">Bəli</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Tətbiq edilən DPI</string>
     <string name="app_dpi_summary">Ekran göstərmə sıxlığını yalnız cari tətbiq üçün tənzimləyin</string>
-    <string name="dpi_size_small">Kiçik</string>
-    <string name="dpi_size_medium">Orta</string>
-    <string name="dpi_size_large">Böyük</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">DPI dəyişikliyini təsdiqlə</string>
     <string name="dpi_confirm_message">Tətbiq DPI-ni %1$d-dən %2$d-yə dəyişmək istədiyinizə əminsiniz?</string>
     <string name="dpi_confirm_summary">Yeni DPI ayarlarını tətbiq etmək üçün tətbiqin yenidən başladılması lazımdır, sistem status panelinə və ya digər tətbiqlərə təsir etmir</string>
-    <string name="dpi_applied_success">DPI %1$d olaraq təyin edildi, tətbiq yenidən başladıldıqdan sonra qüvvəyə minir</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Tətbiq Dili</string>
     <string name="language_system_default">Sistemi izlə</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">Quraşdırma vaxtı (əvvəl ən köhnə)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Səlahiyyət rədd edildi</string>
-    <string name="grant_authorization">Səlahiyyət verildi</string>
-    <string name="unmount_modules">Modul Bağlamaları Ayrılır</string>
-    <string name="disable_unmount">Modul silmə bağlamasını deaktiv et</string>
     <string name="expand_menu">Menyunu genişləndir</string>
     <string name="collapse_menu">Menyunu yığ</string>
-    <string name="scroll_to_top">Yuxarı</string>
-    <string name="scroll_to_bottom">Aşağı</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Çeşidləmə Seçimləri</string>
     <string name="show_more_module_info">Daha Çox Modul Məlumatı Göstər</string>

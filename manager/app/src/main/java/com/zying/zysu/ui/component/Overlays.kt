@@ -5,7 +5,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -57,9 +56,10 @@ fun ModalPanel(
     properties: DialogProperties = DialogProperties(),
     panelColor: Color = CouiTheme.colorScheme.surface,
 ) {
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.68f).dp
-    AppSheet(visible, onDismissRequest = { if (properties.dismissOnBackPress || properties.dismissOnClickOutside) onDismissRequest() },
+    AppSheet(
+        onDismissRequest = { if (properties.dismissOnBackPress || properties.dismissOnClickOutside) onDismissRequest() },
         modifier = modifier,
+        visible = visible,
         outsideDismiss = properties.dismissOnClickOutside,
         draggable = properties.dismissOnClickOutside,
         surface = panelColor,
@@ -73,7 +73,7 @@ fun ModalPanel(
             }
             if (body != null) {
                 // Measure the footer before constraining the scrollable body to the remaining height.
-                Box(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = maxHeight)) {
+                Box(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                     body()
                 }
             }
@@ -87,9 +87,9 @@ fun ModalPanel(
 
 @Composable
 fun AppSheet(
-    visible: Boolean = true,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
     outsideDismiss: Boolean = true,
     draggable: Boolean = true,
     surface: Color = CouiTheme.colorScheme.surface,

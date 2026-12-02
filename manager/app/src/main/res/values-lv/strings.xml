@@ -156,8 +156,6 @@
     <string name="allowlist_restore_failed">Atļauto saraksta atjaunošana neizdevās: %1$s</string>
     <string name="backup_allowlist">Dublēt atļauto sarakstu</string>
     <string name="restore_allowlist">Atjaunot atļauto sarakstu</string>
-    <string name="settings_change_background">Mainīt fona attēlu</string>
-    <string name="settings_change_background_summary">Izvēlieties jaunu attēlu, saglabājot kartīšu necaurredzamības un fona aptumšošanas iestatījumus</string>
     <string name="home_android_version">Android versija</string>
     <string name="home_device_model">Ierīces modelis</string>
     <string name="su_not_allowed">Superlietotāja tiesību piešķiršana %s nav atļauta</string>
@@ -166,7 +164,6 @@
     <string name="feature_status_unsupported_summary">Kodols neatbalsta šo funkciju</string>
     <string name="feature_status_managed_summary">Šo funkciju pārvalda modulis</string>
     <string name="module_install_multiple_confirm_with_names">Vai tiešām vēlaties instalēt šādus %1$d moduļus? \n\n%2$s</string>
-    <string name="more_settings">Vairāk iestatījumu</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Iespējots</string>
     <string name="selinux_disabled">Atspējots</string>
@@ -186,9 +183,6 @@
     <string name="theme_follow_system">Sekot sistēmai</string>
     <string name="theme_light">Gaišs</string>
     <string name="theme_dark">Tumšs</string>
-    <string name="dynamic_color_title">Dinamiskās krāsas</string>
-    <string name="dynamic_color_summary">Dinamiskās krāsas, izmantojot sistēmas motīvus</string>
-    <string name="choose_theme_color">Izvēlieties motīva krāsu</string>
     <string name="reboot_complete_title">Tīrīšana pabeigta</string>
     <string name="reboot_complete_msg">Vai restartēt nekavējoties?</string>
     <string name="yes">Jā</string>
@@ -220,16 +214,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Lietotais DPI</string>
     <string name="app_dpi_summary">Pielāgot ekrāna attēlojuma blīvumu tikai pašreizējai lietotnei</string>
-    <string name="dpi_size_small">Mazs</string>
-    <string name="dpi_size_medium">Vidējs</string>
-    <string name="dpi_size_large">Liels</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">Apstipriniet DPI maiņu</string>
     <string name="dpi_confirm_message">Vai tiešām vēlaties mainīt lietotnes DPI no %1$d uz %2$d?</string>
     <string name="dpi_confirm_summary">Lietotne ir jārestartē, lai lietotu jaunos DPI iestatījumus; tas neietekmē sistēmas statusa joslu vai citas lietotnes</string>
-    <string name="dpi_applied_success">DPI iestatīts uz %1$d, stāsies spēkā pēc lietotnes restartēšanas</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Lietotnes valoda</string>
     <string name="language_system_default">Sekot sistēmai</string>
@@ -248,14 +236,8 @@
     <string name="sort_install_time_old">Uzstādīšanas laiks (vecākais vispirms)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Atsaukt autorizāciju</string>
-    <string name="grant_authorization">Autorizēt</string>
-    <string name="unmount_modules">Atmontēt moduļu montējumus</string>
-    <string name="disable_unmount">Atspējot moduļu montējumu atmontēšanu</string>
     <string name="expand_menu">Izvērst izvēlni</string>
     <string name="collapse_menu">Sakļaut izvēlni</string>
-    <string name="scroll_to_top">Augšā</string>
-    <string name="scroll_to_bottom">Apakšā</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Kārtot pēc</string>
     <string name="show_more_module_info">Rādīt vairāk moduļa informācijas</string>

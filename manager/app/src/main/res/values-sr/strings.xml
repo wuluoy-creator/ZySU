@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">Враћање листе дозвољених није успело: %1$s</string>
     <string name="backup_allowlist">Листа дозвољених резервних копија</string>
     <string name="restore_allowlist">Врати листу дозвољених</string>
-    <string name="settings_change_background">Промени слику позадине</string>
-    <string name="settings_change_background_summary">Изаберите нову слику уз задржавање непрозирности картица и подешавања затамњења</string>
     <string name="home_android_version">Андроид верзија</string>
     <string name="home_device_model">Модел уређаја</string>
     <string name="su_not_allowed">Додељивање суперкорисника %s није дозвољено</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">Језгро не подржава ову функцију</string>
     <string name="feature_status_managed_summary">Овом функцијом управља модул</string>
     <string name="module_install_multiple_confirm_with_names">Да ли сте сигурни да желите да инсталирате следеће %1$d модуле? \n\n%2$s</string>
-    <string name="more_settings">Још подешавања</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Омогућено</string>
     <string name="selinux_disabled">Онемогућено</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Прати систем</string>
     <string name="theme_light">Светло</string>
     <string name="theme_dark">Тамно</string>
-    <string name="dynamic_color_title">Динамичне боје</string>
-    <string name="dynamic_color_summary">Динамичке боје користећи системске теме</string>
-    <string name="choose_theme_color">Одаберите боју теме</string>
     <string name="reboot_complete_title">Чишћење је завршено</string>
     <string name="reboot_complete_msg">Да ли одмах поново покренути?</string>
     <string name="yes">Да</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Примењени ДПИ</string>
     <string name="app_dpi_summary">Подесите густину приказа екрана само за тренутну апликацију</string>
-    <string name="dpi_size_small">Мала</string>
-    <string name="dpi_size_medium">Средње</string>
-    <string name="dpi_size_large">Биг</string>
-    <string name="dpi_size_extra_large">Оверсизе</string>
-    <string name="dpi_size_custom">Прилагодљиво</string>
     <string name="dpi_apply_settings">Примени ДПИ подешавања</string>
     <string name="dpi_confirm_title">Потврдите промену ДПИ</string>
     <string name="dpi_confirm_message">Да ли сте сигурни да желите да промените ДПИ апликације са %1$d на %2$d?</string>
     <string name="dpi_confirm_summary">Апликацију треба поново покренути да би се применила нова ДПИ подешавања, не утиче на статусну траку система или друге апликације</string>
-    <string name="dpi_applied_success">ДПИ је постављен на %1$d, на снази након поновног покретања апликације</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Језик апликације</string>
     <string name="language_system_default">Прати систем</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">Време инсталације (старо)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Делегирање овлашћења</string>
-    <string name="grant_authorization">Овлашћења</string>
-    <string name="unmount_modules">Демонтирање тачака монтирања модула</string>
-    <string name="disable_unmount">Онемогући деинсталирање модула</string>
     <string name="expand_menu">Прошири мени</string>
     <string name="collapse_menu">Одложите мени</string>
-    <string name="scroll_to_top">Врх</string>
-    <string name="scroll_to_bottom">Дно</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Сортирај по</string>
     <string name="show_more_module_info">Прикажи више информација о модулу</string>

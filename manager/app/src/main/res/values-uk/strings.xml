@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">Не вдалося відновити білий список: %1$s</string>
     <string name="backup_allowlist">Резервна копія білого списку</string>
     <string name="restore_allowlist">Відновити білий список</string>
-    <string name="settings_change_background">Змінити фонове зображення</string>
-    <string name="settings_change_background_summary">Виберіть нове зображення, зберігши непрозорість карток і налаштування затемнення</string>
     <string name="home_android_version">Версія Android</string>
     <string name="home_device_model">Модель пристрою</string>
     <string name="su_not_allowed">Надання прав суперкористувача для %s заборонено</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">Ядро не підтримує цю функцію</string>
     <string name="feature_status_managed_summary">Цю функцію керує модуль</string>
     <string name="module_install_multiple_confirm_with_names">Ви впевнені, що хочете встановити наступні %1$d модулі? \n\n%2$s</string>
-    <string name="more_settings">Більше налаштувань</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Увімкнено</string>
     <string name="selinux_disabled">Вимкнено</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Як у системі</string>
     <string name="theme_light">Світла</string>
     <string name="theme_dark">Темна</string>
-    <string name="dynamic_color_title">Динамічні кольори</string>
-    <string name="dynamic_color_summary">Динамічні кольори з використанням системних тем</string>
-    <string name="choose_theme_color">Вибрати колір теми</string>
     <string name="reboot_complete_title">Очищення завершено</string>
     <string name="reboot_complete_msg">Перезавантажитися негайно?</string>
     <string name="yes">Так</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Застосований DPI</string>
     <string name="app_dpi_summary">Налаштувати щільність відображення екрана лише для поточного додатку</string>
-    <string name="dpi_size_small">Маленький</string>
-    <string name="dpi_size_medium">Середній</string>
-    <string name="dpi_size_large">Великий</string>
-    <string name="dpi_size_extra_large">Надвеликий</string>
-    <string name="dpi_size_custom">Власний</string>
     <string name="dpi_apply_settings">Застосування налаштувань DPI</string>
     <string name="dpi_confirm_title">Підтвердити зміну DPI</string>
     <string name="dpi_confirm_message">Ви впевнені, що хочете змінити DPI додатку з %1$d на %2$d?</string>
     <string name="dpi_confirm_summary">Додаток потрібно перезапустити, щоб застосувати нові налаштування DPI; це не вплине на системний рядок стану або інші додатки</string>
-    <string name="dpi_applied_success">DPI встановлено на %1$d, набуде чинності після перезапуску додатку</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Мова додатку</string>
     <string name="language_system_default">Як у системі</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">Час встановлення (старі)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Заборонити права</string>
-    <string name="grant_authorization">Надати права</string>
-    <string name="unmount_modules">Відмонтувати монтування модулів</string>
-    <string name="disable_unmount">Вимкнути відмонтування модулів</string>
     <string name="expand_menu">Розгорнути меню</string>
     <string name="collapse_menu">Згорнути меню</string>
-    <string name="scroll_to_top">Вгору</string>
-    <string name="scroll_to_bottom">Вниз</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Сортувати за</string>
     <string name="show_more_module_info">Показувати більше інформації про модуль</string>

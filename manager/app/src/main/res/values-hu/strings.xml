@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">Az engedélyezési lista visszaállítása sikertelen: %1$s</string>
     <string name="backup_allowlist">Engedélyezési lista mentése</string>
     <string name="restore_allowlist">Engedélyezési lista visszaállítása</string>
-    <string name="settings_change_background">Háttérkép cseréje</string>
-    <string name="settings_change_background_summary">Válasszon új képet a kártyák átlátszatlanságának és a háttér sötétítésének megtartásával</string>
     <string name="home_android_version">Android verzió</string>
     <string name="home_device_model">Eszköz modellje</string>
     <string name="su_not_allowed">A rendszergazdai jogosultság megadása nem engedélyezett ennek: %s</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">A kernel nem támogatja ezt a funkciót</string>
     <string name="feature_status_managed_summary">Ezt a funkciót egy modul kezeli</string>
     <string name="module_install_multiple_confirm_with_names">Biztosan telepíti a következő %1$d modult? \n\n%2$s</string>
-    <string name="more_settings">További beállítások</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Engedélyezve</string>
     <string name="selinux_disabled">Letiltva</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Rendszer követése</string>
     <string name="theme_light">Világos</string>
     <string name="theme_dark">Sötét</string>
-    <string name="dynamic_color_title">Dinamikus színek</string>
-    <string name="dynamic_color_summary">Dinamikus színek a rendszertémák alapján</string>
-    <string name="choose_theme_color">Válasszon témaszínt</string>
     <string name="reboot_complete_title">Tisztítás befejezve</string>
     <string name="reboot_complete_msg">Újraindítja most azonnal?</string>
     <string name="yes">Igen</string>
@@ -219,16 +213,10 @@ A</string>
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Alkalmazott DPI</string>
     <string name="app_dpi_summary">A képernyő megjelenítési sűrűségének beállítása csak az aktuális alkalmazáshoz</string>
-    <string name="dpi_size_small">Kicsi</string>
-    <string name="dpi_size_medium">Közepes</string>
-    <string name="dpi_size_large">Nagy</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">DPI módosításának megerősítése</string>
     <string name="dpi_confirm_message">Biztosan módosítja az alkalmazás DPI-jét %1$d értékről %2$d értékre?</string>
     <string name="dpi_confirm_summary">Az alkalmazást újra kell indítani az új DPI beállítások alkalmazásához; ez nem érinti a rendszer állapotsorát vagy más alkalmazásokat</string>
-    <string name="dpi_applied_success">A DPI %1$d értékre lett állítva, az alkalmazás újraindítása után lép életbe</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Alkalmazás nyelve</string>
     <string name="language_system_default">Rendszer követése</string>
@@ -247,14 +235,8 @@ A</string>
     <string name="sort_install_time_old">Telepítési idő (legrégebbi elöl)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Engedélyezés visszavonása</string>
-    <string name="grant_authorization">Engedélyezés</string>
-    <string name="unmount_modules">Modulcsatolások leválasztása</string>
-    <string name="disable_unmount">Modulcsatolások leválasztásának letiltása</string>
     <string name="expand_menu">Menü kibontása</string>
     <string name="collapse_menu">Menü összecsukása</string>
-    <string name="scroll_to_top">Tetejére</string>
-    <string name="scroll_to_bottom">Aljára</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Rendezés szerint</string>
     <string name="show_more_module_info">További modulinformációk megjelenítése</string>

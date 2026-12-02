@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">بازیابی فهرست مجاز انجام نشد: %1$s</string>
     <string name="backup_allowlist">پشتیبان‌گیری فهرست مجاز</string>
     <string name="restore_allowlist">بازیابی فهرست مجاز</string>
-    <string name="settings_change_background">تغییر تصویر پس‌زمینه</string>
-    <string name="settings_change_background_summary">تصویر جدیدی انتخاب کنید و تنظیمات شفافیت کارت و تیرگی پس‌زمینه را حفظ کنید</string>
     <string name="home_android_version">نسخه Android</string>
     <string name="home_device_model">مدل دستگاه</string>
     <string name="su_not_allowed">اعطای دسترسی superuser به %s مجاز نیست</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">کرنل از این ویژگی پشتیبانی نمی‌کند</string>
     <string name="feature_status_managed_summary">این ویژگی توسط یک ماژول مدیریت می‌شود</string>
     <string name="module_install_multiple_confirm_with_names">مطمئنید که می‌خواهید %1$d ماژول زیر را نصب کنید؟ \n\n%2$s</string>
-    <string name="more_settings">تنظیمات بیشتر</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">فعال</string>
     <string name="selinux_disabled">غیرفعال</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">پیروی از سیستم</string>
     <string name="theme_light">روشن</string>
     <string name="theme_dark">تیره</string>
-    <string name="dynamic_color_title">رنگ‌های پویا</string>
-    <string name="dynamic_color_summary">رنگ‌های پویا با استفاده از پوسته‌های سیستم</string>
-    <string name="choose_theme_color">یک رنگ پوسته انتخاب کنید</string>
     <string name="reboot_complete_title">پاک‌سازی کامل شد</string>
     <string name="reboot_complete_msg">بلافاصله راه‌اندازی مجدد شود؟</string>
     <string name="yes">بله</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">‏DPI اعمال‌شده</string>
     <string name="app_dpi_summary">چگالی نمایش صفحه را فقط برای برنامه فعلی تنظیم کنید</string>
-    <string name="dpi_size_small">کوچک</string>
-    <string name="dpi_size_medium">متوسط</string>
-    <string name="dpi_size_large">بزرگ</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">تأیید تغییر DPI</string>
     <string name="dpi_confirm_message">آیا مطمئنید که می‌خواهید DPI برنامه را از %1$d به %2$d تغییر دهید؟</string>
     <string name="dpi_confirm_summary">برای اعمال تنظیمات جدید DPI باید برنامه راه‌اندازی مجدد شود، این بر نوار وضعیت سیستم یا سایر برنامه‌ها تأثیری ندارد</string>
-    <string name="dpi_applied_success">‏DPI روی %1$d تنظیم شد، پس از راه‌اندازی مجدد برنامه اعمال می‌شود</string>
     <!-- Language settings related strings -->
     <string name="settings_language">زبان برنامه</string>
     <string name="language_system_default">پیروی از سیستم</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">زمان نصب (ابتدا قدیمی ترین)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">رد مجوز</string>
-    <string name="grant_authorization">مجوزها</string>
-    <string name="unmount_modules">در حال آنمانت کردن مانت‌های ماژول</string>
-    <string name="disable_unmount">غیرفعال‌سازی آنمانت مانت ماژول</string>
     <string name="expand_menu">گسترش منو</string>
     <string name="collapse_menu">جمع کردن منو</string>
-    <string name="scroll_to_top">بالا</string>
-    <string name="scroll_to_bottom">پایین</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">مرتب‌سازی بر اساس</string>
     <string name="show_more_module_info">نمایش اطلاعات بیشتر ماژول</string>

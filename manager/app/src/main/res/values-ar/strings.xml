@@ -156,8 +156,6 @@
     <string name="allowlist_restore_failed">فشل استعادة القائمة المسموحة: %1$s</string>
     <string name="backup_allowlist">قائمة النسخ الاحتياطي</string>
     <string name="restore_allowlist">استعادة قائمة المسموح بها</string>
-    <string name="settings_change_background">تغيير صورة الخلفية</string>
-    <string name="settings_change_background_summary">اختر صورة جديدة مع الاحتفاظ بإعدادات عتامة البطاقات وتعتيم الخلفية</string>
     <string name="home_android_version">‏إصدار Android</string>
     <string name="home_device_model">نوع الجهاز</string>
     <string name="su_not_allowed">لا يسمح بمنح المستخدم المتميز ل %s</string>
@@ -166,7 +164,6 @@
     <string name="feature_status_unsupported_summary">النواة لا تدعم هذه الميزة</string>
     <string name="feature_status_managed_summary">تتم إدارة هذه الميزة بواسطة وحدة</string>
     <string name="module_install_multiple_confirm_with_names">هل أنت متأكد من أنك تريد تثبيت وحدات %1$d التالية؟ \n\n%2$s</string>
-    <string name="more_settings">المزيد من الإعدادات</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">مفعّل</string>
     <string name="selinux_disabled">معطل</string>
@@ -186,9 +183,6 @@
     <string name="theme_follow_system">اتبّاع النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">مظلم</string>
-    <string name="dynamic_color_title">لون ديناميكية</string>
-    <string name="dynamic_color_summary">الألوان الديناميكية باستخدام سمات النظام</string>
-    <string name="choose_theme_color">اختر لون السمة</string>
     <string name="reboot_complete_title">اكتمل التشويش</string>
     <string name="reboot_complete_msg">هل تريد إعادة التشغيل فوراً؟</string>
     <string name="yes">نعم</string>
@@ -220,16 +214,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">تم تطبيق DPI</string>
     <string name="app_dpi_summary">ضبط كثافة عرض الشاشة للتطبيق الحالي فقط</string>
-    <string name="dpi_size_small">صغير </string>
-    <string name="dpi_size_medium">متوسط </string>
-    <string name="dpi_size_large">كبير</string>
-    <string name="dpi_size_extra_large">حجم كبير</string>
-    <string name="dpi_size_custom">قابلة للتعديل</string>
     <string name="dpi_apply_settings">تطبيق إعدادات DPI</string>
     <string name="dpi_confirm_title">تأكيد تغيير إدارة شؤون الإعلام</string>
     <string name="dpi_confirm_message">هل أنت متأكد من أنك تريد تغيير تطبيق DPI من %1$d إلى %2$d؟</string>
     <string name="dpi_confirm_summary">يحتاج التطبيق إلى إعادة تشغيل لتطبيق الإعدادات الجديدة لإدارة شؤون الإعلام، ولا يؤثر على شريط حالة النظام أو التطبيقات الأخرى</string>
-    <string name="dpi_applied_success">تم تعيين DPI إلى %1$d، فعلي بعد إعادة تشغيل التطبيق</string>
     <!-- Language settings related strings -->
     <string name="settings_language">لغة التطبيق</string>
     <string name="language_system_default">اتبع النظام</string>
@@ -248,14 +236,8 @@
     <string name="sort_install_time_old">وقت التثبيت (الأقدم أولاً)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">إلغاء التفويض</string>
-    <string name="grant_authorization">منح التفويض</string>
-    <string name="unmount_modules">إلغاء تركيب الوحدات</string>
-    <string name="disable_unmount">تعطيل إلغاء تركيب الوحدات</string>
     <string name="expand_menu">توسيع القائمة</string>
     <string name="collapse_menu">طي القائمة</string>
-    <string name="scroll_to_top">في الأعلى</string>
-    <string name="scroll_to_bottom">أسفل</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">الترتيب حسب</string>
     <string name="show_more_module_info">إظهار مزيد من معلومات الوحدة</string>

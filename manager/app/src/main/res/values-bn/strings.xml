@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">অনুমতি তালিকা পুনরুদ্ধার ব্যর্থ: %1$s</string>
     <string name="backup_allowlist">অনুমতি তালিকা ব্যাকআপ করুন</string>
     <string name="restore_allowlist">অনুমতি তালিকা পুনরুদ্ধার করুন</string>
-    <string name="settings_change_background">পটভূমির ছবি পরিবর্তন করুন</string>
-    <string name="settings_change_background_summary">কার্ডের অস্বচ্ছতা ও পটভূমি ম্লান করার সেটিংস রেখে নতুন ছবি বেছে নিন</string>
     <string name="home_android_version">Android সংস্করণ</string>
     <string name="home_device_model">ডিভাইস মডেল</string>
     <string name="su_not_allowed">%s কে সুপারইউজার প্রদান করার অনুমতি নেই</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">কার্নেল এই বৈশিষ্ট্য সমর্থন করে না</string>
     <string name="feature_status_managed_summary">এই বৈশিষ্ট্যটি একটি মডিউল দ্বারা পরিচালিত হয়</string>
     <string name="module_install_multiple_confirm_with_names">আপনি কি নিশ্চিত যে নিম্নলিখিত %1$d মডিউল ইনস্টল করতে চান? \n\n%2$s</string>
-    <string name="more_settings">আরও সেটিংস</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">সক্রিয়</string>
     <string name="selinux_disabled">নিষ্ক্রিয়</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">সিস্টেম অনুসরণ করুন</string>
     <string name="theme_light">হালকা</string>
     <string name="theme_dark">গাঢ়</string>
-    <string name="dynamic_color_title">ডায়নামিক রঙ</string>
-    <string name="dynamic_color_summary">সিস্টেম থিম ব্যবহার করে ডায়নামিক রঙ</string>
-    <string name="choose_theme_color">একটি থিম রঙ চয়ন করুন</string>
     <string name="reboot_complete_title">পরিষ্কার সম্পন্ন</string>
     <string name="reboot_complete_msg">এখনই রিবুট করবেন?</string>
     <string name="yes">হ্যাঁ</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">প্রয়োগকৃত DPI</string>
     <string name="app_dpi_summary">শুধুমাত্র বর্তমান অ্যাপ্লিকেশনের জন্য স্ক্রিন প্রদর্শন ঘনত্ব সমন্বয় করুন</string>
-    <string name="dpi_size_small">ছোট</string>
-    <string name="dpi_size_medium">মাঝারি</string>
-    <string name="dpi_size_large">বড়</string>
-    <string name="dpi_size_extra_large">অতিরিক্ত বড়</string>
-    <string name="dpi_size_custom">কাস্টম</string>
     <string name="dpi_apply_settings">DPI সেটিংস প্রয়োগ করা হচ্ছে</string>
     <string name="dpi_confirm_title">DPI পরিবর্তন নিশ্চিত করুন</string>
     <string name="dpi_confirm_message">আপনি কি নিশ্চিত যে আপনি অ্যাপ্লিকেশন DPI %1$d থেকে %2$d এ পরিবর্তন করতে চান?</string>
     <string name="dpi_confirm_summary">নতুন DPI সেটিংস প্রয়োগ করতে অ্যাপ্লিকেশন পুনরায় চালু করা প্রয়োজন, এটি সিস্টেম স্ট্যাটাস বার বা অন্যান্য অ্যাপ্লিকেশনকে প্রভাবিত করে না</string>
-    <string name="dpi_applied_success">DPI %1$d এ সেট করা হয়েছে, অ্যাপ্লিকেশন পুনরায় চালু করার পরে কার্যকর হবে</string>
     <!-- Language settings related strings -->
     <string name="settings_language">অ্যাপ ভাষা</string>
     <string name="language_system_default">সিস্টেম অনুসরণ করুন</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">ইনস্টলেশন সময় (পুরনো)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">অনুমোদন প্রত্যাখ্যান</string>
-    <string name="grant_authorization">অনুমোদন</string>
-    <string name="unmount_modules">মডিউল মাউন্ট আনমাউন্ট করা হচ্ছে</string>
-    <string name="disable_unmount">মডিউল মাউন্টিং আনমাউন্ট নিষ্ক্রিয় করুন</string>
     <string name="expand_menu">মেনু প্রসারিত করুন</string>
     <string name="collapse_menu">মেনু বন্ধ করুন</string>
-    <string name="scroll_to_top">উপরে</string>
-    <string name="scroll_to_bottom">নিচে</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">এই অনুসারে সাজান</string>
     <string name="show_more_module_info">আরও মডিউল তথ্য দেখান</string>

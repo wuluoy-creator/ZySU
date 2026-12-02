@@ -156,8 +156,6 @@
     <string name="allowlist_restore_failed">กู้คืนรายการที่อนุญาตไม่สำเร็จ: %1$s</string>
     <string name="backup_allowlist">สำรองรายการที่อนุญาต</string>
     <string name="restore_allowlist">กู้คืนรายการที่อนุญาต</string>
-    <string name="settings_change_background">เปลี่ยนภาพพื้นหลัง</string>
-    <string name="settings_change_background_summary">เลือกภาพใหม่โดยคงการตั้งค่าความทึบของการ์ดและการหรี่พื้นหลังไว้</string>
     <string name="home_android_version">เวอร์ชัน Android</string>
     <string name="home_device_model">รุ่นอุปกรณ์</string>
     <string name="su_not_allowed">ไม่อนุญาตให้มอบสิทธิ์ซูเปอร์ยูเซอร์แก่ %s</string>
@@ -166,7 +164,6 @@
     <string name="feature_status_unsupported_summary">เคอร์เนลไม่รองรับฟีเจอร์นี้</string>
     <string name="feature_status_managed_summary">ฟีเจอร์นี้จัดการโดยโมดูล</string>
     <string name="module_install_multiple_confirm_with_names">คุณแน่ใจหรือไม่ว่าต้องการติดตั้ง %1$d โมดูลต่อไปนี้? \n\n%2$s</string>
-    <string name="more_settings">การตั้งค่าเพิ่มเติม</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">เปิดใช้งาน</string>
     <string name="selinux_disabled">ปิดการใช้งาน</string>
@@ -186,9 +183,6 @@
     <string name="theme_follow_system">ตามระบบ</string>
     <string name="theme_light">สว่าง</string>
     <string name="theme_dark">มืด</string>
-    <string name="dynamic_color_title">สีแบบไดนามิก</string>
-    <string name="dynamic_color_summary">สีแบบไดนามิกโดยใช้ธีมของระบบ</string>
-    <string name="choose_theme_color">เลือกสีธีม</string>
     <string name="reboot_complete_title">ล้างข้อมูลเสร็จสิ้น</string>
     <string name="reboot_complete_msg">รีบูตทันทีหรือไม่?</string>
     <string name="yes">ใช่</string>
@@ -220,16 +214,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">DPI ที่ใช้</string>
     <string name="app_dpi_summary">ปรับความหนาแน่นการแสดงผลหน้าจอเฉพาะแอปพลิเคชันปัจจุบันเท่านั้น</string>
-    <string name="dpi_size_small">เล็ก</string>
-    <string name="dpi_size_medium">กลาง</string>
-    <string name="dpi_size_large">ใหญ่</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">ยืนยันการเปลี่ยน DPI</string>
     <string name="dpi_confirm_message">คุณแน่ใจหรือไม่ว่าต้องการเปลี่ยน DPI ของแอปพลิเคชันจาก %1$d เป็น %2$d?</string>
     <string name="dpi_confirm_summary">แอปพลิเคชันต้องรีสตาร์ตเพื่อใช้การตั้งค่า DPI ใหม่ ไม่ส่งผลต่อแถบสถานะของระบบหรือแอปพลิเคชันอื่น</string>
-    <string name="dpi_applied_success">ตั้ง DPI เป็น %1$d แล้ว มีผลหลังจากรีสตาร์ตแอปพลิเคชัน</string>
     <!-- Language settings related strings -->
     <string name="settings_language">ภาษาของแอป</string>
     <string name="language_system_default">ตามระบบ</string>
@@ -248,14 +236,8 @@
     <string name="sort_install_time_old">เวลาติดตั้ง (เก่าที่สุดก่อน)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">เพิกถอนการอนุญาต</string>
-    <string name="grant_authorization">อนุญาต</string>
-    <string name="unmount_modules">ยกเลิกการเมานต์ของโมดูล</string>
-    <string name="disable_unmount">ปิดใช้งานการยกเลิกการเมานต์ของโมดูล</string>
     <string name="expand_menu">ขยายเมนู</string>
     <string name="collapse_menu">ยุบเมนู</string>
-    <string name="scroll_to_top">บนสุด</string>
-    <string name="scroll_to_bottom">ล่างสุด</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">เรียงตาม</string>
     <string name="show_more_module_info">แสดงข้อมูลโมดูลเพิ่มเติม</string>

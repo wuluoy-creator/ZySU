@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">Vraćanje popisa dopuštenih nije uspjelo: %1$s</string>
     <string name="backup_allowlist">Sigurnosno kopiraj popis dopuštenih</string>
     <string name="restore_allowlist">Vrati popis dopuštenih</string>
-    <string name="settings_change_background">Promijeni sliku pozadine</string>
-    <string name="settings_change_background_summary">Odaberite novu sliku uz zadržavanje neprozirnosti kartica i postavki zatamnjenja</string>
     <string name="home_android_version">Verzija Androida</string>
     <string name="home_device_model">Model uređaja</string>
     <string name="su_not_allowed">Dodjela ovlasti superkorisnika za %s nije dopuštena</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">Jezgra ne podržava ovu značajku</string>
     <string name="feature_status_managed_summary">Ovom značajkom upravlja modul</string>
     <string name="module_install_multiple_confirm_with_names">Jeste li sigurni da želite instalirati sljedeće module (%1$d)? \n\n%2$s</string>
-    <string name="more_settings">Više postavki</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Omogućeno</string>
     <string name="selinux_disabled">Onemogućeno</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Prati sustav</string>
     <string name="theme_light">Svijetla</string>
     <string name="theme_dark">Tamna</string>
-    <string name="dynamic_color_title">Dinamičke boje</string>
-    <string name="dynamic_color_summary">Dinamičke boje korištenjem tema sustava</string>
-    <string name="choose_theme_color">Odaberite boju teme</string>
     <string name="reboot_complete_title">Čišćenje dovršeno</string>
     <string name="reboot_complete_msg">Ponovno pokrenuti odmah?</string>
     <string name="yes">Da</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Primijenjeni DPI</string>
     <string name="app_dpi_summary">Prilagodi gustoću prikaza zaslona samo za trenutnu aplikaciju</string>
-    <string name="dpi_size_small">Malo</string>
-    <string name="dpi_size_medium">Srednje</string>
-    <string name="dpi_size_large">Veliko</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">Potvrdi promjenu DPI</string>
     <string name="dpi_confirm_message">Jeste li sigurni da želite promijeniti DPI aplikacije s %1$d na %2$d?</string>
     <string name="dpi_confirm_summary">Aplikacija se mora ponovno pokrenuti za primjenu novih DPI postavki; to ne utječe na sistemsku traku stanja ili druge aplikacije</string>
-    <string name="dpi_applied_success">DPI postavljen na %1$d, primjenjuje se nakon ponovnog pokretanja aplikacije</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Jezik aplikacije</string>
     <string name="language_system_default">Prati sustav</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">Vrijeme instalacije (prvo najstarije)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Opozovi autorizaciju</string>
-    <string name="grant_authorization">Autoriziraj</string>
-    <string name="unmount_modules">Odmontiraj montiranja modula</string>
-    <string name="disable_unmount">Onemogući odmontiranje montiranja modula</string>
     <string name="expand_menu">Proširi izbornik</string>
     <string name="collapse_menu">Sažmi izbornik</string>
-    <string name="scroll_to_top">Na vrh</string>
-    <string name="scroll_to_bottom">Na dno</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Sortiraj prema</string>
     <string name="show_more_module_info">Prikaži više informacija o modulu</string>

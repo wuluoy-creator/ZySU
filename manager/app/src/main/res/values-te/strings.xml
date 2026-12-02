@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">అనుమతి జాబితా పునరుద్ధరణ విఫలమైంది: %1$s</string>
     <string name="backup_allowlist">అనుమతి జాబితాను బ్యాకప్ చేయండి</string>
     <string name="restore_allowlist">అనుమతి జాబితాను పునరుద్ధరించండి</string>
-    <string name="settings_change_background">నేపథ్య చిత్రాన్ని మార్చండి</string>
-    <string name="settings_change_background_summary">కార్డ్ అస్పష్టత మరియు నేపథ్యాన్ని మసకబార్చే సెట్టింగ్‌లను ఉంచుతూ కొత్త చిత్రాన్ని ఎంచుకోండి</string>
     <string name="home_android_version">Android వెర్షన్</string>
     <string name="home_device_model">పరికర మోడల్</string>
     <string name="su_not_allowed">%sకు సూపర్‌యూజర్ ఇవ్వడానికి అనుమతి లేదు</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">కెర్నల్ ఈ ఫీచర్‌కు మద్దతు ఇవ్వదు</string>
     <string name="feature_status_managed_summary">ఈ ఫీచర్ ఒక మాడ్యూల్ చేత నిర్వహించబడుతుంది</string>
     <string name="module_install_multiple_confirm_with_names">మీరు ఖచ్చితంగా క్రింది %1$d మాడ్యూల్‌లను ఇన్‌స్టాల్ చేయాలనుకుంటున్నారా? \n\n%2$s</string>
-    <string name="more_settings">మరిన్ని సెట్టింగ్‌లు</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">ప్రారంభించబడింది</string>
     <string name="selinux_disabled">నిలిపివేయబడింది</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">సిస్టమ్‌ను అనుసరించండి</string>
     <string name="theme_light">లేత</string>
     <string name="theme_dark">ముదురు</string>
-    <string name="dynamic_color_title">డైనమిక్ రంగులు</string>
-    <string name="dynamic_color_summary">సిస్టమ్ థీమ్‌లను ఉపయోగించి డైనమిక్ రంగులు</string>
-    <string name="choose_theme_color">థీమ్ రంగును ఎంచుకోండి</string>
     <string name="reboot_complete_title">శుభ్రపరచడం పూర్తయింది</string>
     <string name="reboot_complete_msg">వెంటనే రీబూట్ చేయాలా?</string>
     <string name="yes">అవును</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">వర్తింపజేసిన DPI</string>
     <string name="app_dpi_summary">ప్రస్తుత అప్లికేషన్ కోసం మాత్రమే స్క్రీన్ ప్రదర్శన సాంద్రతను సర్దుబాటు చేయండి</string>
-    <string name="dpi_size_small">చిన్న</string>
-    <string name="dpi_size_medium">మధ్యస్థ</string>
-    <string name="dpi_size_large">పెద్ద</string>
-    <string name="dpi_size_extra_large">అదనపు పెద్ద</string>
-    <string name="dpi_size_custom">కస్టమ్</string>
     <string name="dpi_apply_settings">DPI సెట్టింగ్‌లను వర్తింపజేస్తోంది</string>
     <string name="dpi_confirm_title">DPI మార్పును నిర్ధారించండి</string>
     <string name="dpi_confirm_message">మీరు ఖచ్చితంగా అప్లికేషన్ DPIని %1$d నుండి %2$dకు మార్చాలనుకుంటున్నారా?</string>
     <string name="dpi_confirm_summary">కొత్త DPI సెట్టింగ్‌లను వర్తింపజేయడానికి అప్లికేషన్‌ను రీస్టార్ట్ చేయాలి, ఇది సిస్టమ్ స్టేటస్ బార్ లేదా ఇతర అప్లికేషన్‌లపై ప్రభావం చూపదు</string>
-    <string name="dpi_applied_success">DPI %1$dకు సెట్ చేయబడింది, అప్లికేషన్‌ను రీస్టార్ట్ చేసిన తర్వాత అమలులోకి వస్తుంది</string>
     <!-- Language settings related strings -->
     <string name="settings_language">యాప్ భాష</string>
     <string name="language_system_default">సిస్టమ్‌ను అనుసరించండి</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">ఇన్‌స్టాలేషన్ సమయం (పాతది)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">అధికారాన్ని తిరస్కరించండి</string>
-    <string name="grant_authorization">అధికారాలు</string>
-    <string name="unmount_modules">మాడ్యూల్ మౌంట్‌లను అన్‌మౌంట్ చేస్తోంది</string>
-    <string name="disable_unmount">మాడ్యూల్ మౌంటింగ్ అన్‌మౌంట్‌ను నిలిపివేయండి</string>
     <string name="expand_menu">మెనూను విస్తరించండి</string>
     <string name="collapse_menu">మెనూను మూసివేయండి</string>
-    <string name="scroll_to_top">పైన</string>
-    <string name="scroll_to_bottom">క్రింద</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">దీని ప్రకారం క్రమబద్ధీకరించండి</string>
     <string name="show_more_module_info">మరిన్ని మాడ్యూల్ సమాచారాన్ని చూపించు</string>

@@ -156,8 +156,6 @@
     <string name="allowlist_restore_failed">Не удалось восстановить список: %1$s</string>
     <string name="backup_allowlist">Резервное копирование списка</string>
     <string name="restore_allowlist">Восстановить список</string>
-    <string name="settings_change_background">Изменить фоновое изображение</string>
-    <string name="settings_change_background_summary">Выберите новое изображение, сохранив непрозрачность карточек и настройки затемнения</string>
     <string name="home_android_version">Версия Android</string>
     <string name="home_device_model">Модель устройства</string>
     <string name="su_not_allowed">Предоставление рут-доступа %s запрещено</string>
@@ -166,7 +164,6 @@
     <string name="feature_status_unsupported_summary">Ядро не поддерживает эту функцию</string>
     <string name="feature_status_managed_summary">Эта функция управляется модулем</string>
     <string name="module_install_multiple_confirm_with_names">Уверены, что хотите установить следующие %1$d модули? \n\n%2$s</string>
-    <string name="more_settings">Доп. настройки</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Включено</string>
     <string name="selinux_disabled">Выключен</string>
@@ -186,9 +183,6 @@
     <string name="theme_follow_system">Как в системе</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
-    <string name="dynamic_color_title">Динамические цвета</string>
-    <string name="dynamic_color_summary">Использовать акцентные цвета системы</string>
-    <string name="choose_theme_color">Выберите цвет темы</string>
     <string name="reboot_complete_title">Скрабровка завершена</string>
     <string name="reboot_complete_msg">Будет ли перезагрузка немедленно?</string>
     <string name="yes">Да</string>
@@ -220,16 +214,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Изменить DPI</string>
     <string name="app_dpi_summary">Регулировка плотности экрана только для текущего приложения</string>
-    <string name="dpi_size_small">маленький</string>
-    <string name="dpi_size_medium">средний</string>
-    <string name="dpi_size_large">большой</string>
-    <string name="dpi_size_extra_large"> огромный</string>
-    <string name="dpi_size_custom">настраиваемый</string>
     <string name="dpi_apply_settings">Применить настройки DPI</string>
     <string name="dpi_confirm_title">Подтвердите изменение DPI</string>
     <string name="dpi_confirm_message">Вы уверены, что хотите изменить DPI приложения с %1$d на %2$d?</string>
     <string name="dpi_confirm_summary">Приложение нужно перезапустить, чтобы применить новые настройки DPI. Это не влияет на системную строку состояния или другие приложения</string>
-    <string name="dpi_applied_success">DPI был установлен в %1$d, действующий после перезапуска приложения</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Язык приложения</string>
     <string name="language_system_default">Как в системе</string>
@@ -248,14 +236,8 @@
     <string name="sort_install_time_old">Время установки (старые)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Доступ отклонён</string>
-    <string name="grant_authorization">Доступ выдан</string>
-    <string name="unmount_modules">Размонтирование модулей</string>
-    <string name="disable_unmount">Отключить монтирование модуля</string>
     <string name="expand_menu">Развернуть</string>
     <string name="collapse_menu">Свернуть</string>
-    <string name="scroll_to_top">Наверх</string>
-    <string name="scroll_to_bottom">Вниз</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Сортировка</string>
     <string name="show_more_module_info">Показать больше информации о модуле</string>

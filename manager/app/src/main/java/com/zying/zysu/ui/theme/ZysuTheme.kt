@@ -17,32 +17,32 @@ import com.itos.coui.theme.CouiTheme
 internal enum class ThemeMode { System, Light, Dark }
 
 internal object ThemePreference {
-    var mode by mutableStateOf(ThemeMode.System)
-        private set
+    private var selectedMode by mutableStateOf<ThemeMode?>(null)
 
     private fun prefs(context: Context) = context.getSharedPreferences("theme_prefs", Context.MODE_PRIVATE)
 
-    fun load(context: Context) {
-        mode = when (prefs(context).getString("theme_mode", "system")) {
-            "light" -> ThemeMode.Light
-            "dark" -> ThemeMode.Dark
-            else -> ThemeMode.System
+    @Composable
+    fun mode(): ThemeMode {
+        val context = LocalContext.current
+        return selectedMode ?: remember(context) {
+            when (prefs(context).getString("theme_mode", "system")) {
+                "light" -> ThemeMode.Light
+                "dark" -> ThemeMode.Dark
+                else -> ThemeMode.System
+            }
         }
     }
 
     fun save(context: Context, value: ThemeMode) {
         prefs(context).edit { putString("theme_mode", value.name.lowercase()) }
-        mode = value
+        selectedMode = value
     }
 }
 
 @Composable
 fun ZysuTheme(content: @Composable () -> Unit) {
-    val context = LocalContext.current
     val window = LocalActivity.current?.window
-    // Read synchronously so the first frame (including a shortcut launch) uses the saved mode.
-    remember(context) { ThemePreference.load(context) }
-    val dark = when (ThemePreference.mode) {
+    val dark = when (ThemePreference.mode()) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
         ThemeMode.Dark -> true

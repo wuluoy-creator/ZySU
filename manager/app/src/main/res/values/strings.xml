@@ -179,8 +179,6 @@
     <string name="allowlist_restore_failed">Allowlist restore failed: %1$s</string>
     <string name="backup_allowlist">Backup Allowlist</string>
     <string name="restore_allowlist">Restore Allowlist</string>
-    <string name="settings_change_background">Change background image</string>
-    <string name="settings_change_background_summary">Choose a new image while keeping card opacity and dim settings</string>
     <string name="home_android_version">Android version</string>
     <string name="home_device_model">Device model</string>
     <string name="su_not_allowed">Granting superuser to %s is not allowed</string>
@@ -193,7 +191,6 @@
     <string name="feature_status_unsupported_summary">Kernel does not support this feature</string>
     <string name="feature_status_managed_summary">This feature is managed by a module</string>
     <string name="module_install_multiple_confirm_with_names" tools:ignore="PluralsCandidate">Sure you want to install the following %1$d modules? \n\n%2$s</string>
-    <string name="more_settings">More settings</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Enabled</string>
     <string name="selinux_disabled">Disabled</string>
@@ -215,9 +212,6 @@
     <string name="theme_follow_system">Follow system</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="dynamic_color_title">Dynamic colours</string>
-    <string name="dynamic_color_summary">Dynamic colours using system themes</string>
-    <string name="choose_theme_color">Choose a theme colour</string>
     <string name="reboot_complete_title">Scrubbing complete</string>
     <string name="reboot_complete_msg">Whether to reboot immediately？</string>
     <string name="yes">Yes</string>
@@ -250,16 +244,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Applied DPI</string>
     <string name="app_dpi_summary">Adjust the screen display density for the current application only</string>
-    <string name="dpi_size_small">Small </string>
-    <string name="dpi_size_medium">Medium </string>
-    <string name="dpi_size_large">Big</string>
-    <string name="dpi_size_extra_large">Oversize</string>
-    <string name="dpi_size_custom">Customizable</string>
     <string name="dpi_apply_settings">Apply DPI settings</string>
     <string name="dpi_confirm_title">Confirm DPI change</string>
     <string name="dpi_confirm_message">Are you sure you want to change the application DPI from %1$d to %2$d?</string>
     <string name="dpi_confirm_summary">Application needs to be restarted to apply the new DPI settings, does not affect the system status bar or other applications</string>
-    <string name="dpi_applied_success">DPI has been set to %1$d, effective after restarting the application</string>
     <!-- Language settings related strings -->
     <string name="settings_language">App Language</string>
     <string name="language_system_default">Follow System</string>
@@ -278,14 +266,8 @@
     <string name="sort_install_time_old">Installation time (Old)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Delegation of authority</string>
-    <string name="grant_authorization">Authorizations</string>
-    <string name="unmount_modules">Unmounting Module Mounts</string>
-    <string name="disable_unmount">Disable uninstall module mounting</string>
     <string name="expand_menu">Expand menu</string>
     <string name="collapse_menu">Put away the menu</string>
-    <string name="scroll_to_top">Top</string>
-    <string name="scroll_to_bottom">Bottom</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Sort by</string>
     <string name="show_more_module_info">Show More Module Info</string>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -100,14 +101,15 @@ private fun AppearanceSettings() {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
     var languageDialog by rememberSaveable { mutableStateOf(false) }
     var dpiDialog by rememberSaveable { mutableStateOf(false) }
-    val systemDpi = context.resources.configuration.densityDpi
+    val systemDpi = LocalConfiguration.current.densityDpi
     val currentDpi = remember(prefs, systemDpi) { prefs.getInt("app_dpi", systemDpi) }
     var dpi by rememberSaveable(currentDpi) { mutableIntStateOf(currentDpi) }
+    val themeMode = ThemePreference.mode()
     val themes = listOf(stringResource(R.string.theme_follow_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark))
     val locale = LocaleHelper.getCurrentAppLocale(context)
     val system = stringResource(R.string.language_system_default)
     Group {
-        PreferenceLink(stringResource(R.string.theme_mode), themes[ThemePreference.mode.ordinal], CouiIcons.Outlined.DarkLight) { themeDialog = true }
+        PreferenceLink(stringResource(R.string.theme_mode), themes[themeMode.ordinal], CouiIcons.Outlined.DarkLight) { themeDialog = true }
         Divider()
         PreferenceLink(stringResource(R.string.settings_language), locale?.getDisplayName(locale) ?: system, CouiIcons.Outlined.Translate) {
             if (LocaleHelper.useSystemLanguageSettings) LocaleHelper.launchSystemLanguageSettings(context) else languageDialog = true
@@ -124,7 +126,7 @@ private fun AppearanceSettings() {
         visible = themeDialog,
         title = stringResource(R.string.theme_mode),
         items = ThemeMode.entries.map { CouiSingleChoiceItem(it, themes[it.ordinal]) },
-        selectedValue = ThemePreference.mode,
+        selectedValue = themeMode,
         onItemSelected = { ThemePreference.save(context, it); themeDialog = false },
         onDismissRequest = { themeDialog = false },
     )

@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">Lubatud loendi taastamine ebaõnnestus: %1$s</string>
     <string name="backup_allowlist">Varunda lubatud loend</string>
     <string name="restore_allowlist">Taasta lubatud loend</string>
-    <string name="settings_change_background">Muuda taustapilti</string>
-    <string name="settings_change_background_summary">Vali uus pilt, säilitades kaartide läbipaistmatuse ja tausta tumendamise seaded</string>
     <string name="home_android_version">Androidi versioon</string>
     <string name="home_device_model">Seadme mudel</string>
     <string name="su_not_allowed">Superkasutaja õiguste andmine %s-le pole lubatud</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">Kernel ei toeta seda funktsiooni</string>
     <string name="feature_status_managed_summary">Seda funktsiooni haldab moodul</string>
     <string name="module_install_multiple_confirm_with_names">Kas olete kindel, et soovite installida järgmised %1$d moodulit? \n\n%2$s</string>
-    <string name="more_settings">Rohkem seadeid</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Lubatud</string>
     <string name="selinux_disabled">Keelatud</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Järgi süsteemi</string>
     <string name="theme_light">Hele</string>
     <string name="theme_dark">Tume</string>
-    <string name="dynamic_color_title">Dünaamilised värvid</string>
-    <string name="dynamic_color_summary">Dünaamilised värvid süsteemi teemade põhjal</string>
-    <string name="choose_theme_color">Vali teema värv</string>
     <string name="reboot_complete_title">Puhastamine lõpetatud</string>
     <string name="reboot_complete_msg">Kas taaskäivitada kohe?</string>
     <string name="yes">Jah</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Rakendatud DPI</string>
     <string name="app_dpi_summary">Reguleeri ekraani kuvatihedust ainult praeguse rakenduse jaoks</string>
-    <string name="dpi_size_small">Väike</string>
-    <string name="dpi_size_medium">Keskmine</string>
-    <string name="dpi_size_large">Suur</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">Kinnita DPI muutmine</string>
     <string name="dpi_confirm_message">Kas olete kindel, et soovite muuta rakenduse DPI-d %1$d-lt %2$d-le?</string>
     <string name="dpi_confirm_summary">Uute DPI seadete rakendamiseks tuleb rakendus taaskäivitada; see ei mõjuta süsteemi olekuriba ega teisi rakendusi</string>
-    <string name="dpi_applied_success">DPI seatud väärtusele %1$d, rakendub pärast rakenduse taaskäivitamist</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Rakenduse keel</string>
     <string name="language_system_default">Järgi süsteemi</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">Paigaldusaeg (vanim enne)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Tühista volitus</string>
-    <string name="grant_authorization">Volita</string>
-    <string name="unmount_modules">Haagi moodulite haakimised lahti</string>
-    <string name="disable_unmount">Keela moodulite haakimiste lahti haakimine</string>
     <string name="expand_menu">Laienda menüü</string>
     <string name="collapse_menu">Ahenda menüü</string>
-    <string name="scroll_to_top">Üles</string>
-    <string name="scroll_to_bottom">Alla</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Sortimise alus</string>
     <string name="show_more_module_info">Kuva rohkem mooduli teavet</string>

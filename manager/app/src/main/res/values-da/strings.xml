@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">Gendannelse af tilladelsesliste mislykkedes: %1$s</string>
     <string name="backup_allowlist">Sikkerhedskopiér tilladelsesliste</string>
     <string name="restore_allowlist">Gendan tilladelsesliste</string>
-    <string name="settings_change_background">Skift baggrundsbillede</string>
-    <string name="settings_change_background_summary">Vælg et nyt billede, og behold kortenes gennemsigtighed og dæmpningsindstillinger</string>
     <string name="home_android_version">Android-version</string>
     <string name="home_device_model">Enhedsmodel</string>
     <string name="su_not_allowed">Det er ikke tilladt at give superbruger til %s</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">Kernen understøtter ikke denne funktion</string>
     <string name="feature_status_managed_summary">Denne funktion administreres af et modul</string>
     <string name="module_install_multiple_confirm_with_names">Er du sikker på, at du vil installere følgende %1$d moduler? \n\n%2$s</string>
-    <string name="more_settings">Flere indstillinger</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Aktiveret</string>
     <string name="selinux_disabled">Deaktiveret</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Følg system</string>
     <string name="theme_light">Lyst</string>
     <string name="theme_dark">Mørkt</string>
-    <string name="dynamic_color_title">Dynamiske farver</string>
-    <string name="dynamic_color_summary">Dynamiske farver baseret på systemtemaer</string>
-    <string name="choose_theme_color">Vælg en temafarve</string>
     <string name="reboot_complete_title">Rensning fuldført</string>
     <string name="reboot_complete_msg">Vil du genstarte med det samme?</string>
     <string name="yes">Ja</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Anvendt DPI</string>
     <string name="app_dpi_summary">Juster skærmvisningstætheden kun for den aktuelle app</string>
-    <string name="dpi_size_small">Lille</string>
-    <string name="dpi_size_medium">Mellem</string>
-    <string name="dpi_size_large">Stor</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">Bekræft DPI-ændring</string>
     <string name="dpi_confirm_message">Er du sikker på, at du vil ændre appens DPI fra %1$d til %2$d?</string>
     <string name="dpi_confirm_summary">Appen skal genstartes for at anvende de nye DPI-indstillinger, det påvirker ikke systemets statuslinje eller andre apps</string>
-    <string name="dpi_applied_success">DPI er indstillet til %1$d, træder i kraft efter genstart af appen</string>
     <!-- Language settings related strings -->
     <string name="settings_language">App-sprog</string>
     <string name="language_system_default">Følg system</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">Installationstid (ældste først)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Nægt autorisation</string>
-    <string name="grant_authorization">Giv autorisation</string>
-    <string name="unmount_modules">Afmonterer modulmonteringer</string>
-    <string name="disable_unmount">Deaktiver afmontering af modulmontering</string>
     <string name="expand_menu">Udvid menu</string>
     <string name="collapse_menu">Skjul menuen</string>
-    <string name="scroll_to_top">Top</string>
-    <string name="scroll_to_bottom">Bund</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Sortér efter</string>
     <string name="show_more_module_info">Vis mere modulinfo</string>

@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">שחזור רשימת ההיתר נכשל: %1$s</string>
     <string name="backup_allowlist">גבה רשימת היתר</string>
     <string name="restore_allowlist">שחזר רשימת היתר</string>
-    <string name="settings_change_background">החלפת תמונת הרקע</string>
-    <string name="settings_change_background_summary">בחרו תמונה חדשה תוך שמירה על אטימות הכרטיסים והגדרות העמעום</string>
     <string name="home_android_version">גרסת Android</string>
     <string name="home_device_model">דגם המכשיר</string>
     <string name="su_not_allowed">הענקת הרשאת משתמש-על ל-%s אינה מותרת</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">הליבה אינה תומכת בתכונה זו</string>
     <string name="feature_status_managed_summary">תכונה זו מנוהלת על ידי מודול</string>
     <string name="module_install_multiple_confirm_with_names">בטוח שברצונך להתקין את %1$d המודולים הבאים? \n\n%2$s</string>
-    <string name="more_settings">הגדרות נוספות</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">מופעל</string>
     <string name="selinux_disabled">מושבת</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">עקוב אחר המערכת</string>
     <string name="theme_light">בהיר</string>
     <string name="theme_dark">כהה</string>
-    <string name="dynamic_color_title">צבעים דינמיים</string>
-    <string name="dynamic_color_summary">צבעים דינמיים בעזרת ערכות הנושא של המערכת</string>
-    <string name="choose_theme_color">בחר צבע לערכת הנושא</string>
     <string name="reboot_complete_title">הניקוי הושלם</string>
     <string name="reboot_complete_msg">להפעיל מחדש מיד?</string>
     <string name="yes">כן</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">DPI מוחל</string>
     <string name="app_dpi_summary">כוונן את צפיפות תצוגת המסך עבור האפליקציה הנוכחית בלבד</string>
-    <string name="dpi_size_small">קטן</string>
-    <string name="dpi_size_medium">בינוני</string>
-    <string name="dpi_size_large">גדול</string>
-    <string name="dpi_size_extra_large">גדול מאוד</string>
-    <string name="dpi_size_custom">מותאם אישית</string>
     <string name="dpi_apply_settings">מחיל הגדרות DPI</string>
     <string name="dpi_confirm_title">אשר שינוי DPI</string>
     <string name="dpi_confirm_message">האם אתה בטוח שברצונך לשנות את ה-DPI של האפליקציה מ-%1$d ל-%2$d?</string>
     <string name="dpi_confirm_summary">יש להפעיל מחדש את האפליקציה כדי להחיל את הגדרות ה-DPI החדשות, אין לכך השפעה על שורת המצב של המערכת או על אפליקציות אחרות</string>
-    <string name="dpi_applied_success">ה-DPI הוגדר ל-%1$d, ייכנס לתוקף לאחר הפעלה מחדש של האפליקציה</string>
     <!-- Language settings related strings -->
     <string name="settings_language">שפת האפליקציה</string>
     <string name="language_system_default">עקוב אחר המערכת</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">זמן התקנה (ישן)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">דחיית הרשאה</string>
-    <string name="grant_authorization">הרשאות</string>
-    <string name="unmount_modules">מבטל עיגון של עיגוני מודולים</string>
-    <string name="disable_unmount">השבת ביטול עיגון של עיגון מודולים</string>
     <string name="expand_menu">הרחב תפריט</string>
     <string name="collapse_menu">כווץ את התפריט</string>
-    <string name="scroll_to_top">למעלה</string>
-    <string name="scroll_to_bottom">למטה</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">מיין לפי</string>
     <string name="show_more_module_info">הצג מידע נוסף על המודול</string>

@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">Nabigo ang pag-restore ng allowlist: %1$s</string>
     <string name="backup_allowlist">I-backup ang Allowlist</string>
     <string name="restore_allowlist">Ibalik ang Allowlist</string>
-    <string name="settings_change_background">Palitan ang larawan sa background</string>
-    <string name="settings_change_background_summary">Pumili ng bagong larawan habang pinapanatili ang opacity ng card at mga setting ng pagdidilim</string>
     <string name="home_android_version">Bersyon ng Android</string>
     <string name="home_device_model">Modelo ng device</string>
     <string name="su_not_allowed">Hindi pinapayagang magbigay ng superuser sa %s</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">Hindi sinusuportahan ng kernel ang feature na ito</string>
     <string name="feature_status_managed_summary">Pinamamahalaan ng isang module ang feature na ito</string>
     <string name="module_install_multiple_confirm_with_names">Sigurado ka bang gusto mong i-install ang sumusunod na %1$d module? \n\n%2$s</string>
-    <string name="more_settings">Higit pang mga setting</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Naka-enable</string>
     <string name="selinux_disabled">Naka-disable</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Sundan ang system</string>
     <string name="theme_light">Maliwanag</string>
     <string name="theme_dark">Madilim</string>
-    <string name="dynamic_color_title">Mga dynamic na kulay</string>
-    <string name="dynamic_color_summary">Mga dynamic na kulay gamit ang mga tema ng system</string>
-    <string name="choose_theme_color">Pumili ng kulay ng tema</string>
     <string name="reboot_complete_title">Tapos na ang paglilinis</string>
     <string name="reboot_complete_msg">I-reboot kaagad?</string>
     <string name="yes">Oo</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Inilapat na DPI</string>
     <string name="app_dpi_summary">Ayusin ang density ng display ng screen para sa kasalukuyang application lamang</string>
-    <string name="dpi_size_small">Maliit</string>
-    <string name="dpi_size_medium">Katamtaman</string>
-    <string name="dpi_size_large">Malaki</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">Kumpirmahin ang pagbabago ng DPI</string>
     <string name="dpi_confirm_message">Sigurado ka bang gusto mong baguhin ang DPI ng application mula %1$d patungong %2$d?</string>
     <string name="dpi_confirm_summary">Kailangang i-restart ang application para mailapat ang mga bagong DPI setting, hindi ito nakakaapekto sa status bar ng system o sa ibang application</string>
-    <string name="dpi_applied_success">Naitakda ang DPI sa %1$d, magiging epektibo pagkatapos i-restart ang application</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Wika ng App</string>
     <string name="language_system_default">Sundan ang System</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">Oras ng pag-install (pinakaluma muna)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Tanggihan ang awtorisasyon</string>
-    <string name="grant_authorization">Mga awtorisasyon</string>
-    <string name="unmount_modules">Ina-unmount ang mga Module Mount</string>
-    <string name="disable_unmount">I-disable ang pag-unmount ng module mount</string>
     <string name="expand_menu">Palawakin ang menu</string>
     <string name="collapse_menu">Itago ang menu</string>
-    <string name="scroll_to_top">Itaas</string>
-    <string name="scroll_to_bottom">Ibaba</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Ayusin ayon sa</string>
     <string name="show_more_module_info">Ipakita ang Higit Pang Module Info</string>

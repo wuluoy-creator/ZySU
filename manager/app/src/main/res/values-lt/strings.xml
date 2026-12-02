@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">Leidžiamųjų sąrašo atkūrimas nepavyko: %1$s</string>
     <string name="backup_allowlist">Sukurti leidžiamųjų sąrašo atsarginę kopiją</string>
     <string name="restore_allowlist">Atkurti leidžiamųjų sąrašą</string>
-    <string name="settings_change_background">Keisti fono vaizdą</string>
-    <string name="settings_change_background_summary">Pasirinkite naują vaizdą išsaugodami kortelių nepermatomumo ir fono pritemdymo nustatymus</string>
     <string name="home_android_version">Android versija</string>
     <string name="home_device_model">Įrenginio modelis</string>
     <string name="su_not_allowed">Supervartotojo teisių suteikimas %s neleidžiamas</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">Branduolys nepalaiko šios funkcijos</string>
     <string name="feature_status_managed_summary">Šią funkciją valdo modulis</string>
     <string name="module_install_multiple_confirm_with_names">Ar tikrai norite įdiegti šiuos %1$d modulius? \n\n%2$s</string>
-    <string name="more_settings">Daugiau parametrų</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Įjungta</string>
     <string name="selinux_disabled">Išjungta</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">Sekti sistemą</string>
     <string name="theme_light">Šviesi</string>
     <string name="theme_dark">Tamsi</string>
-    <string name="dynamic_color_title">Dinaminės spalvos</string>
-    <string name="dynamic_color_summary">Dinaminės spalvos naudojant sistemos temas</string>
-    <string name="choose_theme_color">Pasirinkite temos spalvą</string>
     <string name="reboot_complete_title">Valymas baigtas</string>
     <string name="reboot_complete_msg">Paleisti iš naujo nedelsiant?</string>
     <string name="yes">Taip</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Pritaikytas DPI</string>
     <string name="app_dpi_summary">Reguliuoti ekrano rodymo tankį tik dabartinei programai</string>
-    <string name="dpi_size_small">Mažas</string>
-    <string name="dpi_size_medium">Vidutinis</string>
-    <string name="dpi_size_large">Didelis</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">Patvirtinti DPI keitimą</string>
     <string name="dpi_confirm_message">Ar tikrai norite pakeisti programos DPI iš %1$d į %2$d?</string>
     <string name="dpi_confirm_summary">Programą reikia paleisti iš naujo, kad būtų pritaikyti nauji DPI parametrai; tai neturi įtakos sistemos būsenos juostai ar kitoms programoms</string>
-    <string name="dpi_applied_success">DPI nustatytas į %1$d, įsigalios paleidus programą iš naujo</string>
     <!-- Language settings related strings -->
     <string name="settings_language">Programos kalba</string>
     <string name="language_system_default">Sekti sistemą</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">Diegimo laikas (pirmiausia seniausias)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Atšaukti autorizaciją</string>
-    <string name="grant_authorization">Autorizuoti</string>
-    <string name="unmount_modules">Atjungti modulių prijungimus</string>
-    <string name="disable_unmount">Išjungti modulių prijungimų atjungimą</string>
     <string name="expand_menu">Išskleisti meniu</string>
     <string name="collapse_menu">Sutraukti meniu</string>
-    <string name="scroll_to_top">Viršuje</string>
-    <string name="scroll_to_bottom">Apačioje</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Rūšiuoti pagal</string>
     <string name="show_more_module_info">Rodyti daugiau modulio informacijos</string>

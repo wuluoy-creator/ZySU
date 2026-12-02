@@ -34,7 +34,7 @@ fun ActivityIndicator(modifier: Modifier = Modifier, color: Color = CouiTheme.co
 }
 
 @Composable
-fun ProgressTrack(progress: (() -> Float)? = null, modifier: Modifier = Modifier,
+fun ProgressTrack(modifier: Modifier = Modifier, progress: (() -> Float)? = null,
     color: Color = CouiTheme.colorScheme.accent, trackColor: Color = CouiTheme.colorScheme.outlineVariant) {
     val fraction = progress?.invoke()?.coerceIn(0f, 1f)
     val phase = if (fraction == null) {

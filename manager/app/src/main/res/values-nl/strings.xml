@@ -156,8 +156,6 @@
     <string name="allowlist_restore_failed">Herstel van toegestane lijst mislukt: %1$s</string>
     <string name="backup_allowlist">Toegestane lijst back-uppen</string>
     <string name="restore_allowlist">Toegestane lijst herstellen</string>
-    <string name="settings_change_background">Achtergrondafbeelding wijzigen</string>
-    <string name="settings_change_background_summary">Kies een nieuwe afbeelding en behoud de dekking van kaarten en de diminstellingen</string>
     <string name="home_android_version">Android-versie</string>
     <string name="home_device_model">Apparaatmodel</string>
     <string name="su_not_allowed">Supergebruiker verlenen aan %s is niet toegestaan</string>
@@ -166,7 +164,6 @@
     <string name="feature_status_unsupported_summary">De kernel ondersteunt deze functie niet</string>
     <string name="feature_status_managed_summary">Deze functie wordt beheerd door een module</string>
     <string name="module_install_multiple_confirm_with_names">Weet je zeker dat je de volgende %1$d modules wilt installeren? \n\n%2$s</string>
-    <string name="more_settings">Meer instellingen</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">Ingeschakeld</string>
     <string name="selinux_disabled">Uitgeschakeld</string>
@@ -186,9 +183,6 @@
     <string name="theme_follow_system">Systeem volgen</string>
     <string name="theme_light">Licht</string>
     <string name="theme_dark">Donker</string>
-    <string name="dynamic_color_title">Dynamische kleuren</string>
-    <string name="dynamic_color_summary">Dynamische kleuren op basis van systeemthema\'s</string>
-    <string name="choose_theme_color">Kies een themakleur</string>
     <string name="reboot_complete_title">Opschonen voltooid</string>
     <string name="reboot_complete_msg">Nu meteen herstarten?</string>
     <string name="yes">Ja</string>
@@ -220,16 +214,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">Toegepaste DPI</string>
     <string name="app_dpi_summary">Pas de schermweergavedichtheid alleen voor de huidige applicatie aan</string>
-    <string name="dpi_size_small">Klein</string>
-    <string name="dpi_size_medium">Gemiddeld</string>
-    <string name="dpi_size_large">Groot</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">DPI-wijziging bevestigen</string>
     <string name="dpi_confirm_message">Weet je zeker dat je de DPI van de applicatie wilt wijzigen van %1$d naar %2$d?</string>
     <string name="dpi_confirm_summary">De applicatie moet opnieuw worden gestart om de nieuwe DPI-instellingen toe te passen; dit heeft geen invloed op de systeemstatusbalk of andere applicaties</string>
-    <string name="dpi_applied_success">DPI ingesteld op %1$d, van kracht na het opnieuw starten van de applicatie</string>
     <!-- Language settings related strings -->
     <string name="settings_language">App-taal</string>
     <string name="language_system_default">Systeem volgen</string>
@@ -248,14 +236,8 @@
     <string name="sort_install_time_old">Installatietijd (oudste eerst)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">Autorisatie intrekken</string>
-    <string name="grant_authorization">Autoriseren</string>
-    <string name="unmount_modules">Modulekoppelingen ontkoppelen</string>
-    <string name="disable_unmount">Het ontkoppelen van modulekoppelingen uitschakelen</string>
     <string name="expand_menu">Menu uitvouwen</string>
     <string name="collapse_menu">Menu samenvouwen</string>
-    <string name="scroll_to_top">Boven</string>
-    <string name="scroll_to_bottom">Onder</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">Sorteren op</string>
     <string name="show_more_module_info">Meer module-info weergeven</string>

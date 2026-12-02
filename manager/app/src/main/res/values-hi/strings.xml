@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">अनुमति सूची पुनर्स्थापना विफल: %1$s</string>
     <string name="backup_allowlist">अनुमति सूची का बैकअप लें</string>
     <string name="restore_allowlist">अनुमति सूची पुनर्स्थापित करें</string>
-    <string name="settings_change_background">पृष्ठभूमि चित्र बदलें</string>
-    <string name="settings_change_background_summary">कार्ड की अपारदर्शिता और पृष्ठभूमि मंद करने की सेटिंग रखते हुए नया चित्र चुनें</string>
     <string name="home_android_version">Android संस्करण</string>
     <string name="home_device_model">डिवाइस मॉडल</string>
     <string name="su_not_allowed">%s को सुपरयूज़र प्रदान करने की अनुमति नहीं है</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">कर्नेल इस सुविधा का समर्थन नहीं करता</string>
     <string name="feature_status_managed_summary">यह सुविधा एक मॉड्यूल द्वारा प्रबंधित है</string>
     <string name="module_install_multiple_confirm_with_names">क्या आप वाकई निम्नलिखित %1$d मॉड्यूल इंस्टॉल करना चाहते हैं? \n\n%2$s</string>
-    <string name="more_settings">अधिक सेटिंग्स</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">सक्षम</string>
     <string name="selinux_disabled">अक्षम</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">सिस्टम का पालन करें</string>
     <string name="theme_light">हल्का</string>
     <string name="theme_dark">गहरा</string>
-    <string name="dynamic_color_title">डायनामिक रंग</string>
-    <string name="dynamic_color_summary">सिस्टम थीम का उपयोग करके डायनामिक रंग</string>
-    <string name="choose_theme_color">एक थीम रंग चुनें</string>
     <string name="reboot_complete_title">सफाई पूर्ण</string>
     <string name="reboot_complete_msg">तुरंत रीबूट करें?</string>
     <string name="yes">हां</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">लागू DPI</string>
     <string name="app_dpi_summary">केवल वर्तमान एप्लिकेशन के लिए स्क्रीन प्रदर्शन घनत्व समायोजित करें</string>
-    <string name="dpi_size_small">छोटा</string>
-    <string name="dpi_size_medium">मध्यम</string>
-    <string name="dpi_size_large">बड़ा</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">DPI परिवर्तन की पुष्टि करें</string>
     <string name="dpi_confirm_message">क्या आप वाकई एप्लिकेशन DPI को %1$d से %2$d में बदलना चाहते हैं?</string>
     <string name="dpi_confirm_summary">नई DPI सेटिंग्स लागू करने के लिए एप्लिकेशन को पुनः आरंभ करने की आवश्यकता है, यह सिस्टम स्थिति बार या अन्य एप्लिकेशन को प्रभावित नहीं करता</string>
-    <string name="dpi_applied_success">DPI को %1$d पर सेट किया गया, एप्लिकेशन को पुनः आरंभ करने के बाद प्रभावी होगा</string>
     <!-- Language settings related strings -->
     <string name="settings_language">ऐप भाषा</string>
     <string name="language_system_default">सिस्टम का पालन करें</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">स्थापना का समय (सबसे पुराना पहले)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">प्राधिकरण अस्वीकार</string>
-    <string name="grant_authorization">प्राधिकरण</string>
-    <string name="unmount_modules">मॉड्यूल माउंट को अनमाउंट किया जा रहा है</string>
-    <string name="disable_unmount">मॉड्यूल माउंटिंग अनमाउंट अक्षम करें</string>
     <string name="expand_menu">मेनू विस्तृत करें</string>
     <string name="collapse_menu">मेनू बंद करें</string>
-    <string name="scroll_to_top">शीर्ष</string>
-    <string name="scroll_to_bottom">नीचे</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">इसके अनुसार क्रमबद्ध करें</string>
     <string name="show_more_module_info">अधिक मॉड्यूल जानकारी दिखाएं</string>

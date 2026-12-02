@@ -154,8 +154,6 @@
     <string name="allowlist_restore_failed">허용 목록 복원 실패: %1$s</string>
     <string name="backup_allowlist">허용 목록 백업</string>
     <string name="restore_allowlist">허용 목록 복원</string>
-    <string name="settings_change_background">배경 이미지 변경</string>
-    <string name="settings_change_background_summary">카드 불투명도와 배경 어둡게 설정을 유지하면서 새 이미지를 선택하세요</string>
     <string name="home_android_version">Android 버전</string>
     <string name="home_device_model">기기 모델</string>
     <string name="su_not_allowed">%s에 슈퍼유저 권한을 부여할 수 없습니다</string>
@@ -164,7 +162,6 @@
     <string name="feature_status_unsupported_summary">커널이 이 기능을 지원하지 않습니다</string>
     <string name="feature_status_managed_summary">이 기능은 모듈에 의해 관리됩니다</string>
     <string name="module_install_multiple_confirm_with_names">다음 %1$d개의 모듈을 설치하시겠습니까? \n\n%2$s</string>
-    <string name="more_settings">추가 설정</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">활성화됨</string>
     <string name="selinux_disabled">비활성화됨</string>
@@ -184,9 +181,6 @@
     <string name="theme_follow_system">시스템 설정 따르기</string>
     <string name="theme_light">밝게</string>
     <string name="theme_dark">어둡게</string>
-    <string name="dynamic_color_title">동적 색상</string>
-    <string name="dynamic_color_summary">시스템 테마를 사용한 동적 색상</string>
-    <string name="choose_theme_color">테마 색상 선택</string>
     <string name="reboot_complete_title">정리 완료</string>
     <string name="reboot_complete_msg">지금 바로 재부팅하시겠습니까?</string>
     <string name="yes">예</string>
@@ -218,16 +212,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">적용된 DPI</string>
     <string name="app_dpi_summary">현재 애플리케이션에만 화면 표시 밀도를 조정합니다</string>
-    <string name="dpi_size_small">작게</string>
-    <string name="dpi_size_medium">보통</string>
-    <string name="dpi_size_large">크게</string>
-    <string name="dpi_size_extra_large">oversize</string>
-    <string name="dpi_size_custom">customizable</string>
     <string name="dpi_apply_settings">Applying DPI settings</string>
     <string name="dpi_confirm_title">DPI 변경 확인</string>
     <string name="dpi_confirm_message">애플리케이션 DPI를 %1$d에서 %2$d(으)로 변경하시겠습니까?</string>
     <string name="dpi_confirm_summary">새 DPI 설정을 적용하려면 애플리케이션을 다시 시작해야 합니다. 시스템 상태 표시줄이나 다른 애플리케이션에는 영향을 주지 않습니다</string>
-    <string name="dpi_applied_success">DPI가 %1$d(으)로 설정되었습니다. 애플리케이션 재시작 후 적용됩니다</string>
     <!-- Language settings related strings -->
     <string name="settings_language">앱 언어</string>
     <string name="language_system_default">시스템 설정 따르기</string>
@@ -246,14 +234,8 @@
     <string name="sort_install_time_old">설치 시간(오래된 것부터)</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">권한 취소</string>
-    <string name="grant_authorization">권한 부여</string>
-    <string name="unmount_modules">모듈 마운트 해제</string>
-    <string name="disable_unmount">모듈 마운트 해제 비활성화</string>
     <string name="expand_menu">메뉴 펼치기</string>
     <string name="collapse_menu">메뉴 접기</string>
-    <string name="scroll_to_top">맨 위</string>
-    <string name="scroll_to_bottom">맨 아래</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">정렬 기준</string>
     <string name="show_more_module_info">모듈 정보 더 보기</string>

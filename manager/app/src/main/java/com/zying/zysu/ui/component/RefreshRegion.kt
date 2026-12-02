@@ -54,8 +54,10 @@ fun RefreshRegion(
         if (isRefreshing) {
             ActivityIndicator(Modifier.align(Alignment.TopCenter).padding(top = indicatorTopPadding + 8.dp))
         } else if (drag > 0) {
-            ProgressTrack({ (drag / threshold).coerceIn(0f, 1f) }, Modifier.align(Alignment.TopCenter)
-                .padding(top = indicatorTopPadding).width(72.dp))
+            ProgressTrack(
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = indicatorTopPadding).width(72.dp),
+                progress = { (drag / threshold).coerceIn(0f, 1f) },
+            )
         }
     }
 }

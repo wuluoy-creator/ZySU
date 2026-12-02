@@ -789,8 +789,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
-            // Robolectric resolves Android runtimes independently of Gradle's repositories.
-            test.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            // The Maven Central endpoint rate-limits these large runtime downloads in CI.
+            test.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         }
     }
 

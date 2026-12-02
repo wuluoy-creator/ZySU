@@ -157,8 +157,6 @@
     <string name="allowlist_restore_failed">應用程式清單還原失敗：%1$s</string>
     <string name="backup_allowlist">備份應用程式清單</string>
     <string name="restore_allowlist">還原應用程式清單</string>
-    <string name="settings_change_background">更換背景圖片</string>
-    <string name="settings_change_background_summary">選擇新圖片，並保留卡片不透明度與背景調暗等設定</string>
     <string name="home_android_version">Android 版本</string>
     <string name="home_device_model">裝置型號</string>
     <string name="su_not_allowed">不允許授予 %s 超級使用者權限</string>
@@ -169,7 +167,6 @@
     <string name="feature_status_unsupported_summary">核心不支援此功能</string>
     <string name="feature_status_managed_summary">這個功能由模組管理</string>
     <string name="module_install_multiple_confirm_with_names">確定要安裝以下 %1$d 個模組嗎？\n\n%2$s</string>
-    <string name="more_settings">更多設定</string>
     <string name="selinux">SELinux</string>
     <string name="selinux_enabled">嚴格模式</string>
     <string name="selinux_disabled">已停用</string>
@@ -189,9 +186,6 @@
     <string name="theme_follow_system">跟隨系統</string>
     <string name="theme_light">淺色</string>
     <string name="theme_dark">深色</string>
-    <string name="dynamic_color_title">動態顏色</string>
-    <string name="dynamic_color_summary">使用系統主題的動態顏色</string>
-    <string name="choose_theme_color">選擇主題顏色</string>
     <string name="reboot_complete_title">刷寫完成</string>
     <string name="reboot_complete_msg">是否立即重新啟動？</string>
     <string name="yes">是</string>
@@ -223,16 +217,10 @@
     <!-- DPI setting related strings -->
     <string name="app_dpi_title">應用程式 DPI</string>
     <string name="app_dpi_summary">僅調整目前應用程式的螢幕顯示密度</string>
-    <string name="dpi_size_small">小</string>
-    <string name="dpi_size_medium">中</string>
-    <string name="dpi_size_large">大</string>
-    <string name="dpi_size_extra_large">超大</string>
-    <string name="dpi_size_custom">自訂</string>
     <string name="dpi_apply_settings">套用 DPI 設定</string>
     <string name="dpi_confirm_title">確認更改 DPI</string>
     <string name="dpi_confirm_message">您確定要將應用程式 DPI 從 %1$d 更改為 %2$d 嗎？</string>
     <string name="dpi_confirm_summary">應用程式需重新啟動以套用新的 DPI 設定，不會影響系統狀態列或其他應用程式</string>
-    <string name="dpi_applied_success">DPI 已設為 %1$d，重新啟動應用程式後生效</string>
     <!-- Language settings related strings -->
     <string name="settings_language">應用程式語言</string>
     <string name="language_system_default">跟隨系統</string>
@@ -251,14 +239,8 @@
     <string name="sort_install_time_old">安裝時間（舊）</string>
     <!-- 状态相关 -->
     <!-- 标签相关 -->
-    <string name="deny_authorization">取消授權</string>
-    <string name="grant_authorization">授權</string>
-    <string name="unmount_modules">卸載模組掛載</string>
-    <string name="disable_unmount">停用卸載模組掛載</string>
     <string name="expand_menu">展開選單</string>
     <string name="collapse_menu">收合選單</string>
-    <string name="scroll_to_top">頂部</string>
-    <string name="scroll_to_bottom">底部</string>
     <!-- BottomSheet相关 -->
     <string name="sort_options">排序方式</string>
     <string name="show_more_module_info">顯示更多模組資訊</string>
