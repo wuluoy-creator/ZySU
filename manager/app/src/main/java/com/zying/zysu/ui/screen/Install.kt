@@ -1200,7 +1200,7 @@ private fun SelectInstallMethod(
                                 color = if (option.javaClass == selectedOption?.javaClass)
                                     MaterialTheme.colorScheme.secondaryContainer.copy(alpha = cardAlpha)
                                 else
-                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = cardAlpha),
+                                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = cardAlpha),
                                 shape = optionShape,
                                 border = getCardBorder(),
                                 modifier = Modifier

@@ -143,8 +143,9 @@ internal fun AnimatedContentTransitionScope<NavBackStackEntry>.standardPageExit(
 ): ExitTransition = when {
     tabSwitch(bottomBarRoutes) -> fadeOut(tween(TabFadeDurationMillis, easing = FastOutSlowInEasing))
     returningToTab(bottomBarRoutes) -> slideOutHorizontally(PageExitSpec) { it }
-    else -> slideOutHorizontally(PageExitSpec) { -it / 4 } +
-        fadeOut(PageFadeSpec, targetAlpha = 0.55f)
+    // Fade fully out: the exiting page can linger until the entering page settles, and a
+    // partial target would make the last visible frame pop when the content is disposed.
+    else -> slideOutHorizontally(PageExitSpec) { -it / 4 } + fadeOut(PageFadeSpec)
 }
 
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.standardPagePopEnter(
