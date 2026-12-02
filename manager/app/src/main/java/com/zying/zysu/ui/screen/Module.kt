@@ -32,7 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.Icons
@@ -90,7 +89,6 @@ import com.zying.zysu.ui.theme.CardConfig
 import com.zying.zysu.ui.theme.UtilityPreviewTheme
 import com.zying.zysu.ui.theme.getCardElevation
 import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.util.*
 import com.zying.zysu.ui.util.module.ModuleUtils
 import com.zying.zysu.ui.util.module.Shortcut
@@ -434,11 +432,7 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
             AnimatedFab(visibilityState = fabTransition) {
                 ExtendedFloatingActionButton(
                     modifier = Modifier.padding(bottom = LocalBottomBarPadding.current),
-                    shape = if (isExpressiveUi) {
-                        CircleShape
-                    } else {
-                        FloatingActionButtonDefaults.shape
-                    },
+                    shape = CircleShape,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     containerColor = MaterialTheme.colorScheme.primary,
                     onClick = {
@@ -585,7 +579,7 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                     Surface(
                         modifier = Modifier.padding(vertical = 11.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = CircleShape
                     ) {
                         Box(
                             Modifier.size(
@@ -681,7 +675,7 @@ internal fun ModulePage(navigator: DestinationsNavigator) {
                         modifier = Modifier
                             .padding(vertical = 16.dp)
                             .size(100.dp)
-                            .clip(RoundedCornerShape(25.dp))
+                            .clip(MaterialTheme.shapes.extraLarge)
                     ) {
                         val preview = shortcutPreviewIcon.value
                         if (preview != null) {
@@ -1486,7 +1480,7 @@ private fun ModuleTag(
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.extraSmall,
         color = containerColor,
         contentColor = contentColor,
     ) {

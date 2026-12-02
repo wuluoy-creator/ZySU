@@ -6,7 +6,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -38,8 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -102,7 +99,6 @@ import com.zying.zysu.ui.component.YukiSwitch
 import com.zying.zysu.ui.theme.CardStyleProvider.getCardColors
 import com.zying.zysu.ui.theme.CardStyleProvider.getCardBorder
 import com.zying.zysu.ui.theme.CardStyleProvider.getCardElevation
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.util.download
 import com.zying.zysu.ui.util.DownloadHandle
 import com.zying.zysu.ui.util.DownloadProgress
@@ -136,7 +132,7 @@ private fun RepositoryCard(
             contentColor = contentColor ?: MaterialTheme.colorScheme.onSurface,
         )
     }
-    val resolvedShape = shape ?: RoundedCornerShape(28.dp)
+    val resolvedShape = shape ?: MaterialTheme.shapes.extraLarge
     val outlinedModifier = modifier.border(
         getCardBorder(),
         resolvedShape,
@@ -170,17 +166,13 @@ private fun RepositoryButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    if (isExpressiveUi) {
-        Button(
-            onClick = onClick,
-            shapes = ButtonDefaults.shapes(),
-            modifier = modifier,
-            enabled = enabled,
-            content = content,
-        )
-    } else {
-        Button(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
-    }
+    Button(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier,
+        enabled = enabled,
+        content = content,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -191,17 +183,13 @@ private fun RepositoryOutlinedButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    if (isExpressiveUi) {
-        OutlinedButton(
-            onClick = onClick,
-            shapes = ButtonDefaults.shapes(),
-            modifier = modifier,
-            enabled = enabled,
-            content = content,
-        )
-    } else {
-        OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
-    }
+    OutlinedButton(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier,
+        enabled = enabled,
+        content = content,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -212,17 +200,13 @@ private fun RepositoryTextButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    if (isExpressiveUi) {
-        TextButton(
-            onClick = onClick,
-            shapes = ButtonDefaults.shapes(),
-            modifier = modifier,
-            enabled = enabled,
-            content = content,
-        )
-    } else {
-        TextButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
-    }
+    TextButton(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier,
+        enabled = enabled,
+        content = content,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -233,17 +217,13 @@ private fun RepositoryIconButton(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    if (isExpressiveUi) {
-        IconButton(
-            onClick = onClick,
-            shapes = IconButtonDefaults.shapes(),
-            modifier = modifier,
-            enabled = enabled,
-            content = content,
-        )
-    } else {
-        IconButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
-    }
+    IconButton(
+        onClick = onClick,
+        shapes = IconButtonDefaults.shapes(),
+        modifier = modifier,
+        enabled = enabled,
+        content = content,
+    )
 }
 
 @Composable
@@ -257,7 +237,7 @@ private fun RepositoryFilterChip(
         selected = selected,
         onClick = onClick,
         enabled = enabled,
-        shape = if (isExpressiveUi) CircleShape else FilterChipDefaults.shape,
+        shape = CircleShape,
         label = label,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -652,7 +632,7 @@ fun RepositorySourcesScreen(navigator: DestinationsNavigator) {
             if (section == RepositorySourcesSection.SOURCES) {
                 FloatingActionButton(
                     onClick = { showAddDialog = true },
-                    shape = if (isExpressiveUi) CircleShape else FloatingActionButtonDefaults.shape,
+                    shape = CircleShape,
                 ) {
                     YukiIcon(Icons.Outlined.Add, stringResource(R.string.repository_add_source))
                 }
@@ -1472,7 +1452,7 @@ private fun RepositoryNotice(title: String, message: String, error: Boolean) {
             Column {
                 Text(
                     title,
-                    fontWeight = if (isExpressiveUi) FontWeight.Normal else FontWeight.SemiBold,
+                    fontWeight = FontWeight.Normal,
                 )
                 Text(message, style = MaterialTheme.typography.bodyMedium)
             }

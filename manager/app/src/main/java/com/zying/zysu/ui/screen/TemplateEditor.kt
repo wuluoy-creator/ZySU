@@ -37,7 +37,6 @@ import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
 import com.zying.zysu.ui.component.profile.RootProfileConfig
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.util.deleteAppProfileTemplate
 import com.zying.zysu.ui.util.getAppProfileTemplate
 import com.zying.zysu.ui.util.setAppProfileTemplate
@@ -112,7 +111,7 @@ fun TemplateEditorScreen(
     ) { innerPadding ->
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme.copy(
-                surface = if (isExpressiveUi) Color.Transparent else MaterialTheme.colorScheme.surface
+                surface = Color.Transparent
             )
         ) {
             YukiPanel(
@@ -302,7 +301,7 @@ private fun TextEdit(
 ) {
     ListItem(
         colors = ListItemDefaults.colors(
-            containerColor = if (isExpressiveUi) Color.Transparent else MaterialTheme.colorScheme.surface,
+            containerColor = Color.Transparent,
         ),
         content = {
         val keyboardController = LocalSoftwareKeyboardController.current

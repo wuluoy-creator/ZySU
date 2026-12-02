@@ -75,7 +75,6 @@ import com.zying.zysu.ui.theme.getCardBorder
 import com.zying.zysu.ui.theme.getCardColors
 import com.zying.zysu.ui.theme.getCardShape
 import com.zying.zysu.ui.theme.getCardElevation
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.theme.UtilityPreviewTheme
 import com.zying.zysu.ui.util.LocalSnackbarHost
 import com.zying.zysu.ui.util.KsuCli
@@ -412,39 +411,29 @@ private fun RebootDropdownItem(
     count: Int,
     onSelected: () -> Unit,
 ) {
-    if (isExpressiveUi) {
-        val shape = MenuDefaults.itemShape(index, count).shape
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = ListItemDefaults.SegmentedGap / 2)
-                .defaultMinSize(minHeight = 48.dp)
-                .clip(shape)
-                .background(
-                    MaterialTheme.colorScheme.surfaceContainer.copy(
-                        alpha = CardConfig.cardAlpha
-                    )
+    val shape = MenuDefaults.itemShape(index, count).shape
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = ListItemDefaults.SegmentedGap / 2)
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(shape)
+            .background(
+                MaterialTheme.colorScheme.surfaceContainer.copy(
+                    alpha = CardConfig.cardAlpha
                 )
-                .clickable {
-                    onSelected()
-                    reboot(option.reason)
-                }
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(option.label),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Normal,
             )
-        }
-    } else {
-        DropdownMenuItem(
-            text = { Text(stringResource(option.label)) },
-            onClick = {
+            .clickable {
                 onSelected()
                 reboot(option.reason)
-            },
+            }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(option.label),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Normal,
         )
     }
 }

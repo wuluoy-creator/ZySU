@@ -51,7 +51,7 @@ import com.zying.zysu.R
 import com.zying.zysu.ui.theme.ExpressiveListGroupMinHeight
 import com.zying.zysu.ui.theme.getCardColors
 import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.isExpressiveUi
+import com.zying.zysu.ui.theme.getCardShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ui.screen.partition.PartitionManagerHelper
@@ -480,11 +480,7 @@ private fun Ak3SlotSelector(
                         } else {
                             null
                         },
-                        shape = if (isExpressiveUi) {
-                            CircleShape
-                        } else {
-                            FilterChipDefaults.shape
-                        },
+                        shape = CircleShape,
                     )
                 }
         }
@@ -507,67 +503,35 @@ private fun Ak3MkbootfsOption(
     val title = resources.getString(R.string.partition_ak3_use_mkbootfs)
     val summary = resources.getString(R.string.partition_ak3_use_mkbootfs_summary)
 
-    if (isExpressiveUi) {
-        Card(
-            onClick = { onCheckedChange(!checked) },
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            colors = getCardColors(MaterialTheme.colorScheme.surfaceContainer),
-            border = getCardBorder(),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = ExpressiveListGroupMinHeight)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Normal,
-                    )
-                    Text(
-                        text = summary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                YukiSwitch(
-                    checked = checked,
-                    onCheckedChange = onCheckedChange,
-                    enabled = enabled,
-                )
-            }
-        }
-    } else {
-        HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+    Card(
+        onClick = { onCheckedChange(!checked) },
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = getCardColors(MaterialTheme.colorScheme.surfaceContainer),
+        border = getCardBorder(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp),
+                .defaultMinSize(minHeight = ExpressiveListGroupMinHeight)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Normal,
                 )
                 Text(
                     text = summary,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -584,8 +548,10 @@ private fun Ak3MkbootfsOption(
 fun InstallItemCard(zipFile: ZipFileInfo) {
     val resources = LocalResources.current
 
+    val cardShape = getCardShape()
     ElevatedCard(
-        modifier = Modifier.fillMaxWidth().border(getCardBorder(), CardDefaults.elevatedShape),
+        modifier = Modifier.fillMaxWidth().border(getCardBorder(), cardShape),
+        shape = cardShape,
         colors = CardDefaults.elevatedCardColors(
             containerColor = when (zipFile.type) {
                 ZipType.MODULE -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)

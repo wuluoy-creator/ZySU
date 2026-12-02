@@ -60,7 +60,6 @@ import com.zying.zysu.ui.theme.CardConfig.cardAlpha
 import com.zying.zysu.ui.theme.getCardBorder
 import com.zying.zysu.ui.theme.getCardColors
 import com.zying.zysu.ui.theme.getCardElevation
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.util.*
 import com.zying.zysu.ui.viewmodel.SuperUserViewModel
 import com.zying.zysu.ui.viewmodel.getTemplateInfoById
@@ -80,11 +79,7 @@ fun AppProfileScreen(
     val context = LocalContext.current
     val snackBarHost = LocalSnackbarHost.current
     val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = if (isExpressiveUi) {
-        TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
-    } else {
-        TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
-    }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
     val scope = rememberCoroutineScope()
     val viewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
     val superUserViewModel = viewModel<SuperUserViewModel>(viewModelStoreOwner = viewModelStoreOwner)
@@ -192,7 +187,7 @@ private fun AppProfileInner(
 
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme.copy(
-            surface = if (isExpressiveUi || CardConfig.isCustomBackgroundEnabled) {
+            surface = if (CardConfig.isCustomBackgroundEnabled) {
                 Color.Transparent
             } else {
                 MaterialTheme.colorScheme.surfaceContainerLow
@@ -413,17 +408,7 @@ private fun ProfileSurface(
     elevation: CardElevation = CardDefaults.elevatedCardElevation(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (isExpressiveUi) {
-        YukiPanel(modifier = modifier, content = content)
-    } else {
-        ElevatedCard(
-            modifier = modifier.border(getCardBorder(), shape),
-            shape = shape,
-            colors = colors,
-            elevation = elevation,
-            content = content,
-        )
-    }
+    YukiPanel(modifier = modifier, content = content)
 }
 
 @Composable
@@ -433,101 +418,54 @@ private fun SharedUidAppsCard(
 ) {
     val context = LocalContext.current
 
-    if (isExpressiveUi) {
-        Text(
-            text = stringResource(R.string.group_contains_apps, apps.size),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Normal,
-            color = MaterialTheme.colorScheme.primary,
+    Text(
+        text = stringResource(R.string.group_contains_apps, apps.size),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Normal,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+    )
+    apps.forEachIndexed { index, app ->
+        val shape = ListItemDefaults.segmentedShapes(index, apps.size).shape
+        ListItem(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-        )
-        apps.forEachIndexed { index, app ->
-            val shape = ListItemDefaults.segmentedShapes(index, apps.size).shape
-            ListItem(
-                modifier = Modifier
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = ListItemDefaults.SegmentedGap / 2,
-                    )
-                    .clip(shape)
-                    .border(getCardBorder(), shape)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = cardAlpha)
-                    ),
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                content = {
-                    Text(
-                        text = app.label,
-                        fontWeight = FontWeight.Normal,
-                        maxLines = Int.MAX_VALUE,
-                    )
-                },
-                supportingContent = {
-                    Text(
-                        text = app.packageName,
-                        maxLines = Int.MAX_VALUE,
-                    )
-                },
-                leadingContent = {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(app.packageInfo)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = app.label,
-                        modifier = Modifier.size(40.dp),
-                    )
-                },
-            )
-        }
-    } else {
-        ElevatedCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .border(getCardBorder(), MaterialTheme.shapes.medium),
-            shape = MaterialTheme.shapes.medium,
-            colors = cardColors,
-            elevation = getCardElevation(),
-        ) {
-            Text(
-                text = stringResource(R.string.group_contains_apps, apps.size),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-            apps.forEachIndexed { index, app ->
-                if (index > 0) {
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                }
-                ListItem(
-                    content = {
-                        Text(
-                            text = app.label,
-                            maxLines = Int.MAX_VALUE,
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            text = app.packageName,
-                            maxLines = Int.MAX_VALUE,
-                        )
-                    },
-                    leadingContent = {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(app.packageInfo)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = app.label,
-                            modifier = Modifier.size(40.dp),
-                        )
-                    },
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = ListItemDefaults.SegmentedGap / 2,
                 )
-            }
-        }
+                .clip(shape)
+                .border(getCardBorder(), shape)
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = cardAlpha)
+                ),
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            content = {
+                Text(
+                    text = app.label,
+                    fontWeight = FontWeight.Normal,
+                    maxLines = Int.MAX_VALUE,
+                )
+            },
+            supportingContent = {
+                Text(
+                    text = app.packageName,
+                    maxLines = Int.MAX_VALUE,
+                )
+            },
+            leadingContent = {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(app.packageInfo)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = app.label,
+                    modifier = Modifier.size(40.dp),
+                )
+            },
+        )
     }
 }
 

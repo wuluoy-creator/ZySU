@@ -2,7 +2,6 @@ package com.zying.zysu.ui.component
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -33,7 +32,6 @@ import com.zying.zysu.superkey.encodeSuperKey
 import com.zying.zysu.ui.theme.ThemeConfig
 import com.zying.zysu.ui.theme.ThemeColors
 import com.zying.zysu.ui.theme.ThemeManager
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.theme.getCardBorder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -161,16 +159,12 @@ fun SuperKeyDialog(
                     .fillMaxWidth()
                     .clickHapticFeedback()
                     .padding(horizontal = 24.dp),
-                shape = if (isExpressiveUi) MaterialTheme.shapes.extraLarge else RoundedCornerShape(28.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isExpressiveUi) {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    }
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
                 elevation = CardDefaults.cardElevation(
-                    defaultElevation = if (isExpressiveUi) 0.dp else 6.dp
+                    defaultElevation = 0.dp
                 )
             ) {
                 Column(
@@ -192,11 +186,7 @@ fun SuperKeyDialog(
                     // Title
                     Text(
                         text = title,
-                        style = if (isExpressiveUi) {
-                            MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal)
-                        } else {
-                            MaterialTheme.typography.headlineSmall
-                        },
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
@@ -258,7 +248,7 @@ fun SuperKeyDialog(
                         isError = errorMessage != null,
                         supportingText = errorMessage?.let { { Text(it) } },
                         enabled = !isLoading,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))

@@ -11,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -88,7 +87,6 @@ import com.zying.zysu.ui.theme.ThemeManager
 import com.zying.zysu.ui.theme.getCardColors
 import com.zying.zysu.ui.theme.getCardBorder
 import com.zying.zysu.ui.theme.getCardElevation
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.util.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -416,7 +414,7 @@ fun InstallScreen(
     ) { innerPadding ->
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme.copy(
-                surface = if (isExpressiveUi) Color.Transparent else MaterialTheme.colorScheme.surface
+                surface = Color.Transparent
             )
         ) {
             Column(
@@ -912,12 +910,8 @@ fun InstallScreen(
                         Spacer(Modifier.height(16.dp))
                         Text(
                             text = stringResource(R.string.install_advanced_tools),
-                            style = if (isExpressiveUi) {
-                                MaterialTheme.typography.labelLarge
-                            } else {
-                                MaterialTheme.typography.titleMedium
-                            },
-                            fontWeight = if (isExpressiveUi) FontWeight.Normal else null,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
@@ -957,14 +951,10 @@ fun InstallScreen(
                 Button(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = if (isExpressiveUi) 56.dp else 0.dp),
+                        .defaultMinSize(minHeight = 56.dp),
                     enabled = installMethod != null && !isResolvingKmi && isSuperKeyValid,
                     onClick = onClickNext,
-                    shape = if (isExpressiveUi) {
-                        MaterialTheme.shapes.extraLarge
-                    } else {
-                        MaterialTheme.shapes.medium
-                    },
+                    shape = MaterialTheme.shapes.extraLarge,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -991,16 +981,7 @@ private fun InstallMethodSectionSurface(
     elevation: CardElevation = CardDefaults.elevatedCardElevation(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (isExpressiveUi) {
-        Column(modifier = modifier, content = content)
-    } else {
-        ElevatedCard(
-            modifier = modifier.border(getCardBorder(), CardDefaults.elevatedShape),
-            colors = colors,
-            elevation = elevation,
-            content = content,
-        )
-    }
+    Column(modifier = modifier, content = content)
 }
 
 @Composable
@@ -1011,31 +992,14 @@ private fun InstallSurface(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (isExpressiveUi) {
-        YukiPanel(
-            modifier = modifier
-                .clip(MaterialTheme.shapes.extraLarge)
-                .then(
-                    if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-                ),
-            content = content,
-        )
-    } else if (onClick != null) {
-        ElevatedCard(
-            onClick = onClick,
-            modifier = modifier.border(getCardBorder(), CardDefaults.elevatedShape),
-            colors = colors,
-            elevation = elevation,
-            content = content,
-        )
-    } else {
-        ElevatedCard(
-            modifier = modifier.border(getCardBorder(), CardDefaults.elevatedShape),
-            colors = colors,
-            elevation = elevation,
-            content = content,
-        )
-    }
+    YukiPanel(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.extraLarge)
+            .then(
+                if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+            ),
+        content = content,
+    )
 }
 
 @Composable
@@ -1196,7 +1160,7 @@ private fun SelectInstallMethod(
             ) {
                 MaterialTheme(
                     colorScheme = MaterialTheme.colorScheme.copy(
-                        surface = if (isExpressiveUi || CardConfig.isCustomBackgroundEnabled) {
+                        surface = if (CardConfig.isCustomBackgroundEnabled) {
                             Color.Transparent
                         } else {
                             MaterialTheme.colorScheme.surfaceVariant
@@ -1214,67 +1178,38 @@ private fun SelectInstallMethod(
                         content = {
                             Text(
                                 stringResource(R.string.Lkm_install_methods),
-                                style = if (isExpressiveUi) {
-                                    MaterialTheme.typography.labelLarge
-                                } else {
-                                    MaterialTheme.typography.titleMedium
-                                },
-                                fontWeight = if (isExpressiveUi) FontWeight.Normal else null,
-                                color = if (isExpressiveUi) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.primary,
                             )
                         }
                     )
                 }
 
                 Column(
-                    modifier = if (isExpressiveUi) {
-                        Modifier
-                    } else {
-                        Modifier.padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            bottom = 16.dp
-                        )
-                    }
+                    modifier = Modifier
                 ) {
                     radioOptions.forEachIndexed { index, option ->
                             val interactionSource = remember { MutableInteractionSource() }
-                            val optionShape = if (isExpressiveUi) {
-                                if (radioOptions.size == 1) {
-                                    MaterialTheme.shapes.large
-                                } else {
-                                    ListItemDefaults.segmentedShapes(index, radioOptions.size).shape
-                                }
+                            val optionShape = if (radioOptions.size == 1) {
+                                MaterialTheme.shapes.large
                             } else {
-                                MaterialTheme.shapes.medium
+                                ListItemDefaults.segmentedShapes(index, radioOptions.size).shape
                             }
                             Surface(
                                 color = if (option.javaClass == selectedOption?.javaClass)
                                     MaterialTheme.colorScheme.secondaryContainer.copy(alpha = cardAlpha)
-                                else if (isExpressiveUi)
-                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = cardAlpha)
                                 else
-                                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = cardAlpha),
+                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = cardAlpha),
                                 shape = optionShape,
                                 border = getCardBorder(),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .then(
-                                        if (isExpressiveUi) {
-                                            Modifier
-                                                .padding(
-                                                    horizontal = 6.dp,
-                                                    vertical = ListItemDefaults.SegmentedGap / 2,
-                                                )
-                                                .defaultMinSize(minHeight = ExpressiveListGroupMinHeight)
-                                        } else {
-                                            Modifier.padding(vertical = 4.dp)
-                                        }
+                                    .padding(
+                                        horizontal = 6.dp,
+                                        vertical = ListItemDefaults.SegmentedGap / 2,
                                     )
+                                    .defaultMinSize(minHeight = ExpressiveListGroupMinHeight)
                                     .clip(optionShape)
                             ) {
                                 Row(

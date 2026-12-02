@@ -84,7 +84,6 @@ import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
 import com.zying.zysu.ui.component.yukiTopBarContainerColor
 import com.zying.zysu.ui.theme.getCardBorder
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.util.SnackbarController
 import com.zying.zysu.ui.util.rememberSnackbarController
 import com.zying.zysu.ui.util.getKsud
@@ -925,7 +924,7 @@ private fun RamdiskFragmentSelector(
                 horizontal = 18.dp,
                 vertical = 16.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(if (isExpressiveUi) 8.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
                 Text(

@@ -30,7 +30,6 @@ import com.zying.zysu.ui.component.YukiIcon
 import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.util.LocalSnackbarHost
 import com.zying.zysu.ui.util.runModuleAction
 import kotlinx.coroutines.Dispatchers
@@ -157,7 +156,7 @@ fun ExecuteModuleActionScreen(navigator: DestinationsNavigator, moduleId: String
                     scrollState.animateScrollTo(scrollState.maxValue)
                 }
                 Text(
-                    modifier = Modifier.padding(if (isExpressiveUi) 16.dp else 8.dp),
+                    modifier = Modifier.padding(16.dp),
                     text = text,
                     fontSize = MaterialTheme.typography.bodySmall.fontSize,
                     fontFamily = FontFamily.Monospace,

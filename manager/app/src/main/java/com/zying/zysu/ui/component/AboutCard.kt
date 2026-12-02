@@ -2,7 +2,6 @@ package com.zying.zysu.ui.component
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,17 +13,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.zying.zysu.BuildConfig
 import com.zying.zysu.R
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.theme.getCardBorder
 
 @Preview
 @Composable
 fun AboutCard() {
-    val shape = if (isExpressiveUi) MaterialTheme.shapes.extraLarge else RoundedCornerShape(8.dp)
+    val shape = MaterialTheme.shapes.extraLarge
     ElevatedCard(
         modifier = Modifier.fillMaxWidth().border(getCardBorder(), shape),
         shape = shape,
@@ -66,17 +63,11 @@ private fun AboutCardContent() {
 
                 Text(
                     stringResource(id = R.string.app_name),
-                    style = if (isExpressiveUi) {
-                        MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal)
-                    } else {
-                        MaterialTheme.typography.titleSmall
-                    },
-                    fontSize = if (isExpressiveUi) 22.sp else 18.sp
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal)
                 )
                 Text(
                     BuildConfig.VERSION_NAME,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontSize = 14.sp
+                    style = MaterialTheme.typography.bodyMedium
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -101,9 +92,7 @@ private fun AboutCardContent() {
                 )
                 Text(
                     text = annotatedString,
-                    style = TextStyle(
-                        fontSize = 14.sp
-                    )
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
         }

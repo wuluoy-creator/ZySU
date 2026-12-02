@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import com.zying.zysu.R
-import com.zying.zysu.ui.theme.isExpressiveUi
 
 /** One rounded symbol family across navigation, settings, tools and status messages. */
 @Composable
@@ -20,12 +19,9 @@ fun YukiIcon(
     tint: Color = LocalContentColor.current,
     filled: Boolean = false,
 ) {
-    val expressiveDrawable = if (isExpressiveUi) {
+    val expressiveDrawable =
         (if (filled) imageVector.toFilledNavigationDrawable() else null)
             ?: imageVector.toExpressiveDrawable()
-    } else {
-        null
-    }
 
     if (expressiveDrawable != null) {
         Icon(

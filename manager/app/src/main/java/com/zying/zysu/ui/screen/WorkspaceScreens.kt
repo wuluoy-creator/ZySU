@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -84,7 +83,7 @@ internal fun WorkspaceTabs(
                 Box(
                     modifier = (if (scrollTabs) Modifier.widthIn(min = 96.dp) else Modifier.weight(1f))
                         .fillMaxHeight().heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(MaterialTheme.shapes.large)
                         .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
                         .selectable(selected = isSelected, enabled = enabled, role = Role.Tab) {
                             focusManager.clearFocus()

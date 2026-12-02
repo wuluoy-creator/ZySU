@@ -102,7 +102,7 @@ object FabMenuPresets {
         FabMenuItem(
             icon = Icons.Filled.Close,
             labelRes = R.string.cancel,
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = onCancel
         ),
         FabMenuItem(

@@ -51,8 +51,6 @@ import com.zying.zysu.ui.component.YukiIcon
 import com.zying.zysu.ui.component.YukiPanel
 import com.zying.zysu.ui.component.YukiTopAppBar
 import com.zying.zysu.ui.component.YukiTopBarTitle
-import com.zying.zysu.ui.theme.isExpressiveUi
-import com.zying.zysu.ui.theme.getCardBorder
 import com.zying.zysu.ui.util.*
 import com.zying.zysu.ui.util.module.ModuleUtils
 import com.zying.zysu.ui.viewmodel.ModuleViewModel
@@ -613,35 +611,16 @@ private fun FlashStatusProgressIndicator(status: FlashingStatus) {
         FlashingStatus.FAILED -> MaterialTheme.colorScheme.error
     }
 
-    if (isExpressiveUi) {
-        if (status == FlashingStatus.FLASHING) {
-            LinearWavyProgressIndicator(
-                modifier = Modifier.fillMaxWidth(),
-                color = progressColor,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
-        } else {
-            LinearWavyProgressIndicator(
-                progress = { 1f },
-                modifier = Modifier.fillMaxWidth(),
-                color = progressColor,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
-        }
-    } else if (status == FlashingStatus.FLASHING) {
-        LinearProgressIndicator(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp),
+    if (status == FlashingStatus.FLASHING) {
+        LinearWavyProgressIndicator(
+            modifier = Modifier.fillMaxWidth(),
             color = progressColor,
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
         )
     } else {
-        LinearProgressIndicator(
+        LinearWavyProgressIndicator(
             progress = { 1f },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp),
+            modifier = Modifier.fillMaxWidth(),
             color = progressColor,
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
         )
@@ -650,33 +629,14 @@ private fun FlashStatusProgressIndicator(status: FlashingStatus) {
 
 @Composable
 private fun FlashProgressSurface(content: @Composable ColumnScope.() -> Unit) {
-    if (isExpressiveUi) {
-        YukiPanel(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 8.dp,
-                )
-        ) { Column(Modifier.padding(20.dp), content = content) }
-    } else {
-        Card(
-            border = getCardBorder(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
+    YukiPanel(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = 16.dp,
+                vertical = 8.dp,
             )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                content = content,
-            )
-        }
-    }
+    ) { Column(Modifier.padding(20.dp), content = content) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

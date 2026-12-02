@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -57,7 +57,6 @@ import com.zying.zysu.ui.component.YukiTopBarTitle
 import com.zying.zysu.ui.component.yukiTopFade
 import com.zying.zysu.ui.screen.WorkspaceOperationGuard
 import com.zying.zysu.ui.screen.WorkspaceTabs
-import com.zying.zysu.ui.theme.isExpressiveUi
 import com.zying.zysu.ui.theme.UtilityPreviewTheme
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as SUMHManager
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter.SUMHStatus
@@ -468,7 +467,7 @@ internal fun LogsTab(
                                         Box(
                                             modifier = Modifier
                                                 .size(8.dp)
-                                                .background(level.color, shape = RoundedCornerShape(4.dp))
+                                                .background(level.color, shape = CircleShape)
                                         )
                                     }
                                 )
@@ -501,8 +500,7 @@ internal fun LogsTab(
                         .verticalScroll(scrollState)
                         .padding(12.dp),
                     style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = if (isExpressiveUi) 12.sp else 11.sp
+                    fontFamily = FontFamily.Monospace
                 )
 
                 Box(
