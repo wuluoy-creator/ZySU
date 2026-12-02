@@ -164,7 +164,13 @@ class HomeCardArtworkLayoutTest {
         assertEquals(0.37f, reset.overlayOpacity)
         compose.onNodeWithText(context.getString(R.string.home_card_artwork_remove)).performScrollTo().performClick()
         compose.waitUntil(5_000) { HomeCardArtworkStore.read(context).file == null }
-        compose.onNodeWithTag("home-card-artwork", useUnmergedTree = true).assertDoesNotExist()
+        // The store clears before the preference listener recomposes the
+        // dialog; wait for the artwork node itself to disappear instead of
+        // asserting on an unsynchronized snapshot.
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("home-card-artwork", useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()
+        }
     }
 
     @Test fun settingsPreviewMatchesTheSavedLayoutAndUpdatesWhileOpen() {
