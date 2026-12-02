@@ -269,17 +269,14 @@ int main(void) {
     for (size_t i = 0; i < ARRAY_SIZE(maps); i++) {
         select_name(&file, maps[i]);
         umount_app = 0;
-        CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_NONE);
-        /* System-wide module mounts route ordinary view readers to the
-         * maps proxy so inherited mappings stay consistent with stat(). */
-        ksu_module_mounted = 1;
+        /* Ordinary view readers always route to the maps proxy so
+         * inherited mappings stay consistent with stat(). */
         CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_MAPS);
         CHECK(scope == SUMH_POLICY_SCOPE_VIEW);
         /* Allowlisted readers keep the raw management view. */
         allowed = 1;
         CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_NONE);
         allowed = 0;
-        ksu_module_mounted = 0;
         umount_app = 1;
         CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_MAPS);
         sumh_feature_enabled_mask = SUMH_FEATURE_MOUNT_HIDE;
@@ -310,11 +307,9 @@ int main(void) {
     file.f_mode = FMODE_LSEEK | FMODE_PREAD;
     pid_dir.d_name = (struct qstr){ "12345", 5 };
     unshare_mnt = 0;
-    /* A module-mounted view reader arms reconciliation for its own maps
-     * and stays active; without module mounts it is never armed and the
-     * proxy invalidates to the raw view. */
+    /* A view reader arms reconciliation for its own maps regardless of
+     * module-mount state and the proxy stays active. */
     umount_app = 0;
-    ksu_module_mounted = 1;
     kind = sumh_proc_proxy_kind_for_file(&file, &scope);
     CHECK(kind == SUMH_PROC_PROXY_MAPS && scope == SUMH_POLICY_SCOPE_VIEW);
     CHECK(sumh_mount_proxy_install_file(&file, kind, scope) == 0);
@@ -325,11 +320,26 @@ int main(void) {
     file.f_mode = FMODE_LSEEK | FMODE_PREAD;
     ksu_module_mounted = 0;
     CHECK(sumh_mount_proxy_install_file(&file, kind, scope) == 0);
+    CHECK(allocated.maps_reconcile && allocated.maps_install_tgid == 12345);
+    CHECK(sumh_mount_proxy_filter_active(&allocated));
+    CHECK(!allocated.filter_invalidated);
+    file.f_op = &original;
+    file.f_mode = FMODE_LSEEK | FMODE_PREAD;
+    /* An unarmed SPOOF proxy (no detach, no module mounts, no maps-spoof
+     * feature) invalidates instead of filtering. The kind selector no
+     * longer routes such readers, so install the proxy directly. */
+    umount_app = 1;
+    ksu_module_mounted = 0;
+    sumh_feature_enabled_mask = SUMH_FEATURE_MOUNT_HIDE;
+    CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_NONE);
+    CHECK(sumh_mount_proxy_install_file(&file, SUMH_PROC_PROXY_MAPS,
+                                        SUMH_POLICY_SCOPE_SPOOF) == 0);
     CHECK(!allocated.maps_reconcile && allocated.maps_install_tgid == 12345);
     CHECK(!sumh_mount_proxy_filter_active(&allocated));
     CHECK(allocated.filter_invalidated == 1);
     file.f_op = &original;
     file.f_mode = FMODE_LSEEK | FMODE_PREAD;
+    sumh_feature_enabled_mask |= SUMH_FEATURE_MAPS_SPOOF;
     /* The fake world never releases these proxies; reset the live counter
      * so the MOUNTINFO installer checks below see only their own install. */
     sumh_proxy_live = 0;

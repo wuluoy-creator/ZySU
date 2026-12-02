@@ -194,13 +194,14 @@ sumh_proc_proxy_kind_for_file(struct file *file,
 	 * mappings carrying the pre-detach identity. Proxy the maps stream
 	 * for those readers even without explicit MAPS_SPOOF rules so the
 	 * identity reconciliation can keep maps consistent with stat().
-	 * System-wide module mounts (OverlayFS, Magic Mount or SUMH) create
-	 * the same divergence for every ordinary app that inherited the
-	 * zygote's mappings, so view-scope readers reconcile too. */
+	 * Ordinary apps inherit the zygote's mappings too: overlayfs
+	 * (stock lower layers or any module-mount backend) and namespace
+	 * changes can leave the same divergence, so view-scope readers
+	 * get the reconciliation as well. Spoof-scope readers keep their
+	 * existing feature gating. */
 	if (((spoof && ((sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF) ||
 			ksu_is_unshare_mnt_enabled())) ||
-	     (ksu_module_mounted &&
-	      sumh_policy_current_is_mount_view_target())) &&
+	     (!spoof && sumh_policy_current_is_mount_view_target())) &&
 	    ((name->len == 4 && !memcmp(name->name, "maps", 4)) ||
 	     (name->len == 5 && !memcmp(name->name, "smaps", 5)) ||
 	     (name->len == 12 && !memcmp(name->name, "smaps_rollup", 12))))
@@ -274,7 +275,7 @@ static bool sumh_mount_proxy_filter_active(struct sumh_mount_file_proxy *proxy)
 		    (scope == SUMH_POLICY_SCOPE_SPOOF &&
 		     ((sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF) ||
 		      ksu_is_unshare_mnt_enabled())) ||
-		    (ksu_module_mounted &&
+		    (scope != SUMH_POLICY_SCOPE_SPOOF &&
 		     sumh_policy_current_is_mount_view_target());
 	if (active)
 		return true;
@@ -1040,11 +1041,12 @@ static int sumh_mount_proxy_install_file(struct file *file,
 		proxy->maps_install_tgid = task_tgid_vnr(current);
 		/* Identity reconciliation needs the reader's own namespace:
 		 * only accept files for the opener itself. Cross-process maps
-		 * reads keep the unfiltered (or explicit-rule) view. Per-app
-		 * detach (unshare) and system-wide module mounts are the two
-		 * cases where inherited mappings can diverge from stat(). */
+		 * reads keep the unfiltered (or explicit-rule) view. View
+		 * readers always reconcile; spoof readers only need it for
+		 * per-app detach or module-mount divergence. */
 		proxy->maps_reconcile =
-		    (ksu_is_unshare_mnt_enabled() || ksu_module_mounted) &&
+		    (scope != SUMH_POLICY_SCOPE_SPOOF ||
+		     ksu_is_unshare_mnt_enabled() || ksu_module_mounted) &&
 		    (maps_pid == proxy->maps_install_tgid ||
 		     maps_pid == task_pid_vnr(current));
 	}
