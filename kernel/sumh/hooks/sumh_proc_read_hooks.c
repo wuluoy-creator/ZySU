@@ -192,10 +192,14 @@ sumh_proc_proxy_kind_for_file(struct file *file,
 	/* Per-app mount detachment (unshare) leaves zygote-inherited
 	 * mappings carrying the pre-detach identity. Proxy the maps stream
 	 * for those readers even without explicit MAPS_SPOOF rules so the
-	 * identity reconciliation can keep maps consistent with stat(). */
-	if (spoof &&
-	    ((sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF) ||
-	     ksu_is_unshare_mnt_enabled()) &&
+	 * identity reconciliation can keep maps consistent with stat().
+	 * System-wide module mounts (OverlayFS, Magic Mount or SUMH) create
+	 * the same divergence for every ordinary app that inherited the
+	 * zygote's mappings, so view-scope readers reconcile too. */
+	if (((spoof && ((sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF) ||
+			ksu_is_unshare_mnt_enabled())) ||
+	     (ksu_module_mounted &&
+	      sumh_policy_current_is_mount_view_target())) &&
 	    ((name->len == 4 && !memcmp(name->name, "maps", 4)) ||
 	     (name->len == 5 && !memcmp(name->name, "smaps", 5)) ||
 	     (name->len == 12 && !memcmp(name->name, "smaps_rollup", 12))))
@@ -266,9 +270,11 @@ static bool sumh_mount_proxy_filter_active(struct sumh_mount_file_proxy *proxy)
 		goto invalidate;
 	if (proxy->kind == SUMH_PROC_PROXY_MAPS)
 		active =
-		    scope == SUMH_POLICY_SCOPE_SPOOF &&
-		    ((sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF) ||
-		     ksu_is_unshare_mnt_enabled());
+		    (scope == SUMH_POLICY_SCOPE_SPOOF &&
+		     ((sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF) ||
+		      ksu_is_unshare_mnt_enabled())) ||
+		    (ksu_module_mounted &&
+		     sumh_policy_current_is_mount_view_target());
 	if (active)
 		return true;
 
@@ -1033,10 +1039,13 @@ static int sumh_mount_proxy_install_file(struct file *file,
 		proxy->maps_install_tgid = task_tgid_vnr(current);
 		/* Identity reconciliation needs the reader's own namespace:
 		 * only accept files for the opener itself. Cross-process maps
-		 * reads keep the unfiltered (or explicit-rule) view. */
-		proxy->maps_reconcile = ksu_is_unshare_mnt_enabled() &&
-					(maps_pid == proxy->maps_install_tgid ||
-					 maps_pid == task_pid_vnr(current));
+		 * reads keep the unfiltered (or explicit-rule) view. Per-app
+		 * detach (unshare) and system-wide module mounts are the two
+		 * cases where inherited mappings can diverge from stat(). */
+		proxy->maps_reconcile =
+		    (ksu_is_unshare_mnt_enabled() || ksu_module_mounted) &&
+		    (maps_pid == proxy->maps_install_tgid ||
+		     maps_pid == task_pid_vnr(current));
 	}
 	proxy->orig_f_mode = READ_ONCE(file->f_mode);
 	proxy->proxy_fops = *orig_fops;
@@ -1295,18 +1304,16 @@ static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,
 			mutex_unlock(&sumh_maps_mutex);
 		}
 
-		/* Identity reconciliation: for a reader whose mount namespace
-		 * had module mounts detached (per-app umount), mappings
-		 * inherited from the zygote still carry the pre-detach
-		 * (dev, ino) pair while stat(path) resolves the original
-		 * file. Re-resolve the mapping path in the reader's own
-		 * namespace and publish that identity, so /proc/self/maps
-		 * agrees with stat() instead of leaking the mount view.
-		 * Explicit rules above take precedence. */
-		if (spoof && !have_replacement_path && proxy->maps_reconcile &&
+		/* Identity reconciliation: mappings inherited from the zygote
+		 * can still carry a pre-detach (dev, ino) pair while stat(path)
+		 * resolves the reader's current mount view (per-app umount or
+		 * system-wide module mounts). Re-resolve the mapping path in
+		 * the reader's own namespace and publish that identity, so
+		 * /proc/self/maps agrees with stat() instead of leaking the
+		 * mount view. Explicit rules above take precedence. */
+		if (!have_replacement_path && proxy->maps_reconcile &&
 		    task_tgid_vnr(current) == proxy->maps_install_tgid &&
-		    ksu_module_mounted && original_path_len > 0 &&
-		    src[pathname_offset] == '/' &&
+		    original_path_len > 0 && src[pathname_offset] == '/' &&
 		    original_path_len < PATH_MAX) {
 			char *pathbuf = replacement_path;
 			char *allocated = NULL;

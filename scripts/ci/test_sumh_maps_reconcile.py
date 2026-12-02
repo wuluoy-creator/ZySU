@@ -321,6 +321,25 @@ int main(void) {
     CHECK(!changed && written == strlen(line_boot) && !path_calls &&
           !lock_entries && clean());
 
+    /* VIEW reader on a module-mounted device: identity reconciliation
+     * runs, explicit rules are never consulted. */
+    ksu_module_mounted = true;
+    proxy.maps_reconcile = true;
+    proxy.maps_install_tgid = 17;
+    current_tgid = 17;
+    path_calls = 0;
+    lock_entries = 0;
+    output[0] = 0;
+    CHECK(!run_filter(&proxy, line_boot, output, sizeof(output), &written,
+                      &changed, SUMH_POLICY_SCOPE_VIEW));
+    CHECK(!expect_line(output, 0xf28, 456,
+                       "/system/framework/arm64/boot.oat"));
+    CHECK(changed && written == strlen(output) && path_calls == 1 &&
+          !lock_entries && clean());
+    ksu_module_mounted = false;
+    proxy.maps_reconcile = false;
+    path_calls = 0;
+
     /* SPOOF without reconcile: rule lookup runs, resolution does not. */
     output[0] = 0;
     proxy.maps_reconcile = false;
@@ -340,7 +359,8 @@ int main(void) {
                       &changed, SUMH_POLICY_SCOPE_SPOOF));
     CHECK(!memcmp(output, line_boot, strlen(line_boot) + 1) && !path_calls);
 
-    /* No module mounts: reconciliation idles. */
+    /* No module mounts at install time: reconciliation stays unarmed. */
+    proxy.maps_reconcile = false;
     proxy.maps_install_tgid = 17;
     ksu_module_mounted = false;
     output[0] = 0;
@@ -349,6 +369,7 @@ int main(void) {
     CHECK(!memcmp(output, line_boot, strlen(line_boot) + 1) && !path_calls);
 
     /* Armed and detached: dev/ino are rewritten to the resolved identity. */
+    proxy.maps_reconcile = true;
     ksu_module_mounted = true;
     output[0] = 0;
     CHECK(!run_filter(&proxy, line_boot, output, sizeof(output), &written,
@@ -440,11 +461,16 @@ int main(void) {
                       &changed, SUMH_POLICY_SCOPE_SPOOF));
     CHECK(!expect_line(output, 0xabc, 9999, "/system/lib64/library.so"));
     CHECK(changed && !path_calls && clean());
-    /* Rule lookup and reconciliation both honor VIEW scope. */
+    /* Explicit rules apply to SPOOF readers only: a VIEW reader still
+     * reconciles identity but never consults the rule table. */
+    path_calls = 0;
+    lock_entries = 0;
     output[0] = 0;
     CHECK(!run_filter(&proxy, line_boot, output, sizeof(output), &written,
                       &changed, SUMH_POLICY_SCOPE_VIEW));
-    CHECK(!memcmp(output, line_boot, strlen(line_boot) + 1) && !changed);
+    CHECK(!expect_line(output, 0xf28, 456,
+                       "/system/framework/arm64/boot.oat"));
+    CHECK(changed && path_calls == 1 && !lock_entries && clean());
     list_del(&rule.list);
 
     /* Long pathname exercises the allocation path. */

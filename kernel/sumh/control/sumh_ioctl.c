@@ -1089,14 +1089,15 @@ static SUMH_NOCFI int sumh_dispatch_cmd(unsigned int cmd, void __user *arg)
 			n = scnprintf(kbuf + written, buf_size - written,
 				      "maps: none\n");
 		written += n;
-		if (ksu_is_unshare_mnt_enabled())
+		if (ksu_module_mounted)
 			n = scnprintf(kbuf + written, buf_size - written,
-				      "maps reconcile: %s (self-read identity "
-				      "re-resolution"
-				      " for detached namespaces)\n",
-				      ksu_module_mounted ? "armed"
-							 : "idle (no module "
-							   "mounts)");
+				      "maps reconcile: armed (self-read "
+				      "identity re-resolution for detached "
+				      "and module-mounted namespaces)\n");
+		else if (ksu_is_unshare_mnt_enabled())
+			n = scnprintf(kbuf + written, buf_size - written,
+				      "maps reconcile: idle (no module "
+				      "mounts)\n");
 		else
 			n = scnprintf(kbuf + written, buf_size - written,
 				      "maps reconcile: none\n");

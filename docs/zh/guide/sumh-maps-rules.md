@@ -6,9 +6,9 @@ SUMH 的 maps 路径规则保存两个文件路径：需要匹配的文件，以
 
 ## 自动身份对账
 
-对启用按应用卸载（unshare）的应用，zygote 建立的文件映射继承自模块挂载视图下的命名空间；挂载被摘除后，映射里的 device/inode 仍保持摘除前的身份，与 `stat(path)` 的解析结果不一致。内核在为此类应用代理 maps/smaps/smaps_rollup 时，会自动用读取者当前命名空间重新解析每条文件映射的路径，并把 device/inode 改写为解析结果，使 maps 与 stat() 一致，不再泄露挂载视图。
+对启用按应用卸载（unshare）的应用，zygote 建立的文件映射继承自模块挂载视图下的命名空间；挂载被摘除后，映射里的 device/inode 仍保持摘除前的身份，与 `stat(path)` 的解析结果不一致。系统级模块挂载（OverlayFS、Magic Mount 或 SUMH 后端）也会让所有继承了 zygote 映射的普通应用出现同样的偏差。内核在为此类应用代理 maps/smaps/smaps_rollup 时，会自动用读取者当前命名空间重新解析每条文件映射的路径，并把 device/inode 改写为解析结果，使 maps 与 stat() 一致，不再泄露挂载视图。
 
-该行为随 unshare 开关生效，不依赖 `enable_maps_spoof`；只处理进程自身（self）的 maps 视图，跨进程读取保持原样；已保存的显式 maps 规则优先于自动对账。设备没有模块挂载时自动对账处于空闲状态。运行状态可通过 `ksud sumhp api sumh` 输出中的 `maps reconcile` 行查看。
+对账随 unshare 开关或模块挂载状态生效，不依赖 `enable_maps_spoof`；只处理进程自身（self）的 maps 视图，跨进程读取保持原样；已保存的显式 maps 规则优先于自动对账，且仅对 SPOOF 范围的应用生效。设备没有模块挂载时自动对账处于空闲状态。运行状态可通过 `ksud sumhp api sumh` 输出中的 `maps reconcile` 行查看。
 
 ## 管理器与 CLI
 
