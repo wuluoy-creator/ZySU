@@ -337,7 +337,7 @@ abstract class CopyRenamedApkTask : DefaultTask() {
 }
 
 /**
- * Works around an upstream crash in compose-ui 1.12.x:
+ * Works around an upstream crash in compose-ui:
  *
  *     java.lang.IllegalArgumentException: LayoutNode <id> not found in RectList
  *
@@ -352,7 +352,7 @@ abstract class CopyRenamedApkTask : DefaultTask() {
  * The patch returns early when the parent is not tracked. `rectInParentDirty` stays true, so the
  * node is recorded on the next placement pass once the parent is back in the list.
  *
- * Present in ui 1.12.0-alpha01 through 1.13.0-alpha01. Drop this once the guard is upstream.
+ * Compose UI 1.13.1 still has unguarded parent lookups. Drop this once the guard is upstream.
  */
 abstract class RectListParentGuard : AsmClassVisitorFactory<InstrumentationParameters.None> {
 
@@ -419,19 +419,18 @@ abstract class RectListParentGuard : AsmClassVisitorFactory<InstrumentationParam
             val untracked = Label()
             mv.visitCode()
 
-            // LayoutNode parent = node.getParent$ui()
+            // Read the parent and its cached RectList slot.
             mv.visitVarInsn(Opcodes.ALOAD, 1)
             mv.visitMethodInsn(
-                Opcodes.INVOKEVIRTUAL, LAYOUT_NODE, "getParent\$ui", "()$LAYOUT_NODE_DESC", false
+                Opcodes.INVOKEVIRTUAL, LAYOUT_NODE, GET_PARENT, "()$LAYOUT_NODE_DESC", false
             )
             mv.visitVarInsn(Opcodes.ASTORE, 2)
             mv.visitVarInsn(Opcodes.ALOAD, 2)
             mv.visitJumpInsn(Opcodes.IFNULL, tracked)
 
-            // int cached = parent.getRectListIndex$ui()
             mv.visitVarInsn(Opcodes.ALOAD, 2)
             mv.visitMethodInsn(
-                Opcodes.INVOKEVIRTUAL, LAYOUT_NODE, "getRectListIndex\$ui", "()I", false
+                Opcodes.INVOKEVIRTUAL, LAYOUT_NODE, GET_RECT_LIST_INDEX, "()I", false
             )
             mv.visitVarInsn(Opcodes.ISTORE, 3)
             mv.visitVarInsn(Opcodes.ILOAD, 3)
@@ -468,6 +467,10 @@ abstract class RectListParentGuard : AsmClassVisitorFactory<InstrumentationParam
         private const val RECT_MANAGER = "androidx/compose/ui/spatial/RectManager"
         private const val RECT_LIST = "androidx/compose/ui/spatial/RectList"
         private const val LAYOUT_NODE = "androidx/compose/ui/node/LayoutNode"
+
+        // Compose UI 1.13.1 uses the Kotlin module name as the suffix of internal JVM methods.
+        const val GET_PARENT = "getParent\$androidx_compose_ui_ui"
+        const val GET_RECT_LIST_INDEX = "getRectListIndex\$androidx_compose_ui_ui"
 
         private const val LAYOUT_NODE_DESC = "L$LAYOUT_NODE;"
         private const val RECT_LIST_DESC = "L$RECT_LIST;"
@@ -649,8 +652,8 @@ abstract class VerifyRectListPatchTask : DefaultTask() {
                 "indexOf(I)I",
             ),
             LAYOUT_NODE to listOf(
-                "getParent\$ui()L$LAYOUT_NODE;",
-                "getRectListIndex\$ui()I",
+                "${RectListParentGuard.GET_PARENT}()L$LAYOUT_NODE;",
+                "${RectListParentGuard.GET_RECT_LIST_INDEX}()I",
                 "getSemanticsId()I",
             ),
         )
