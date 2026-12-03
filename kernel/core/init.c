@@ -37,6 +37,7 @@
 #endif // #ifdef CONFIG_KSU_SUPERKEY
 #include "manager/throne_tracker.h"
 #include "feature/sulog.h"
+#include "hook/syscall_event_bridge.h"
 
 struct cred *ksu_cred;
 bool ksu_late_loaded;
@@ -181,6 +182,17 @@ static int __init kernelsu_init(void)
 		ksu_allowlist_init();
 		ksu_load_allow_list();
 
+		/*
+		 * Since 5f9cada, ksud_execve_key defaults to enabled and is only
+		 * turned off on the first Zygote exec. In late-load mode
+		 * ksu_ksud_init() is skipped, leaving the hook active; the next
+		 * Zygote restart (e.g. `ksud soft-reboot`) matches first_zygote
+		 * and triggers on_post_fs_data(), scheduling the uninitialized
+		 * stop_input_hook_work and calling ksu_observer_init() a second
+		 * time. Disable the ksud execve hook before the syscall hook
+		 * manager goes live.
+		 */
+		ksu_stop_ksud_execve_hook();
 	} else {
 		ksu_allowlist_init();
 	}
