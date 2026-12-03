@@ -1,10 +1,12 @@
 package com.zying.zysu.ui.component
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog as ComposeDialog
@@ -82,13 +84,38 @@ fun ModalPanel(
         }
     }
     if (centered) {
-        if (visible) ComposeDialog(onDismissRequest = onDismissRequest, properties = properties) {
-            SurfaceBox(
-                modifier = modifier.widthIn(max = 560.dp).fillMaxWidth(),
-                color = panelColor,
-                shape = CouiDialogDefaults.shape,
-                content = content,
-            )
+        if (visible) ComposeDialog(
+            onDismissRequest = onDismissRequest,
+            properties = DialogProperties(
+                dismissOnBackPress = properties.dismissOnBackPress,
+                dismissOnClickOutside = false,
+                securePolicy = properties.securePolicy,
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+                windowTitle = properties.windowTitle,
+                windowType = properties.windowType,
+                windowToken = properties.windowToken,
+            ),
+        ) {
+            // A fixed window lets the viewport handle IME insets without resizing around the editor.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (properties.dismissOnClickOutside) {
+                    val dismiss by rememberUpdatedState(onDismissRequest)
+                    Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { dismiss() } })
+                }
+                Box(
+                    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(horizontal = CouiDialogDefaults.horizontalMargin, vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SurfaceBox(
+                        modifier = modifier.widthIn(max = 560.dp).fillMaxWidth().pointerInput(Unit) {},
+                        color = panelColor,
+                        shape = CouiDialogDefaults.shape,
+                        content = content,
+                    )
+                }
+            }
         }
     } else {
         AppSheet(
