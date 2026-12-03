@@ -1,5 +1,6 @@
 package com.zying.zysu.ui.component
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,10 +33,8 @@ fun SearchHeader(
         modifier = modifier,
         navigationIcon = { if (onBackClick != null) PageBackButton(onBackClick) },
         actions = actions,
-        accessories = {
-            PageSearch(query, onQueryChange, hint, onClose = onClose, enabled = enabled)
-            accessories?.invoke(this)
-        },
+        search = { PageSearch(query, onQueryChange, hint, onClose = onClose, enabled = enabled) },
+        accessories = accessories,
     )
 }
 
@@ -48,14 +47,18 @@ internal fun PageSearch(
     enabled: Boolean = true,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val closeSearch = {
+        expanded = false
+        onClose()
+    }
+    BackHandler(enabled = expanded, onBack = closeSearch)
     SearchBar(
         modifier = Modifier.fillMaxWidth(),
         state = rememberCouiSearchBarState(expanded),
         query = query,
         onQueryChange = onQueryChange,
         onExpandedChange = { shown ->
-            expanded = shown
-            if (!shown) onClose()
+            if (shown) expanded = true else closeSearch()
         },
         placeholder = hint,
         cancelText = stringResource(android.R.string.cancel),

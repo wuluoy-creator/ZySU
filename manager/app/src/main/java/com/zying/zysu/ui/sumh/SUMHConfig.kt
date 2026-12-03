@@ -11,7 +11,6 @@ import com.zying.zysu.ui.navigation.ManagerNavigator
 import com.zying.zysu.ui.navigation.ManagerRoute
 import android.content.Context
 import android.content.res.Configuration
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
@@ -27,15 +26,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -56,6 +52,7 @@ import com.zying.zysu.ui.util.rememberSnackbarController
 import com.zying.zysu.R
 import com.zying.zysu.ui.screen.WorkspaceOperationGuard
 import com.zying.zysu.ui.component.PageTabs
+import com.zying.zysu.ui.component.PageSearch
 import com.zying.zysu.ui.component.PageBackButton
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as SUMHManager
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter.SUMHStatus
@@ -70,8 +67,10 @@ import com.zying.zysu.ui.component.ToggleRow
 fun SUMHConfigScreen(navigator: ManagerNavigator) {
     var selectedSection by rememberSaveable { mutableStateOf(SUMHSection.Status) }
     var diagnosticSection by rememberSaveable { mutableStateOf(SUMHSection.Runtime) }
+    var logSearch by rememberSaveable { mutableStateOf("") }
     val mainSection = if (selectedSection == SUMHSection.Kernel) SUMHSection.Isolation
         else selectedSection.takeIf { it in SUMH_MAIN_SECTIONS } ?: SUMHSection.Diagnostics
+    val section = if (mainSection == SUMHSection.Diagnostics) diagnosticSection else mainSection
     val diagnosticSections = listOf(SUMHSection.Runtime, SUMHSection.Logs, SUMHSection.Debug)
     var workspaceSaving by remember { mutableStateOf(false) }
     var backupBusy by remember { mutableStateOf(false) }
@@ -90,6 +89,9 @@ fun SUMHConfigScreen(navigator: ManagerNavigator) {
                         onRestored = { refreshKey++ },
                     )
                 },
+                search = if (section == SUMHSection.Logs) {
+                    { PageSearch(logSearch, { logSearch = it }, stringResource(R.string.sumh_logs_search)) }
+                } else null,
                 accessories = {
                     SUMHTabs(mainSection, enabled = !saving) { if (!saving) selectedSection = it }
                     if (mainSection == SUMHSection.Diagnostics) {
@@ -105,11 +107,12 @@ fun SUMHConfigScreen(navigator: ManagerNavigator) {
         },
     ) { padding ->
         SUMHWorkspace(
-            if (mainSection == SUMHSection.Diagnostics) diagnosticSection else mainSection,
+            section = section,
             onSavingChanged = { workspaceSaving = it },
             refreshKey = refreshKey,
             externalSaving = backupBusy,
             pagePadding = padding,
+            logSearch = logSearch,
         )
     }
 }
@@ -262,6 +265,7 @@ internal fun LogsTab(
     showKernelLog: Boolean,
     onToggleLogType: () -> Unit,
     logContent: String,
+    search: String,
     onRefreshLog: () -> Unit,
     onClearLog: () -> Unit,
 ) {
@@ -278,24 +282,7 @@ internal fun LogsTab(
     ) { mutableStateOf(emptySet<LogLevel>()) }
     var filterExpanded by remember { mutableStateOf(false) }
     var sourceExpanded by remember { mutableStateOf(false) }
-    var searchExpanded by rememberSaveable { mutableStateOf(false) }
-    var search by rememberSaveable { mutableStateOf("") }
     var clearConfirm by remember { mutableStateOf(false) }
-    val searchFocus = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
-
-    fun closeSearch() {
-        search = ""
-        searchExpanded = false
-        focusManager.clearFocus()
-        keyboard?.hide()
-    }
-
-    BackHandler(enabled = searchExpanded) { closeSearch() }
-    LaunchedEffect(searchExpanded) {
-        if (searchExpanded) searchFocus.requestFocus()
-    }
 
     val filteredLogContent = remember(logContent, selectedLogLevels, search) {
         logContent.lineSequence().filter { line ->
@@ -330,73 +317,37 @@ internal fun LogsTab(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-
+    Column(Modifier.fillMaxSize().padding(vertical = 16.dp)) {
         SUMHLogActions {
-            if (searchExpanded) {
-                FormField(
-                    value = search,
-                    onValueChange = { search = it },
-                    modifier = Modifier.weight(1f).focusRequester(searchFocus),
-                    singleLine = true,
-                    placeholder = {
-                        AppText(stringResource(R.string.sumh_logs_search), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    },
-                    trailingIcon = {
-                        GlyphButton(onClick = { closeSearch() }) {
-                            Glyph(
-                                AppGlyph.Close,
-                                stringResource(R.string.close),
-                            )
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {
-                        focusManager.clearFocus()
-                        keyboard?.hide()
-                    }),
-                )
-            } else {
-                Box(Modifier.weight(1f)) {
-                    ActionButton(
-                        variant = ActionVariant.Tonal,
-                        onClick = { sourceExpanded = true },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        AppText(
-                            stringResource(if (showKernelLog) R.string.sumh_logs_kernel else R.string.sumh_logs_daemon),
-                            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                        Glyph(
-                            AppGlyph.ArrowDropDown,
-                            null,
-                            Modifier.size(18.dp),
-                        )
-                    }
-                    ActionMenu(
-                        expanded = sourceExpanded,
-                        onDismissRequest = { sourceExpanded = false },
-                    ) {
-                        listOf(false, true).forEach { kernel ->
-                            add(CouiMenuItem(
-                                value = {
-                                    sourceExpanded = false
-                                    if (showKernelLog != kernel) onToggleLogType()
-                                },
-                                text = stringResource(if (kernel) R.string.sumh_logs_kernel else R.string.sumh_logs_daemon),
-                            ))
-                        }
-                    }
-                }
-                GlyphButton(onClick = { searchExpanded = true }) {
-                    Glyph(
-                        AppGlyph.Search,
-                        stringResource(R.string.sumh_logs_search),
+            Box(Modifier.weight(1f)) {
+                ActionButton(
+                    variant = ActionVariant.Tonal,
+                    onClick = { sourceExpanded = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    AppText(
+                        stringResource(if (showKernelLog) R.string.sumh_logs_kernel else R.string.sumh_logs_daemon),
+                        modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
+                    Glyph(
+                        AppGlyph.ArrowDropDown,
+                        null,
+                        Modifier.size(18.dp),
+                    )
+                }
+                ActionMenu(
+                    expanded = sourceExpanded,
+                    onDismissRequest = { sourceExpanded = false },
+                ) {
+                    listOf(false, true).forEach { kernel ->
+                        add(CouiMenuItem(
+                            value = {
+                                sourceExpanded = false
+                                if (showKernelLog != kernel) onToggleLogType()
+                            },
+                            text = stringResource(if (kernel) R.string.sumh_logs_kernel else R.string.sumh_logs_daemon),
+                        ))
+                    }
                 }
             }
             GlyphButton(onClick = onRefreshLog) {

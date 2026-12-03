@@ -84,6 +84,7 @@ fun PageBar(
     modifier: Modifier = Modifier,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
+    search: (@Composable () -> Unit)? = null,
     accessories: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Column(modifier.pageFrame()) {
@@ -93,10 +94,16 @@ fun PageBar(
             actions = { CompositionLocalProvider(LocalToolbarActions provides true) { actions() } },
             useCouiBlur = Build.VERSION.SDK_INT >= 33,
         )
+        if (search != null) {
+            // COUI SearchBar includes the same horizontal margin as the page body.
+            Box(Modifier.fillMaxWidth().background(CouiTheme.colorScheme.background).padding(vertical = 8.dp)) {
+                search()
+            }
+        }
         if (accessories != null) {
             Column(
                 Modifier.fillMaxWidth().background(CouiTheme.colorScheme.background)
-                    .padding(horizontal = PageGutter, vertical = 8.dp),
+                    .padding(start = PageGutter, end = PageGutter, top = if (search == null) 8.dp else 0.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 content = accessories,
             )

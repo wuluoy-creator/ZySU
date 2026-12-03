@@ -49,6 +49,7 @@ private fun WorkspaceScaffold(
     navigator: ManagerNavigator,
     showBack: Boolean = true,
     navigationEnabled: Boolean = true,
+    search: (@Composable () -> Unit)? = null,
     tabs: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -59,6 +60,7 @@ private fun WorkspaceScaffold(
                 navigationIcon = {
                     if (showBack) PageBackButton(navigator::popBackStack, enabled = navigationEnabled)
                 },
+                search = search,
                 accessories = tabs,
             )
         },
@@ -160,6 +162,7 @@ fun MountIsolationScreen(navigator: ManagerNavigator) {
 @Composable
 fun DiagnosticsScreen(navigator: ManagerNavigator) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
+    var logSearch by rememberSaveable { mutableStateOf("") }
     var sumhSaving by remember { mutableStateOf(false) }
     var suLogSaving by remember { mutableStateOf(false) }
     val saving = sumhSaving || suLogSaving
@@ -174,9 +177,17 @@ fun DiagnosticsScreen(navigator: ManagerNavigator) {
             if (BuildConfig.DEBUG) add(stringResource(R.string.nav_webui_debug))
         }
     }
-    WorkspaceScaffold(stringResource(R.string.nav_diagnostics), navigator, navigationEnabled = !saving, tabs = if (labels.size > 1) {
-        { PageTabs(labels, currentPage, { selected = it }, enabled = !saving) }
-    } else null) { padding ->
+    WorkspaceScaffold(
+        title = stringResource(R.string.nav_diagnostics),
+        navigator = navigator,
+        navigationEnabled = !saving,
+        search = if (currentPage == 1) {
+            { PageSearch(logSearch, { logSearch = it }, stringResource(R.string.sumh_logs_search)) }
+        } else null,
+        tabs = if (labels.size > 1) {
+            { PageTabs(labels, currentPage, { selected = it }, enabled = !saving) }
+        } else null,
+    ) { padding ->
         pages.SaveableStateProvider(currentPage) {
         when (currentPage) {
             0 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(bottom = 16.dp)) {
@@ -209,7 +220,7 @@ fun DiagnosticsScreen(navigator: ManagerNavigator) {
                     )
                 }
             }
-            1 -> KsuIsValid { SUMHWorkspace(SUMHSection.Logs, pagePadding = padding) }
+            1 -> KsuIsValid { SUMHWorkspace(SUMHSection.Logs, pagePadding = padding, logSearch = logSearch) }
             else -> MoreSettingsContent(PreferenceCategory.WebUI, contentPadding = padding)
         }
         }

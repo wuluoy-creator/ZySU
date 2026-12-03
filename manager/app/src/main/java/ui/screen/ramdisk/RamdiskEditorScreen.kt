@@ -858,10 +858,7 @@ private fun RamdiskFragmentSelector(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(
-                horizontal = 18.dp,
-                vertical = 16.dp,
-            ),
+            contentPadding = PaddingValues(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
@@ -1111,7 +1108,7 @@ private fun ElfSummaryViewer(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 20.dp),
+                contentPadding = PaddingValues(vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {

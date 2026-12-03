@@ -447,10 +447,10 @@ fun RepositorySourcesScreen(navigator: ManagerNavigator) {
                         Glyph(AppGlyph.Refresh, stringResource(R.string.refresh))
                     }
                 },
+                search = if (section == RepositorySourcesSection.MMRL) {
+                    { PageSearch(mmrlSearch, { mmrlSearch = it }, stringResource(R.string.repository_mmrl_search)) }
+                } else null,
                 accessories = {
-                    if (section == RepositorySourcesSection.MMRL) {
-                        PageSearch(mmrlSearch, { mmrlSearch = it }, stringResource(R.string.repository_mmrl_search))
-                    }
                     PageTabs(
                         labels = listOf(
                             stringResource(R.string.repository_my_sources),

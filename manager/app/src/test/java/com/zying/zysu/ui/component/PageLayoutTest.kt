@@ -12,10 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -64,14 +64,16 @@ class PageLayoutTest {
             }
         }
 
+        val search = compose.onNodeWithContentDescription("Search").getUnclippedBoundsInRoot()
         val tabs = compose.onNodeWithTag("tabs").getUnclippedBoundsInRoot()
         val card = compose.onNodeWithTag("card").getUnclippedBoundsInRoot()
         val group = compose.onNodeWithTag("group row").getUnclippedBoundsInRoot()
         assertEquals(840.dp, card.right - card.left)
+        assertEquals(card.left to card.right, search.left to search.right)
         assertEquals(card.left to card.right, tabs.left to tabs.right)
         assertEquals(card.left to card.right, group.left to group.right)
+        assertTrue(search.bottom <= tabs.top)
         assertTrue(tabs.bottom <= card.top)
-        compose.onNodeWithText("Search").assertIsDisplayed()
         compose.onNodeWithText("Second").performClick().assertIsSelected()
     }
 }

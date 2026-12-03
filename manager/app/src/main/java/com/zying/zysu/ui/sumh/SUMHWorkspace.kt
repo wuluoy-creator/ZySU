@@ -56,6 +56,7 @@ fun SUMHWorkspace(
     refreshKey: Int = 0,
     externalSaving: Boolean = false,
     pagePadding: PaddingValues = PaddingValues(0.dp),
+    logSearch: String = "",
 ) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -353,6 +354,7 @@ fun SUMHWorkspace(
                             showKernelLog = showKernelLog,
                             onToggleLogType = { showKernelLog = !showKernelLog },
                             logContent = logContent,
+                            search = logSearch,
                             onRefreshLog = { logRefresh++ },
                             onClearLog = {
                                 if (!logClearing && !showKernelLog) {
