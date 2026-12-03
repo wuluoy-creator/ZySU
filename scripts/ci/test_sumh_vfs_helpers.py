@@ -329,7 +329,7 @@ static int sumh_view_mount_hidden(struct seq_file *s, const struct path *p,
     (void)s; (void)r;
     if (lock_depth != 1 || p->mnt->refs < 2) bad_lifetime++;
     *is_hidden = p->mnt->hidden;
-    return classify_error;
+    return p->mnt == &visible ? classify_error : 0;
 }
 static bool sumh_view_follow_up(struct path *p) {
     if (lock_depth != 1) bad_lifetime++;
@@ -426,9 +426,9 @@ int main(void) {
     CHECK(same_statfs(&output, &backing_data));
     CHECK(reads == 1 && !sumh_hook_stats.statfs_spoofs && clean());
 
-    /* Permission / filesystem failures must not become synthetic successes. */
-    reset(); path = (struct path){ &hidden, &hidden }; native_error = -EIO;
-    CHECK(sumh_view_statfs(&path, &output) == -EIO);
+    /* Preserve EAGAIN when the native query itself fails. */
+    reset(); path = (struct path){ &hidden, &hidden }; native_error = -EAGAIN;
+    CHECK(sumh_view_statfs(&path, &output) == -EAGAIN);
     CHECK(!allocs && reads == 1 && clean());
     reset(); backing_error = -EIO;
     CHECK(sumh_view_statfs(&path, &output) == -EIO);
@@ -438,9 +438,15 @@ int main(void) {
     reset(); alloc_fail = 1;
     CHECK(sumh_view_statfs(&path, &output) == -ENOMEM && !frees && clean());
     reset(); lock_fail = 1;
-    CHECK(sumh_view_statfs(&path, &output) == -EAGAIN && allocs == frees && clean());
+    CHECK(sumh_view_statfs(&path, &output) == 0);
+    CHECK(same_statfs(&output, &mounted_data) && reads == 1);
+    CHECK(!sumh_hook_stats.statfs_spoofs && allocs == frees && clean());
+
+    /* Discard a partial projection if the mount policy changes mid-walk. */
     reset(); classify_error = -EAGAIN;
-    CHECK(sumh_view_statfs(&path, &output) == -EAGAIN && allocs == frees && clean());
+    CHECK(sumh_view_statfs(&path, &output) == 0);
+    CHECK(same_statfs(&output, &mounted_data) && reads == 1);
+    CHECK(!sumh_hook_stats.statfs_spoofs && allocs == frees && clean());
 
     /* An fd outside the caller's mount namespace has no safe projection. */
     reset(); hidden.mnt_ns = NULL;

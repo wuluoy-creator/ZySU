@@ -516,13 +516,11 @@ static SUMH_NOCFI int sumh_view_statfs(const struct path *path,
 	view.ns = current->nsproxy->mnt_ns;
 	view.root = root;
 	seq.private = &view;
-	/* Try-lock also makes nested callers holding namespace_sem safe when a
-	 * writer is pending: never recursively block behind that writer.
+	/* Keep the native result when the namespace lock is busy. Blocking
+	 * here can deadlock a nested caller behind a queued writer.
 	 */
-	if (!down_read_trylock(sumh_namespace_sem)) {
-		ret = -EAGAIN;
+	if (!down_read_trylock(sumh_namespace_sem))
 		goto out_paths;
-	}
 	for (depth = 0; depth < SUMH_VIEW_MAX_DEPTH; depth++) {
 		if (real_mount(projected.mnt)->mnt_ns != view.ns)
 			break;
@@ -538,6 +536,11 @@ static SUMH_NOCFI int sumh_view_statfs(const struct path *path,
 		changed = true;
 	}
 	up_read(sumh_namespace_sem);
+	/* A policy update invalidates the walk, even after following a mount. */
+	if (ret == -EAGAIN) {
+		ret = 0;
+		goto out_paths;
+	}
 	if (depth == SUMH_VIEW_MAX_DEPTH)
 		ret = -ELOOP;
 	if (!ret && changed && !hidden) {
