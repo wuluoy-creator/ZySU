@@ -2,7 +2,6 @@ package com.zying.zysu.ui.component
 
 import android.app.Application
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -48,9 +47,7 @@ class PageLayoutTest {
                         onQueryChange = {},
                         hint = "Search",
                         accessories = {
-                            Box(Modifier.fillMaxWidth().testTag("tabs")) {
-                                PageTabs(listOf("First", "Second"), selected, { selected = it })
-                            }
+                            PageTabs(listOf("First", "Second"), selected, { selected = it })
                         },
                     )
                 }) { insets ->
@@ -65,15 +62,15 @@ class PageLayoutTest {
         }
 
         val search = compose.onNodeWithContentDescription("Search").getUnclippedBoundsInRoot()
-        val tabs = compose.onNodeWithTag("tabs").getUnclippedBoundsInRoot()
+        val firstTab = compose.onNodeWithText("First").getUnclippedBoundsInRoot()
         val card = compose.onNodeWithTag("card").getUnclippedBoundsInRoot()
         val group = compose.onNodeWithTag("group row").getUnclippedBoundsInRoot()
         assertEquals(840.dp, card.right - card.left)
         assertEquals(card.left to card.right, search.left to search.right)
-        assertEquals(card.left to card.right, tabs.left to tabs.right)
+        assertEquals(card.left, firstTab.left)
         assertEquals(card.left to card.right, group.left to group.right)
-        assertTrue(search.bottom <= tabs.top)
-        assertTrue(tabs.bottom <= card.top)
+        assertTrue(search.bottom <= firstTab.top)
+        assertTrue(firstTab.bottom <= card.top)
         compose.onNodeWithText("Second").performClick().assertIsSelected()
     }
 }

@@ -30,6 +30,8 @@ internal val LocalDestinationVisible = staticCompositionLocalOf { true }
 private val PageGutter = CouiPageDefaults.horizontalMargin
 private val PageFrameWidth = 840.dp + PageGutter * 2
 
+internal fun Modifier.pageGutter() = padding(horizontal = PageGutter)
+
 private fun Modifier.pageFrame() =
     fillMaxWidth().wrapContentWidth().widthIn(max = PageFrameWidth).fillMaxWidth()
 
@@ -72,7 +74,7 @@ fun Page(
             }
         },
     ) { insets ->
-        Box(Modifier.pageFrame().fillMaxHeight().padding(horizontal = PageGutter).consumeWindowInsets(insets)) {
+        Box(Modifier.pageFrame().fillMaxHeight().pageGutter().consumeWindowInsets(insets)) {
             content(insets)
         }
     }
@@ -103,7 +105,7 @@ fun PageBar(
         if (accessories != null) {
             Column(
                 Modifier.fillMaxWidth().background(CouiTheme.colorScheme.background)
-                    .padding(start = PageGutter, end = PageGutter, top = if (search == null) 8.dp else 0.dp, bottom = 8.dp),
+                    .padding(top = if (search == null) 8.dp else 0.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 content = accessories,
             )

@@ -41,7 +41,7 @@ internal fun PageTabs(
         )
     } else {
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+            Modifier.fillMaxWidth().pageGutter().horizontalScroll(rememberScrollState()).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             labels.forEachIndexed { i, label ->

@@ -151,7 +151,7 @@ internal fun SuperUserPage(navigator: ManagerNavigator) {
                             onChange = { allow, unmount -> requestChange(AuthorizationChange(selectedGroups, allow, unmount, batch = true)) },
                             onClear = viewModel::clearSelection,
                         )
-                        if (busy) ProgressTrack(modifier = Modifier.fillMaxWidth())
+                        if (busy) ProgressTrack(modifier = Modifier.pageGutter().fillMaxWidth())
                     },
                 )
             } else {
@@ -172,7 +172,7 @@ internal fun SuperUserPage(navigator: ManagerNavigator) {
                         }
                     },
                     accessories = if (busy) {
-                        { ProgressTrack(modifier = Modifier.fillMaxWidth()) }
+                        { ProgressTrack(modifier = Modifier.pageGutter().fillMaxWidth()) }
                     } else null,
                 )
             }
@@ -360,7 +360,7 @@ private fun AuthorizationBadge(label: String, emphasized: Boolean = false) {
 private fun AuthorizationBatchBar(enabled: Boolean, onChange: (Boolean, Boolean?) -> Unit, onClear: () -> Unit) {
     var showMore by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().pageGutter(),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         ActionButton(

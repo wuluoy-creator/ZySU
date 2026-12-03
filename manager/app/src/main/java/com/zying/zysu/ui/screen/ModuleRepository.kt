@@ -212,7 +212,7 @@ internal fun ModuleRepositoryPage(navigator: ManagerNavigator) {
                         selectedSourceId = viewModel.selectedSourceId,
                         onSelect = { viewModel.selectedSourceId = it },
                     )
-                    if (viewModel.isRefreshing) RepositoryLinearProgress(Modifier.fillMaxWidth())
+                    if (viewModel.isRefreshing) RepositoryLinearProgress(Modifier.pageGutter().fillMaxWidth())
                 },
             )
         },
@@ -263,7 +263,7 @@ private fun SourceFilterRow(
     onSelect: (String?) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+        Modifier.fillMaxWidth().pageGutter().horizontalScroll(rememberScrollState()).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         RepositoryFilterChip(
@@ -462,7 +462,7 @@ fun RepositorySourcesScreen(navigator: ManagerNavigator) {
                             mmrlAddError = null
                         },
                     )
-                    if (sectionRefreshing) RepositoryLinearProgress(Modifier.fillMaxWidth())
+                    if (sectionRefreshing) RepositoryLinearProgress(Modifier.pageGutter().fillMaxWidth())
                 },
             )
         },

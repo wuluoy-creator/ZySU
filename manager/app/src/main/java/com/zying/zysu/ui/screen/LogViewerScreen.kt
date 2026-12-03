@@ -301,6 +301,7 @@ internal fun LogViewerPage(
                             loadPage(0, true)
                         },
                         excludedSubTypes = excludedSubTypes,
+                        modifier = Modifier.pageGutter(),
                         onExcludeToggle = { excl ->
                             excludedSubTypes = if (excl in excludedSubTypes)
                                 excludedSubTypes - excl

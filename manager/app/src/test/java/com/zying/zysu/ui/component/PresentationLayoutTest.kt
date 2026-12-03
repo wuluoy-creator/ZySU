@@ -25,7 +25,8 @@ import java.io.File
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class, sdk = [33], qualifiers = "w375dp-h900dp-mdpi")
+// Robolectric's native graphics cannot render the COUI RuntimeShader used from API 33.
+@Config(application = Application::class, sdk = [32], qualifiers = "w375dp-h900dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PresentationLayoutTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
