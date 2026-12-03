@@ -17,7 +17,6 @@
     <string name="authorization_batch_more">More batch actions</string>
     <string name="authorization_unmount_enable">Unmount modules</string>
     <string name="authorization_unmount_disable">Keep modules mounted</string>
-    <string name="authorization_grant_warning">Root gives these applications elevated access to your device. Grant access only to apps you trust.</string>
     <string name="authorization_change_warning">Apply this permission change to the following applications?</string>
     <string name="authorization_unmount_warning">This sets an explicit module mount preference and revokes Root access for the selected apps. Restart the affected apps for mount changes to take effect.</string>
     <string name="authorization_shared_warning">Apps sharing a UID use the same authorization. This change applies to all packages listed under that UID.</string>

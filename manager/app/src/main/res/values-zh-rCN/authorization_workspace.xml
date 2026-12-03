@@ -17,7 +17,6 @@
     <string name="authorization_batch_more">更多批量操作</string>
     <string name="authorization_unmount_enable">卸载模块</string>
     <string name="authorization_unmount_disable">保留模块挂载</string>
-    <string name="authorization_grant_warning">Root 权限允许应用以更高权限访问设备。请仅向信任的应用授权。</string>
     <string name="authorization_change_warning">将此权限变更应用于以下应用？</string>
     <string name="authorization_unmount_warning">此操作将明确设置模块挂载偏好，并撤销所选应用的 Root 权限。请重新启动相关应用，使挂载变更生效。</string>
     <string name="authorization_shared_warning">共享 UID 的应用使用相同授权，此变更会影响该 UID 下列出的全部应用。</string>

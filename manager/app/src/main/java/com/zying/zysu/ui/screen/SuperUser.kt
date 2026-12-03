@@ -129,10 +129,18 @@ internal fun SuperUserPage(navigator: ManagerNavigator) {
 
     fun requestChange(change: AuthorizationChange) {
         if (busy || change.groups.isEmpty()) return
-        managedUid = null
-        if (change.allowSu || change.batch || change.groups.any { it.apps.size > 1 } ||
-            (change.umountModules != null && change.groups.any { it.allowSu })) pendingChange = change
-        else applyChange(change)
+        if (change.allowSu) {
+            applyChange(change)
+            return
+        }
+        if (change.batch || change.groups.any { it.apps.size > 1 } ||
+            (change.umountModules != null && change.groups.any { it.allowSu })
+        ) {
+            managedUid = null
+            pendingChange = change
+        } else {
+            applyChange(change)
+        }
     }
 
     Page(
@@ -475,7 +483,6 @@ private fun AuthorizationConfirmDialog(change: AuthorizationChange, onDismiss: (
     val title = when {
         change.umountModules == true -> R.string.authorization_unmount_enable
         change.umountModules == false -> R.string.authorization_unmount_disable
-        change.allowSu -> R.string.authorization_grant
         else -> R.string.authorization_revoke
     }
     ModalPanel(
@@ -487,7 +494,7 @@ private fun AuthorizationConfirmDialog(change: AuthorizationChange, onDismiss: (
         heading = { AppText(stringResource(title)) },
         body = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AppText(stringResource(if (change.allowSu) R.string.authorization_grant_warning else R.string.authorization_change_warning))
+                AppText(stringResource(R.string.authorization_change_warning))
                 if (change.umountModules != null) AppText(stringResource(R.string.authorization_unmount_warning))
                 if (change.groups.any { it.apps.size > 1 }) AppText(stringResource(R.string.authorization_shared_warning))
                 AppText(stringResource(R.string.authorization_affected_count, change.groups.size), fontWeight = FontWeight.SemiBold)
