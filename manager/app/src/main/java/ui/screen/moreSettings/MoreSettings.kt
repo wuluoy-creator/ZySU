@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.itos.coui.dialog.CouiDialogAction
@@ -27,6 +29,10 @@ import com.topjohnwu.superuser.ShellUtils
 import com.zying.zysu.BuildConfig
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.*
+import com.zying.zysu.ui.component.compat.AppGlyph
+import com.zying.zysu.ui.component.compat.NavigationBarStyle
+import com.zying.zysu.ui.component.compat.NavigationBarStylePreferences
+import com.zying.zysu.ui.component.compat.rememberNavigationBarStyle
 import com.zying.zysu.ui.navigation.ManagerNavigator
 import com.zying.zysu.ui.theme.ThemeMode
 import com.zying.zysu.ui.theme.ThemePreference
@@ -36,6 +42,7 @@ import com.zying.zysu.ui.util.withRootShell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.screen.moreSettings.component.FontAppearanceSetting
 import ui.screen.moreSettings.component.HomeCardArtworkSetting
 import ui.screen.moreSettings.util.LocaleHelper
 import kotlin.math.roundToInt
@@ -105,6 +112,10 @@ private fun AppearanceSettings() {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
     var languageDialog by rememberSaveable { mutableStateOf(false) }
     var dpiDialog by rememberSaveable { mutableStateOf(false) }
+    var navigationDialog by rememberSaveable { mutableStateOf(false) }
+    val navigationStyle by rememberNavigationBarStyle()
+    val navigationLabels = listOf(stringResource(R.string.nav_style_glass), stringResource(R.string.nav_style_floating_drawer))
+    val navigationTitle = stringResource(R.string.nav_style_title)
     val systemDpi = LocalConfiguration.current.densityDpi
     val currentDpi = remember(prefs, systemDpi) { prefs.getInt("app_dpi", systemDpi) }
     var dpi by rememberSaveable(currentDpi) { mutableIntStateOf(currentDpi) }
@@ -120,14 +131,31 @@ private fun AppearanceSettings() {
         }
         Divider()
         HomeCardArtworkSetting()
+        Divider()
+        PreferenceLink(navigationTitle, navigationLabels[navigationStyle.ordinal], AppGlyph.ViewList) { navigationDialog = true }
     }
-    PageGroup(title = stringResource(R.string.app_dpi_title), footer = stringResource(R.string.app_dpi_summary)) {
+    FontAppearanceSetting()
+    val dpiLabel = stringResource(R.string.app_dpi_title)
+    PageGroup(title = dpiLabel, footer = stringResource(R.string.app_dpi_summary)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AppText("$dpi dpi", style = ZysuType.heading)
-            Slider(value = dpi.toFloat().coerceIn(160f, 640f), onValueChange = { dpi = it.roundToInt() }, valueRange = 160f..640f)
+            Slider(
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = dpiLabel },
+                value = dpi.toFloat().coerceIn(160f, 640f),
+                onValueChange = { dpi = it.roundToInt() },
+                valueRange = 160f..640f,
+            )
             ActionButton(enabled = dpi != currentDpi, onClick = { dpiDialog = true }) { AppText(stringResource(R.string.dpi_apply_settings)) }
         }
     }
+    SingleChoiceDialog(
+        visible = navigationDialog,
+        title = navigationTitle,
+        items = NavigationBarStyle.entries.map { CouiSingleChoiceItem(it, navigationLabels[it.ordinal]) },
+        selectedValue = navigationStyle,
+        onItemSelected = { NavigationBarStylePreferences.set(context, it); navigationDialog = false },
+        onDismissRequest = { navigationDialog = false },
+    )
     SingleChoiceDialog(
         visible = themeDialog,
         title = stringResource(R.string.theme_mode),
@@ -173,11 +201,18 @@ private fun DisplaySettings() {
         BooleanPreference("show_more_module_info", R.string.show_more_module_info, R.string.show_more_module_info_summary)
         Divider()
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppText(stringResource(R.string.settings_module_description_max_lines), style = ZysuType.heading)
+            val linesLabel = stringResource(R.string.settings_module_description_max_lines)
+            AppText(linesLabel, style = ZysuType.heading)
             AppText(stringResource(R.string.settings_module_description_max_lines_summary), style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
             AppText("$lines ${stringResource(R.string.unit_lines)}", style = ZysuType.caption)
-            Slider(value = lines.toFloat(), onValueChange = { lines = it.roundToInt() }, valueRange = 1f..5f, steps = 3,
-                onValueChangeFinished = { prefs.edit { putInt("module_description_max_lines", lines) } })
+            Slider(
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = linesLabel },
+                value = lines.toFloat(),
+                onValueChange = { lines = it.roundToInt() },
+                valueRange = 1f..5f,
+                steps = 3,
+                onValueChangeFinished = { prefs.edit { putInt("module_description_max_lines", lines) } },
+            )
         }
         Divider()
         BooleanPreference("is_hide_tag_row", R.string.hide_tag_card, R.string.hide_tag_card_summary)

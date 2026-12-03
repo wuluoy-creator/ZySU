@@ -41,14 +41,14 @@ internal fun HomeServiceCard(
 ) {
     val colors = CouiTheme.colorScheme
     Panel(
-        modifier = modifier.heightIn(min = 104.dp).semantics {
+        modifier = modifier.heightIn(min = 96.dp).semantics {
             onClick(label = actionLabel, action = null)
             stateDescription = status
         },
         enabled = enabled,
         onClick = onClick,
-        contentPadding = PaddingValues(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 8.dp, top = 0.dp, bottom = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FlowRow(
@@ -72,7 +72,7 @@ internal fun HomeServiceCard(
             AppText(value, style = ZysuType.supporting, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(
-            Modifier.fillMaxWidth().padding(end = 4.dp).heightIn(min = 24.dp).testTag("service-$tag-status")
+            Modifier.fillMaxWidth().padding(end = 4.dp).heightIn(min = 18.dp).testTag("service-$tag-status")
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,

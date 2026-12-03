@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="nav_style_title">Bottom navigation style</string>
+    <string name="nav_style_glass">Glass capsule</string>
+    <string name="nav_style_floating_drawer">Glass drawer</string>
+</resources>

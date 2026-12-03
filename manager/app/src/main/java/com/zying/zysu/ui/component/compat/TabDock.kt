@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.motion.couiScaleVisibility
@@ -49,29 +50,39 @@ import com.zying.zysu.ui.theme.ZysuType
 internal fun TabDock(
     route: ManagerRoute,
     hideCounts: Boolean,
+    style: NavigationBarStyle,
+    drawerBackdrop: CouiBackdrop?,
     visible: Boolean,
     onSelect: (ManagerRoute) -> Unit,
 ) {
     val colors = CouiTheme.colorScheme
     val data = AppData.DataRefreshManager
     val fullFeatured by data.isFullFeatured.collectAsState()
-    val grants by data.superuserCount.collectAsState()
-    val modules by data.moduleCount.collectAsState()
-    val routes = ManagerNavigator.tabs.filter { fullFeatured || it == ManagerRoute.Home || it == ManagerRoute.Settings || it == route }
-    val items = routes.map { tab ->
+    val grants = if (hideCounts) 0 else data.superuserCount.collectAsState().value
+    val modules = if (hideCounts) 0 else data.moduleCount.collectAsState().value
+    val routes = remember(fullFeatured, route) {
+        ManagerNavigator.tabs.filter { fullFeatured || it == ManagerRoute.Home || it == ManagerRoute.Settings || it == route }
+    }
+    val counts = remember(routes, grants, modules) {
+        routes.map { tab ->
+            when (tab) {
+                ManagerRoute.Authorization -> grants
+                ManagerRoute.Modules -> modules
+                else -> 0
+            }
+        }
+    }
+    val items = routes.mapIndexed { index, tab ->
         val (label, icon, selected) = when (tab) {
             ManagerRoute.Home -> Triple(R.string.home, AppGlyph.Home, ImageVector.vectorResource(R.drawable.nav_home_filled))
             ManagerRoute.Authorization -> Triple(R.string.nav_authorization, AppGlyph.Shield, CouiIcons.Filled.ShieldUser)
             ManagerRoute.Modules -> Triple(R.string.module, AppGlyph.Extension, ImageVector.vectorResource(R.drawable.nav_module_filled))
             else -> Triple(R.string.settings, CouiIcons.Outlined.Setting, CouiIcons.Filled.Setting)
         }
-        val count = when (tab) {
-            ManagerRoute.Authorization -> grants
-            ManagerRoute.Modules -> modules
-            else -> 0
-        }
+        val count = counts[index]
         val title = stringResource(label)
-        CouiNavigationItem(if (!hideCounts && count > 0) "$title · $count" else title, icon, selected)
+        val showCount = style == NavigationBarStyle.Glass && count > 0
+        CouiNavigationItem(if (showCount) "$title · $count" else title, icon, selected)
     }
     val selectedIndex = routes.indexOf(route)
     if (selectedIndex < 0) return
@@ -82,7 +93,9 @@ internal fun TabDock(
         Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (Build.VERSION.SDK_INT >= 34) {
+        if (style == NavigationBarStyle.FloatingDrawer) {
+            DrawerTabDock(items, counts, selectedIndex, visible, drawerBackdrop, select)
+        } else if (Build.VERSION.SDK_INT >= 34) {
             NavigationBar(
                 items = items,
                 selectedIndex = selectedIndex,

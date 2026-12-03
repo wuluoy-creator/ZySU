@@ -55,21 +55,24 @@ fun ZysuTheme(content: @Composable () -> Unit) {
             }
         }
     }
-    CouiTheme(darkTheme = dark, content = content)
+    ProvideFontAppearance {
+        CouiTheme(darkTheme = dark, typography = rememberAppTypography(), content = content)
+    }
 }
 
 /** App-specific status colors use the same foreground and surface roles as COUI. */
 internal object ZysuColors {
     val danger: Color @Composable get() = if (CouiTheme.isDark) CouiColor.Night.RED else CouiColor.Day.RED
     val success: Color @Composable get() = if (CouiTheme.isDark) CouiColor.Night.GREEN else CouiColor.Day.GREEN
+    val opaqueCard: Color
+        @Composable get() = CouiTheme.colorScheme.let { it.card.compositeOver(it.background) }
     val accentWash: Color @Composable get() = wash(CouiTheme.colorScheme.accent)
     val dangerWash: Color @Composable get() = wash(danger)
     val successWash: Color @Composable get() = wash(success)
 
     @Composable
     private fun wash(color: Color): Color {
-        val scheme = CouiTheme.colorScheme
-        return color.copy(alpha = 0.12f).compositeOver(scheme.card.compositeOver(scheme.background))
+        return color.copy(alpha = 0.12f).compositeOver(opaqueCard)
     }
 }
 

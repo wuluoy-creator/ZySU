@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,6 +21,8 @@ import androidx.navigation3.runtime.NavBackStack
 import com.itos.coui.theme.CouiTheme
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.Page
+import com.zying.zysu.ui.component.compat.NavigationBarStyle
+import com.zying.zysu.ui.component.compat.NavigationBarStylePreferences
 import com.zying.zysu.ui.util.NavigationLeaveGuard
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -78,6 +81,26 @@ class ManagerTabDockTest {
         val position = dockPosition - detail.fetchSemanticsNode().boundsInRoot.topLeft
         detail.performTouchInput { click(position) }
         compose.runOnIdle { assertTrue(detailClicked) }
+    }
+
+    @Test
+    fun drawerSelectionExpandsTheActiveTabWithinTheFixedDock() {
+        NavigationBarStylePreferences.set(compose.activity, NavigationBarStyle.FloatingDrawer)
+        try {
+            compose.setContent {
+                CouiTheme { ManagerNavDisplay(rememberManagerNavigator()) { Page {} } }
+            }
+            val home = compose.onNodeWithContentDescription(compose.activity.getString(R.string.home)).assertIsSelected()
+            val settings = compose.onNodeWithContentDescription(compose.activity.getString(R.string.settings))
+            val dock = compose.onNodeWithTag("navigation-floating_drawer")
+            val original = dock.visiblePlacement()
+            assertTrue(home.visiblePlacement().second.width > settings.visiblePlacement().second.width)
+            settings.performClick().assertIsSelected()
+            assertTrue(settings.visiblePlacement().second.width > home.visiblePlacement().second.width)
+            assertEquals(original, dock.visiblePlacement())
+        } finally {
+            compose.runOnIdle { NavigationBarStylePreferences.set(compose.activity, NavigationBarStyle.Glass) }
+        }
     }
 
     private fun SemanticsNodeInteraction.visiblePlacement() =

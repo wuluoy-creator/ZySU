@@ -49,6 +49,8 @@ import com.zying.zysu.ui.util.rememberSnackbarController
 import com.zying.zysu.ui.viewmodel.SortType
 import com.zying.zysu.ui.viewmodel.SuperUserViewModel
 import com.zying.zysu.ui.viewmodel.sortAuthorizationApps
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 private data class AuthorizationChange(
@@ -89,7 +91,11 @@ internal fun SuperUserPage(navigator: ManagerNavigator) {
     }
     val backupLauncher = ModuleModify.rememberAllowlistBackupLauncher(context, snackbar, viewModel)
     val restoreLauncher = ModuleModify.rememberAllowlistRestoreLauncher(context, snackbar, viewModel)
-    val selectedGroups = SuperUserViewModel.appGroups.filter { it.uid in viewModel.selectedUids }
+    val groups = SuperUserViewModel.appGroups
+    val selectedUids = viewModel.selectedUids
+    val selectedGroups = remember(groups, selectedUids) {
+        if (selectedUids.isEmpty()) emptyList() else groups.filter { it.uid in selectedUids }
+    }
 
     LaunchedEffect(Unit) { if (!viewModel.hasLoaded) viewModel.fetchAppList() }
     LaunchedEffect(viewModel.search, accessFilter, viewModel.currentSortType, viewModel.showSystemApps) {
@@ -289,14 +295,14 @@ private fun AuthorizationAppRow(
 ) {
     val selectLabel = stringResource(R.string.authorization_select_app, group.mainApp.label)
     val rootLabel = stringResource(R.string.authorization_root_for_app, group.mainApp.label)
-    val modulesUnmounted = remember(group.uid, group.profile) {
-        !group.allowSu && Natives.uidShouldUmount(group.uid)
+    val modulesUnmounted by produceState(false, group.uid, group.profile, group.allowSu) {
+        value = !group.allowSu && withContext(Dispatchers.IO) { Natives.uidShouldUmount(group.uid) }
     }
     SurfaceBox(
         modifier = Modifier.fillMaxWidth(),
         shape = CouiPageDefaults.shape,
         border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
-        color = (if (selected) ZysuColors.accentWash else CouiTheme.colorScheme.card).copy(alpha = 1f),
+        color = if (selected) ZysuColors.accentWash else ZysuColors.opaqueCard,
     ) {
         DetailRow(
             modifier = Modifier.clip(CouiPageDefaults.shape).combinedClickable(
@@ -305,8 +311,11 @@ private fun AuthorizationAppRow(
             ),
             container = Color.Transparent,
             leadingContent = {
+                val context = LocalContext.current
+                val packageInfo = group.mainApp.packageInfo
+                val request = remember(context, packageInfo) { ImageRequest.Builder(context).data(packageInfo).build() }
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current).data(group.mainApp.packageInfo).build(),
+                    model = request,
                     contentDescription = null, modifier = Modifier.size(44.dp),
                 )
             },
@@ -321,7 +330,7 @@ private fun AuthorizationAppRow(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (group.uid >= 100000) AuthorizationBadge(stringResource(R.string.list_user_profile, group.uid / 100000))
                         AuthorizationBadge(stringResource(if (group.allowSu) R.string.authorization_granted else R.string.authorization_not_granted), group.allowSu)
-                        if (modulesUnmounted) AuthorizationBadge(stringResource(R.string.authorization_unmount_enable))
+                        if (!group.allowSu && modulesUnmounted) AuthorizationBadge(stringResource(R.string.authorization_unmount_enable))
                         if (group.hasCustomProfile) AuthorizationBadge(stringResource(R.string.category_custom_apps))
                     }
                 }

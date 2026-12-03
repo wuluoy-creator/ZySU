@@ -100,7 +100,7 @@ fun PageBar(
         Column(Modifier.pageFrame()) {
             Row(
                 Modifier.fillMaxWidth().windowInsetsPadding(CouiTopAppBarDefaults.windowInsets)
-                    .height(CouiTopAppBarDefaults.height).padding(horizontal = 12.dp),
+                    .heightIn(min = CouiTopAppBarDefaults.height).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CompositionLocalProvider(LocalToolbarActions provides true) {

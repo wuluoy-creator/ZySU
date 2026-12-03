@@ -1001,11 +1001,15 @@ private fun ModuleList(
         },
         isRefreshing = viewModel.isRefreshing
     ) {
-        val visibleModules = viewModel.moduleList.filter { module ->
-            moduleFilter.matches(module) && when (mountFilter) {
-                "all" -> true
-                "sumh-active" -> mountState?.activeSUMHIds?.contains(module.dirId) == true
-                else -> mountState?.modules?.get(module.dirId)?.mode == mountFilter
+        val modules = viewModel.moduleList
+        val visibleModules = remember(modules, moduleFilter, mountFilter, mountState) {
+            if (moduleFilter == ModuleListFilter.All && mountFilter == "all") modules
+            else modules.filter { module ->
+                moduleFilter.matches(module) && when (mountFilter) {
+                    "all" -> true
+                    "sumh-active" -> mountState?.activeSUMHIds?.contains(module.dirId) == true
+                    else -> mountState?.modules?.get(module.dirId)?.mode == mountFilter
+                }
             }
         }
         LazyColumn(
@@ -1205,7 +1209,7 @@ fun ModuleItem(
 
     Panel(
         modifier = Modifier.fillMaxWidth(),
-        color = CouiTheme.colorScheme.card.copy(alpha = 1f),
+        color = ZysuColors.opaqueCard,
         contentColor = CouiTheme.colorScheme.onSurface,
         shape = CouiPageDefaults.shape,
         border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),

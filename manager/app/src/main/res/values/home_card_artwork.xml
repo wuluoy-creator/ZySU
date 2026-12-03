@@ -16,7 +16,7 @@
     <string name="home_card_artwork_move_up">Move image up</string>
     <string name="home_card_artwork_move_down">Move image down</string>
     <string name="home_card_artwork_overlay">Overlay opacity</string>
-    <string name="home_card_artwork_overlay_help" formatted="false">0% is fully transparent; 100% fully covers the image with the card background color.</string>
+    <string name="home_card_artwork_overlay_help" formatted="false">The gradient is stronger behind the text. At 0% the image is uncovered. At 100% the card color covers the image.</string>
     <string name="home_card_artwork_fit">Fit</string>
     <string name="home_card_artwork_crop">Fill</string>
     <string name="home_card_artwork_reset">Reset framing</string>

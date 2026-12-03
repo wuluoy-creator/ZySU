@@ -1,25 +1,33 @@
 package com.zying.zysu.ui.navigation
 
-import androidx.activity.compose.LocalActivity
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import app.entry.Launcher
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.layout.Scaffold
 import com.itos.coui.navigation3.CouiBackPreset
 import com.itos.coui.navigation3.PredictiveBackNavDisplay
 import com.zying.zysu.ui.component.LocalDestinationVisible
 import com.zying.zysu.ui.component.LocalTabDockPadding
+import com.zying.zysu.ui.component.compat.NavigationBarStyle
 import com.zying.zysu.ui.component.compat.TabDock
+import com.zying.zysu.ui.component.compat.rememberNavigationBarStyle
 import com.zying.zysu.ui.screen.*
 import com.zying.zysu.ui.sumh.SUMHConfigScreen
 import ui.screen.feature.FeatureControlScreen
@@ -53,29 +61,51 @@ internal fun ManagerNavDisplay(
             }
         },
     )
+    val style by rememberNavigationBarStyle()
+    val drawerBackdrop = if (style == NavigationBarStyle.FloatingDrawer) rememberCouiBackdrop() else null
     // The dock and the Nav3 scenes are siblings, with a shared backdrop behind the dock.
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            val launcher = LocalActivity.current as? Launcher
-            val hideCounts = launcher?.settingsStateFlow?.collectAsState()?.value?.isHideOtherInfo ?: false
+            val hideCounts = rememberHiddenDockCounts()
             val dockRoute = navigator.backStack.last { it in ManagerNavigator.tabs }
             TabDock(
                 route = dockRoute,
                 hideCounts = hideCounts,
+                style = style,
+                drawerBackdrop = drawerBackdrop,
                 visible = navigator.current == dockRoute,
                 onSelect = navigator::navigate,
             )
         },
     ) { padding ->
         CompositionLocalProvider(LocalTabDockPadding provides padding) {
-            PredictiveBackNavDisplay(
-                entries = entries,
-                preset = CouiBackPreset.AOSP,
-                onBack = navigator::popBackStack,
-            )
+            Box(drawerBackdrop?.let { Modifier.fillMaxSize().couiBackdrop(it) } ?: Modifier.fillMaxSize()) {
+                PredictiveBackNavDisplay(
+                    entries = entries,
+                    preset = CouiBackPreset.AOSP,
+                    onBack = navigator::popBackStack,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun rememberHiddenDockCounts(): Boolean {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    val key = "is_hide_other_info"
+    var hidden by remember(prefs) { mutableStateOf(prefs.getBoolean(key, false)) }
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+            if (changed == null || changed == key) hidden = prefs.getBoolean(key, false)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        hidden = prefs.getBoolean(key, false)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return hidden
 }
 
 @Composable

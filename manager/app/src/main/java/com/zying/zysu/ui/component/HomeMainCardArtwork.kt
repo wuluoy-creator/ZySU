@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.ScaleFactor
@@ -31,11 +32,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.itos.coui.theme.CouiTheme
 import com.zying.zysu.R
 import com.zying.zysu.ui.theme.HomeCardArtwork
 import com.zying.zysu.ui.theme.HomeCardArtworkStore
 import com.zying.zysu.ui.theme.HomeCardArtworkTransform
+import com.zying.zysu.ui.theme.ZysuColors
 import kotlin.math.roundToInt
 
 internal class HomeCardArtworkEditor(
@@ -102,10 +103,19 @@ private fun HomeCardArtworkLayer(
             modifier = Modifier.fillMaxSize()
                 .then(if (loaded) Modifier.testTag("home-card-artwork-loaded") else Modifier),
         )
-        // Exact endpoints allow the original image or a fully opaque theme surface.
-        Box(Modifier.fillMaxSize().background(CouiTheme.colorScheme.card.copy(
-            alpha = HomeCardArtworkStore.validOverlayOpacity(artwork.overlayOpacity),
-        )))
+        val opacity = HomeCardArtworkStore.validOverlayOpacity(artwork.overlayOpacity)
+        if (opacity > 0f) {
+            val card = ZysuColors.opaqueCard
+            val scrim = remember(card, opacity) {
+                val clear = 1f - opacity
+                Brush.verticalGradient(
+                    0.28f to card.copy(alpha = opacity * opacity),
+                    0.65f to card.copy(alpha = opacity),
+                    1f to card.copy(alpha = 1f - clear * clear * clear),
+                )
+            }
+            Box(Modifier.matchParentSize().background(scrim))
+        }
     }
 }
 

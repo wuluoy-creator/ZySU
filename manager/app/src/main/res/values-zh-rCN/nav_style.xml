@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_style_title">底部导航栏样式</string>
+    <string name="nav_style_glass">玻璃胶囊</string>
+    <string name="nav_style_floating_drawer">玻璃胶囊抽屉</string>
+</resources>

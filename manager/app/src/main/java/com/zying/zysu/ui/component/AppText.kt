@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.TextUnit
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
 import com.itos.coui.theme.LocalCouiTextStyle
+import com.zying.zysu.ui.theme.LocalAppFontFamily
 
 @Composable
 fun AppText(
@@ -43,7 +44,7 @@ fun AppText(
     val ink = color.takeOrElse { style.color.takeOrElse { LocalCouiContentColor.current.takeOrElse { CouiTheme.colorScheme.onSurface } } }
     BasicText(text, modifier, style.merge(TextStyle(
         color = ink, fontSize = fontSize, fontWeight = fontWeight, fontStyle = fontStyle,
-        fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
+        fontFamily = appFont(fontFamily, style), letterSpacing = letterSpacing, textDecoration = textDecoration,
         textAlign = textAlign ?: TextAlign.Unspecified, lineHeight = lineHeight,
     )), onTextLayout, overflow, softWrap, maxLines, minLines)
 }
@@ -68,6 +69,10 @@ fun AppText(
         fontFamily = fontFamily, fontWeight = fontWeight, textAlign = textAlign ?: TextAlign.Unspecified,
     )), onTextLayout = onTextLayout, overflow = overflow, softWrap = softWrap, maxLines = maxLines)
 }
+
+@Composable
+private fun appFont(explicit: FontFamily?, style: TextStyle): FontFamily? =
+    explicit ?: LocalAppFontFamily.current.takeUnless { style.fontFamily == FontFamily.Monospace }
 
 @Composable
 fun AppTextStyle(style: TextStyle, content: @Composable () -> Unit) {

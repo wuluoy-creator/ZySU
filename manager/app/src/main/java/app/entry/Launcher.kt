@@ -58,12 +58,7 @@ import ui.screen.moreSettings.util.LocaleHelper
 class Launcher : ComponentActivity() {
     private lateinit var superUserViewModel: SuperUserViewModel
     private lateinit var homeViewModel: HomeViewModel
-    internal val settingsStateFlow = MutableStateFlow(SettingsState())
     private val intentState = MutableStateFlow(0)
-
-    data class SettingsState(
-        val isHideOtherInfo: Boolean = false
-    )
 
     private var showConfirmationDialog = mutableStateOf(false)
     private var pendingZipFiles = mutableStateOf<List<ZipFileInfo>>(emptyList())
@@ -199,7 +194,6 @@ class Launcher : ComponentActivity() {
         }
 
         DataRefreshUtils.startDataRefreshCoroutine(lifecycleScope)
-        DataRefreshUtils.startSettingsMonitorCoroutine(lifecycleScope, this, settingsStateFlow)
 
     }
 

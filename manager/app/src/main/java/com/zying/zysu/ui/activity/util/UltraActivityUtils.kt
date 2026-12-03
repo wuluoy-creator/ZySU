@@ -120,25 +120,6 @@ object DataRefreshUtils {
         }
     }
 
-    fun startSettingsMonitorCoroutine(
-        scope: LifecycleCoroutineScope,
-        activity: Launcher,
-        settingsStateFlow: MutableStateFlow<Launcher.SettingsState>
-    ) {
-        scope.launch(Dispatchers.IO) {
-            while (isActive) {
-                val prefs = activity.getSharedPreferences("settings", Context.MODE_PRIVATE)
-                val newState = Launcher.SettingsState(
-                    isHideOtherInfo = prefs.getBoolean("is_hide_other_info", false)
-                )
-                if (settingsStateFlow.value != newState) {
-                    settingsStateFlow.value = newState
-                }
-                delay(5000) // 5s，减少轮询频率
-            }
-        }
-    }
-
     fun refreshData(scope: LifecycleCoroutineScope) {
         scope.launch {
             AppData.DataRefreshManager.refreshData()

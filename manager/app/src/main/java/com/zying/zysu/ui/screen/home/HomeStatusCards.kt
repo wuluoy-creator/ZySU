@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -11,8 +13,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.theme.CouiTheme
 import com.zying.zysu.R
@@ -34,7 +38,7 @@ internal fun HomeStatusCards(
 ) {
     Row(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         HomeMainStatusCard(
             status, artwork, onInstall, onVersionDetails, artworkEditor,
@@ -42,7 +46,7 @@ internal fun HomeStatusCards(
         )
         Column(
             Modifier.weight(0.55f).fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             daemon(Modifier.weight(1f))
             kernel(Modifier.weight(1f))
@@ -63,48 +67,69 @@ private fun HomeMainStatusCard(
     val working = status.installed && !status.safeMode
     val statusColor = if (working) colors.accentOnSurface else ZysuColors.danger
     val install = stringResource(R.string.install)
+    val card = ZysuColors.opaqueCard
+    val shadow = if (artwork.file == null) null else Shadow(card, Offset(0f, 1f), blurRadius = 4f)
     SurfaceBox(
         modifier = modifier.testTag("home-main-card").semantics {
             if (onInstall != null) onClick(label = install, action = null)
         },
+        color = card,
         shape = CouiPageDefaults.shape,
         onClick = onInstall,
     ) {
         HomeMainCardArtwork(artwork, artworkEditor, Modifier.fillMaxSize()) {
-            Column(
-                Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    GlyphTile(AppGlyph.Shield, Modifier.size(32.dp))
-                    AppText(stringResource(R.string.app_name), Modifier.semantics { heading() }, style = ZysuType.heading)
-                }
+            Column(Modifier.fillMaxSize()) {
                 Row(
-                    Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp).heightIn(min = 48.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(if (working) AppGlyph.CheckCircle else AppGlyph.Warning, null, Modifier.size(18.dp), tint = statusColor)
-                    AppText(status.title, style = ZysuType.supporting, color = statusColor)
-                }
-                status.version?.let { version ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            AppText(stringResource(R.string.service_card_version), style = ZysuType.caption, color = colors.onSurfaceVariant)
-                            AppText(version.summary, style = ZysuType.heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+                    GlyphTile(
+                        icon = when {
+                            working -> AppGlyph.Shield
+                            status.safeMode -> AppGlyph.Warning
+                            else -> AppGlyph.Download
+                        },
+                        modifier = Modifier.size(36.dp),
+                        tint = statusColor,
+                    )
+                    if (status.version != null) {
                         if (onVersionDetails != null) {
                             GlyphButton(onClick = onVersionDetails) {
-                                Glyph(AppGlyph.Info, stringResource(R.string.home_layout_details), Modifier.size(18.dp), tint = colors.accentOnSurface)
+                                Glyph(AppGlyph.Info, stringResource(R.string.home_layout_details),
+                                    Modifier.size(20.dp), tint = colors.onSurface)
                             }
+                        } else {
+                            Glyph(AppGlyph.Info, null, Modifier.size(48.dp).padding(14.dp), tint = colors.onSurface)
                         }
                     }
                 }
-                if (status.badges.isNotEmpty()) {
-                    AppText(status.badges.joinToString(" · "), color = colors.onSurfaceVariant, style = ZysuType.caption)
+                Spacer(Modifier.weight(1f).heightIn(min = 6.dp))
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    AppText(
+                        status.title,
+                        Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },
+                        style = ZysuType.heading.copy(shadow = shadow),
+                        fontSize = 22.sp,
+                        lineHeight = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    status.version?.let { version ->
+                        AppText(
+                            version.summary,
+                            style = ZysuType.supporting.copy(shadow = shadow),
+                            fontSize = 16.sp,
+                            lineHeight = 20.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (status.badges.isNotEmpty()) {
+                        AppText(status.badges.joinToString(" · "), style = ZysuType.caption.copy(shadow = shadow))
+                    }
                 }
             }
         }

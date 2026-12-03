@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
 import com.zying.zysu.integrity.KsudIntegrityStatus
+import com.zying.zysu.ui.screen.home.HomeFact
 import com.zying.zysu.ui.screen.home.HomeOverview
 import com.zying.zysu.ui.screen.home.HomeOverviewState
 import com.zying.zysu.ui.screen.home.HomeStatusPresentation
@@ -47,7 +48,11 @@ class ServiceCardLayoutTest {
         val missing = compose.activity.getString(R.string.home_not_installed)
         show {
             HomeOverview(
-                state = HomeOverviewState(HomeStatusPresentation(if (installed.value) working else missing, installed.value)),
+                state = HomeOverviewState(HomeStatusPresentation(
+                    title = if (installed.value) working else missing,
+                    installed = installed.value,
+                    version = HomeFact("kernel", "Kernel version", "v9.8.7").takeIf { installed.value },
+                )),
                 onInstall = { installs++ },
                 onAuthenticate = {},
                 daemon = { KsudFixture(it.testTag("ksud-card")) },
@@ -70,7 +75,10 @@ class ServiceCardLayoutTest {
             assertTrue(header.right <= info.left && header.top in info.top..info.bottom)
             assertTrue(info.bottom <= value.top && value.bottom <= status.top)
         }
-        compose.onNodeWithText(working, useUnmergedTree = true).assertIsDisplayed()
+        val status = compose.onNodeWithText(working, useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val version = compose.onNodeWithText("v9.8.7", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(status.bottom <= version.top)
+        compose.onNodeWithText(compose.activity.getString(R.string.app_name), useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("home-main-card").performClick()
         compose.runOnIdle { installed.value = false }
         compose.onNodeWithText(missing, useUnmergedTree = true).assertIsDisplayed()
