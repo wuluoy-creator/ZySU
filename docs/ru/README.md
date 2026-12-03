@@ -1,47 +1,20 @@
-# ZySU
+# Документация ZySU
 
-<img align="right" src="../ZySU-mini.png" width="180" alt="Логотип ZySU">
+[Репозиторий](../../README.md) · [Все языки](../README.md) · [简体中文](../zh/README.md) · [English](../en/README.md) · [日本語](../ja/README.md) · [Türkçe](../tr/README.md)
 
-ZySU — решение для root-доступа в Android на базе KernelSU, созданное как форк [SukiSU-Ultra](https://github.com/ShirkNeko/SukiSU-Ultra). Репозиторий содержит модуль ядра ARM64, компоненты пользовательского пространства на C++17 и Manager на Kotlin / Jetpack Compose.
+## Руководства
 
-[English](../README.md) · [简体中文](../zh/README.md) · [日本語](../ja/README.md) · [Türkçe](../tr/README.md) · **Русский**
+- [Установка, обновление и восстановление](guide/installation.md)
+- [Права root, модули и монтирование (на китайском)](../zh/guide/modules.md)
+- [Устранение неполадок (на китайском)](../zh/guide/troubleshooting.md)
 
-## Реализованные возможности
+## Разработка
 
-- Ядерный `su`, разрешения и профили приложений, проверка подписи Manager и аутентификация SuperKey с привязкой к пакету ZySU.
-- Установка, включение, отключение и удаление модулей, загрузочные скрипты, WebUI и управление репозиториями.
-- Встроенный в ksud контроллер SUMHP: OverlayFS, Magic Mount, SUMH и режим без монтирования. `auto` сначала выбирает подходящий OverlayFS, затем Magic Mount. SUMH выбирается явно. Интерфейсы жизненного цикла внешнего MetaModule сохранены.
-- Исправление и восстановление загрузочных образов, прямая инъекция LKM, операции с разделами, AnyKernel3 и редактор ramdisk.
-- Правила путей и представлений монтирования SUMH, ADB root, журнал su, настройки среды и диагностика.
+- [Сборка модуля ядра](development/kernel-module.md)
+- [GitHub Actions и локальная сборка (на английском)](../en/development/build.md)
+- [Публикация релизов (на китайском)](../zh/development/releases.md) · [Тесты для разработчиков (на китайском)](../zh/development/testing.md)
 
-Наличие реализации не означает совместимость со всеми устройствами, сторонними модулями или средствами проверки среды.
+## Справочник
 
-## Поддерживаемая конфигурация
-
-| Компонент | Требование |
-| --- | --- |
-| Архитектура | ARM64 / `arm64-v8a` |
-| Manager / userspace | Android 12 / API 31 и новее |
-| Ядро | Linux 6.1 и новее; готовые LKM предназначены для перечисленных Android GKI KMI |
-| Режим сборки | Только `CONFIG_KSU=m`; `CONFIG_KSU=y` не поддерживается |
-| Стандартные KMI | `android14-6.1`, `android15-6.6`, `android16-6.12`, `android17-6.18` |
-
-Это матрица сборки, а не перечень проверенных устройств. Версия Android сама по себе не определяет KMI. Старые ядра, другие KMI и non-GKI устройства не входят в область применения готовых файлов. Встраивание LKM в ядро boot также не означает поддержку built-in.
-
-## Документация и загрузки
-
-- [Установка](guide/installation.md): выбор образа, установка, обновление и восстановление.
-- [Сборка и интеграция LKM](guide/how-to-integrate.md).
-- [Actions и локальная сборка (английский)](../guide/workflow-build.md).
-- [ksud CLI](../ksud-cli.md), [протокол ramdisk](../ramdisk-editor-protocol.md) и [технический указатель (китайский)](../zh/README.md).
-- [Опубликованные версии](https://github.com/wuluoy-creator/ZySU/releases) и [сообщения об ошибках](https://github.com/wuluoy-creator/ZySU/issues).
-
-Manager проверяет официальные релизы; канала CI-обновлений нет. В Actions следует загружать итоговый APK из `Manager-arm64-v8a`. Обновление APK само по себе не обновляет модуль ядра в загрузочном образе.
-
-В отчёте об ошибке укажите устройство и прошивку, `uname -r`, KMI, версии Manager / ksud / ядра, способ установки, шаги воспроизведения и журналы. Тесты на компьютере не заменяют проверку загрузки и восстановления устройства.
-
-## Лицензия и благодарности
-
-[kernel/LICENSE](../../kernel/LICENSE) содержит GPL v2, корневой [LICENSE](../../LICENSE) — GPL v3. Также действуют уведомления отдельных файлов и лицензии зависимостей. Пакет WebUI объявляет Apache-2.0.
-
-Благодарим разработчиков KernelSU, SukiSU-Ultra, Magisk и [включённых компонентов](../../userspace/ksud/third_party/README.md). Подробнее — в [описании проекта](../../README.md).
+- [Команды ksud (на английском)](../en/reference/ksud-cli.md) · [Протокол редактора ramdisk (на английском)](../en/reference/ramdisk-editor-protocol.md)
+- [Module preinit (на китайском)](../zh/reference/module-preinit.md) · [Правила SUMH (на китайском)](../zh/reference/sumh-rules.md)

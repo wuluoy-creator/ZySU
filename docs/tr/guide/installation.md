@@ -1,63 +1,38 @@
 # Kurulum, güncelleme ve kurtarma
 
-[Türkçe belgeler](../README.md) · [Ayrıntılı İngilizce kılavuz](../../guide/installation.md)
+[Türkçe](../README.md) · [Diğer diller](../../README.md)
 
-Manager APK'sini yüklemek tek başına root sağlamaz. Uygun LKM'yi içeren yamalı açılış imajı da cihaza yazılmalıdır.
+## Kurulumdan önce
 
-## Gereksinimler
+- ARM64 cihaz, Android 12 (API 31) veya üzeri ve Linux 6.1 veya üzeri çekirdek gerekir. Paketteki LKM'ler `android14-6.1`, `android15-6.6`, `android16-6.12` ve `android17-6.18` için derlenir.
+- Önyükleme bölümlerine yazabildiğinizden ve gerekirse bu bölümleri geri yükleyebildiğinizden emin olun. Genellikle önyükleyici kilidinin açık olması gerekir. Hedef sistem yazılımına ait orijinal imajları saklayın.
+- Çalışan çekirdeği `adb shell uname -r` ile kontrol edin. A/B cihazlarda etkin yuvayı `adb shell getprop ro.boot.slot_suffix` ile öğrenebilirsiniz. OTA'nın hedef yuvası için o yuvadaki yazılıma ait KMI'yi ve imajları kullanın.
 
-- ARM64, Android 12 / API 31 veya üstü ve Linux 6.1 veya üstü.
-- Hazır LKM hedefleri: `android14-6.1`, `android15-6.6`, `android16-6.12`, `android17-6.18`. KMI'yi yalnızca Android sürümüne göre seçmeyin.
-- Açılış bölümlerini yazma ve kurtarma yöntemi; genellikle kilidi açılmış bir bootloader gerekir.
-- Kurulu yazılımla eşleşen orijinal imajlar ve doğru bölüm / A/B yuvası bilgisi.
+## Önyükleme imajını yamalama
 
-Aşağıdaki komutlar yalnızca bilgi okur:
+1. Manager APK'sını yükleyin ve ana ekrandaki durum kartından kurulum sayfasını açın. Actions derlemesinden `Manager-arm64-v8a` çıktısını indirin. [Sürüm APK'sı](https://github.com/wuluoy-creator/ZySU/releases/latest) · [Derleme kılavuzu (İngilizce)](../../en/development/build.md)
+2. Sistem ramdisk'inin bulunduğu bölüme göre orijinal `boot.img` veya `init_boot.img` dosyasını seçin. Yerleşik LKM'yi kullanın veya hedef çekirdek için derlenmiş bir `.ko` dosyası seçin.
+3. Standart yama ksuinit'i ve LKM'yi ramdisk'e ekler. Manager seçim isterse hedef yazılımın KMI'sini girin. `init_boot.img` için aynı yazılımın `boot.img` dosyasındaki çekirdeği kontrol edin.
+4. Gerekiyorsa SuperKey'i ayarlayın ve yamayı uygulayın. Yamalı dosya cihazdaki `Download` dizinine kaydedilir. Dosya adı kurulum günlüğünde yer alır.
+5. İmajı cihazın desteklediği araçla doğru bölüme ve yuvaya yazın, ardından yeniden başlatın.
 
-```sh
-adb shell uname -r
-adb shell getprop ro.product.cpu.abi
-adb shell getprop ro.build.version.sdk
-adb shell getprop ro.boot.slot_suffix
-```
+İndirme seçeneği, HTTPS üzerinden erişilen bir sistem yazılımı arşivinden imaj çıkarıp yamalayabilir. Yazılım sürümünü doğrulayın ve Manager'ın tespit ettiği bölümlerden hedefi seçin.
 
-KMI listesi derleme hedeflerini gösterir; her cihazın doğrulandığı anlamına gelmez.
+## Doğrudan kurulum ve LKM'yi boot çekirdeğine yerleştirme
 
-## Standart LKM kurulumu
+- Root erişimi varsa Manager etkin yuvaya doğrudan yazabilir. A/B cihazda OTA hedef yuvaya yazıldıktan sonra, yeniden başlatmadan önce etkin olmayan yuvaya kurulum yapabilirsiniz. Yeniden başlatmadan önce hedefi ve sonucu günlükte kontrol edin.
+- Yerel dosya ve iki doğrudan kurulum seçeneğiyle LKM çekirdeğe yerleştirilebilir. Bunun için ARM64 çekirdeği içeren `boot.img` veya `boot` bölümü gerekir. İmaj biçimi, çekirdek sembolleri ve ABI kontrol edilir. Yöntem değiştirildiğinde aynı yuvadaki eski ramdisk yamaları da temizlenebilir. Günlükte belirtilen bölümlere ait orijinal imajları saklayın.
 
-1. Manager APK'sini [yayımlanan sürümlerden](https://github.com/wuluoy-creator/ZySU/releases) indirin. Actions kullanıyorsanız son çıktı `Manager-arm64-v8a` olmalıdır.
-2. Ana ekrandaki durum alanından kurulumu açın. Cihazın ramdisk düzenine göre orijinal `boot.img` veya `init_boot.img` seçin.
-3. Gömülü LKM'yi ya da hedef çekirdekle eşleşen özel `.ko` dosyasını kullanın. Manager hedef KMI'yi belirleyemezse elle seçim ister. `init_boot` çekirdek içermediği için tek başına KMI bilgisi vermeyebilir.
-4. Gerekirse SuperKey ayarlayın ve yamayı çalıştırın. Dosya yöntemi çıktıyı cihazın `Download` dizinine kaydeder; seçilen dosyayı otomatik olarak bölüme yazmaz.
-5. Günlüğü inceleyin, çıktıyı cihazınıza uygun araçla doğru bölüm ve yuvaya yazın, ardından yeniden başlatın.
+## Yeniden başlatma ve güncelleme
 
-Standart `boot-patch`, ksuinit ve LKM'yi ramdisk içine yerleştirir; modül açılışın erken aşamasında yüklenir. HTTPS yazılım arşivlerinden açılış imajı çıkarma seçeneği de vardır. Arayüzün gerçekten tespit ettiği biçim ve bölümleri kontrol edin.
+Ana ekrandan çekirdek modülünün yüklendiğini doğrulayın ve imzası eşleşen Manager ile kimlik doğrulamayı tamamlayın. Kurulumda SuperKey ayarladıysanız yapılandırdığınız kimlik doğrulama yöntemini kullanın. Gerekirse ksud kartına dokunup APK'daki ksud'u eşitleyin, ardından gerekli uygulamalara root izni verin.
 
-Mevcut root erişimiyle doğrudan kurulum kullanılabilir. A/B cihazlarda etkin olmayan yuvaya kurulum da görünür. Bu seçenek, OTA'nın yazıldığı hedef yuvanın imajı ve KMI'siyle kullanılmalıdır. Doğrudan kurulum bölümlere yazar.
+Manager, `wuluoy-creator/ZySU` deposundaki resmî sürümleri denetler. APK güncellendikten sonra gerekirse ksud'u eşitleyin. Çekirdek modülünü güncellemek için yeni LKM ile önyükleme imajını yamalayın, yazın ve yeniden başlatın. OTA'dan sonra hedef yazılımı ve KMI'yi tekrar kontrol edin. `ZySU-Releases` adresini kullanan eski bir APK varsa yeni adresle derlenmiş sürümü elle yükleyin. Mevcut kurulumun üzerine güncelleme için aynı imza ve daha yüksek sürüm kodu gerekir.
 
-## LKM'yi doğrudan boot çekirdeğine gömme
+## Kurtarma ve kaldırma
 
-Yerel dosya ve doğrudan kurulum yöntemlerinde `boot-patch-v2` seçilebilir. Yalnızca çekirdek içeren `boot.img` / `boot` hedeflenir; `init_boot` ve `vendor_boot` bu yöntemin hedefi değildir.
+- Orijinal imajı geri yükleme işlemi eşleşen yedeği kullanır. Standart ramdisk kurulumu ayrıca yama temizlenerek geri alınabilir. APK'yı silmek yalnızca Manager'ı kaldırır.
+- Kalıcı kaldırma, kullanıcı alanı dosyalarını ve modülleri siler, önyükleme imajını geri yüklemeyi dener, Manager'ı kaldırır ve yeniden başlatma ister. Geri yükleme başarısız olsa da işlem devam eder. Başlamadan önce orijinal imajları ve harici kurtarma aracını hazırlayın.
+- Bir modül açılışı engelliyorsa cihaz başlarken ses kısma tuşuna en az üç kez basın. Çekirdek tuşa basıldığını algılarsa ksud güvenli modda modülleri devre dışı bırakır. Cihaz hâlâ açılmıyorsa değiştirilen bölüm ve yuvaya orijinal imajları harici araçla geri yazın.
 
-Gömülü LKM seçiminde hedef çekirdekten KMI okunur; standart KMI seçim ekranı kullanılmaz. Çekirdek biçimi, semboller ve ABI denetlendiğinden her boot imajı kabul edilmez. Bu yöntem `CONFIG_KSU=y` desteği sağlamaz. Yöntem değiştirirken aynı yuvadaki eski ramdisk yamaları da temizlenebilir; ilgili orijinal imajları ve günlükleri saklayın.
-
-CLI'de `boot-patch --out` bir dizin, `boot-patch-v2 --output` ise dosya alır. Ayrıntılar [CLI belgesindedir](../../ksud-cli.md).
-
-## Kimlik doğrulama ve ilk açılış
-
-Manager kimlik doğrulaması, derleme sırasında belirlenen tek paketle sınırlıdır; varsayılan paket `com.zying.zysu` değeridir. SuperKey ayarlanmadıysa APK sertifikası, modülde yapılandırılan sertifikayla eşleşmelidir. Kendi imzanızla ürettiğiniz APK için uygun LKM güven yapılandırması gerekir; [entegrasyon kılavuzuna](how-to-integrate.md) bakın.
-
-SuperKey ayarlandıysa kurulumda belirlenen anahtarı kullanın. İmza atlama seçeneği, Manager sertifika denetimini atlar ancak paket kısıtlamasını korur; Linux modül imza denetimini kapatmaz. “Shell'e izin ver”, Android shell UID'sinin root istemesine izin verir; adbd seçeneğinden ayrıdır.
-
-Yeniden başlattıktan sonra çekirdeğin tanındığını, kimlik doğrulamayı, UAPI uyumunu ve ksud sürümünü kontrol edin. Gerekirse ksud kartından paketlenen programı eşitleyin. SUMHP yerleşiktir: `auto` uygun OverlayFS'yi, ardından Magic Mount'u seçer; SUMH açıkça seçilir. OverlayFS / Magic Mount değişiklikleri genellikle yeniden başlatma gerektirir.
-
-## Güncelleme ve kurtarma
-
-Manager resmi sürümleri kontrol eder; CI güncelleme kanalı yoktur. APK, ksud ve çekirdek modülü ayrı bileşenlerdir. APK güncellemesinden sonra gerektiğinde ksud'yi eşitleyin, açılış imajını yeniden yamalayın ve cihazı yeniden başlatın. OTA sonrası hedef KMI'yi tekrar kontrol edin.
-
-Kaynak kodu ve sonraki sürümler, herkese açık `wuluoy-creator/ZySU` deposunda birleştirilmiştir. Eski APK hâlâ `ZySU-Releases` deposunu kontrol ediyorsa yeni güncelleme adresiyle derlenmiş bir APK'yi [ZySU Releases](https://github.com/wuluoy-creator/ZySU/releases) üzerinden bir kez elle yükleyin. Mevcut kurulumun üzerine güncelleme için aynı imza ve daha yüksek sürüm kodu gerekir. Eski APK'yi yeni depoya kopyalamak içindeki adresi değiştirmez. Eski depo, geçmiş kayıtları ve geçiş bilgileri için korunur.
-
-İmajı geri yükleme ve kalıcı kaldırma farklı işlemlerdir. Geri yükleme, eşleşen yedekleri veya ilgili yamayı kaldırma yolunu kullanır. Kalıcı kaldırma userspace ve modülleri siler, açılış imajını geri yüklemeyi dener, Manager'ı kaldırır ve yaklaşık beş saniye sonra yeniden başlatma ister. Mevcut uygulama geri yükleme başarısız olsa da devam eder; başlamadan önce orijinal imajları ve harici kurtarma yöntemini hazırlayın. APK'yi silmek açılış bölümlerini geri yüklemez.
-
-Cihaz açılmıyorsa değiştirilen bölüm ve yuvaya yazılımla eşleşen orijinal imajları geri yükleyin. Modül kaynaklı sorunlarda güvenli mod yardımcı olabilir: erken açılış hook'u en az üç ses kısma basışı algıladığında userspace modülleri devre dışı bırakır. Bu algılama zamanlamaya bağlıdır ve imaj kurtarma yönteminin yerini tutmaz.
-
-Hata bildirirken cihazı, yazılımı, KMI'yi, bileşen sürümlerini, yama yöntemini, yuva bilgisini ve günlükleri ekleyin. `ksud install` yalnızca kullanıcı alanı bileşenlerini yükler; açılış imajı kurulumunun yerine geçmez.
+Hata bildirirken sistem yazılımını, `uname -r` çıktısını, KMI'yi, Manager / ksud / çekirdek modülü sürümlerini, kurulum yöntemini ve günlükleri ekleyin. [Hata bildir](https://github.com/wuluoy-creator/ZySU/issues) · [Sorun giderme (Çince)](../../zh/guide/troubleshooting.md)

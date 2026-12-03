@@ -1,33 +1,33 @@
 # Ramdisk editor protocol
 
-The manager's ramdisk editor communicates with a long-lived ksud process over binary stdin/stdout frames:
+[English](../README.md) · [ksud CLI](ksud-cli.md#direct-kernel-injection)
+
+Manager starts a ksud process and exchanges binary frames over stdin and stdout.
 
 ```text
 ksud ramdisk-editor <ramdisk.cpio>
 ksud boot-ramdisk-editor <source.img> <output.img>
 ```
 
-Both commands keep CPIO documents in memory. Changes become persistent only after a successful `DUMP`. `CLOSE` and EOF discard changes made since the last dump. Raw mode atomically replaces the input CPIO; boot mode atomically creates or replaces the output image. Using the source path as the output path replaces that source. These commands do not flash a partition. Diagnostics use stderr; the original stdout is reserved for protocol frames.
-
-The implementation is [ramdisk_editor.cpp](../userspace/ksud/src/boot/ramdisk_editor.cpp), backed by [CpioDocument](../userspace/ksud/third_party/MagiskbootAlone/src/cpio.hpp) and [BootRamdiskDocument](../userspace/ksud/third_party/MagiskbootAlone/src/boot_ramdisk.cpp). This is independent of the SUMHP daemon protocol and module mount backends.
+Both commands keep CPIO documents in memory. A successful `DUMP` writes changes atomically. Raw mode replaces the input CPIO. Boot mode writes the output image, replacing the source if both paths are the same. `CLOSE` and EOF discard changes made since the last dump. Read diagnostics from stderr and protocol frames from stdout. [Server implementation](../../../userspace/ksud/src/boot/ramdisk_editor.cpp) · [MagiskbootAlone submodule](../../../userspace/ksud/third_party/MagiskbootAlone)
 
 ## Supported images and limits
 
-Boot mode accepts plain AOSP `boot`, `init_boot` and `vendor_boot` images with header version 3 or 4 and a nonempty ramdisk. Vendor v4 ramdisk-table entries are exposed as separate documents. Legacy/vendor-wrapped layouts, AVB1-signed layouts and other layouts rejected by `BootRamdiskDocument` are unsupported.
+Boot mode requires a plain AOSP `boot`, `init_boot`, or `vendor_boot` image with a version 3 or 4 header and a nonempty ramdisk. Each vendor v4 ramdisk-table entry opens as a separate document.
 
-Each fragment retains its compression: uncompressed, gzip/zopfli, xz, lz4, lz4 legacy or lz4 LG. Rebuilding retains supported AVB footer/vbmeta layout and adjusts offsets; it does **not** regenerate a valid cryptographic signature for modified contents. An image that no longer fits before the existing AVB footer is rejected. No unpacked `kernel` or `ramdisk.cpio` workspace files are required.
+Each fragment retains its compression. Supported formats are uncompressed, gzip/zopfli, xz, lz4, lz4 legacy, and lz4 LG. Rebuilding preserves the supported AVB footer and vbmeta layout and adjusts offsets. The rebuilt image must fit before the existing footer. Modified content requires a fresh signature for verified boot.
 
 Current source limits include 512 MiB CPIO content, 262,144 entries per document, 65,536-byte CPIO path limit, 16 MiB control/list bodies, 528 MiB maximum request payload and 256 MiB boot-image output. Boot loading also bounds combined decompressed fragments. Clients must read `HELLO` limits and capabilities instead of treating these numbers as a permanent contract.
 
 ## Frame format
 
-All wire integers are unsigned little-endian. Each frame starts with exactly 20 bytes:
+All wire integers are unsigned little-endian. Each frame starts with a 20-byte header.
 
 | Field | Type | Value |
 | --- | --- | --- |
 | Magic | 4 bytes | ASCII `YRCP` |
 | Protocol version | `u16` | `3` |
-| Opcode | `u16` | Request opcode; responses set `0x8000` |
+| Opcode | `u16` | Request opcode with `0x8000` set on responses |
 | Request ID | `u32` | Chosen by client and echoed by server |
 | Payload size | `u64` | Bytes after the header |
 
@@ -43,7 +43,7 @@ Every response payload begins with a `u32` status. The successful response bodie
 | 5 | Limit exceeded |
 | 6 | Unsupported protocol version |
 
-Strings are a `u32` byte length followed by that many bytes, with no terminator. The Android client uses UTF-8. Optional strings use length `0xffffffff` for absence. The server does not return a textual error field; capture stderr separately.
+Strings are a `u32` byte length followed by that many bytes, with no terminator. The Android client uses UTF-8. Optional strings use length `0xffffffff` for absence. Capture stderr for textual diagnostics.
 
 Send the entire request payload before awaiting its response. `REPLACE` and `CREATE_FILE` stream the bytes remaining in their frame as content. Fixed-layout requests reject trailing bytes. `READ` returns at most `min(length, size - offset)` bytes and rejects offsets beyond EOF.
 
@@ -51,9 +51,9 @@ Malformed/truncated headers terminate the session. Unsupported version, a reques
 
 ## Node IDs and records
 
-Wire IDs encode `(document_index + 1)` in the high 16 bits and the local node ID in the low 48 bits. Each document's local root is zero; **wire zero is not a root**. Use the IDs returned by `HELLO` or `LIST_RAMDISKS`. IDs are valid only for this process and remain stable across moves/renames of an existing node.
+Wire IDs encode `(document_index + 1)` in the high 16 bits and the local node ID in the low 48 bits. Each document's local root is zero. Use the full wire IDs returned by `HELLO` or `LIST_RAMDISKS`. IDs are valid only for this process and remain stable across moves/renames of an existing node.
 
-`STAT` and `LIST` serialize each node as:
+Each node returned by `STAT` or `LIST` uses this layout.
 
 ```text
 u64 id
@@ -100,13 +100,13 @@ optional-string symbolic_link_target
 | 16 | LIST_RAMDISKS | Empty | `u32 count`, fragment records |
 | 17 | ELF_HEADER | `u64 id` | Structured ELF header record |
 
-Hard links, copies and moves require source/target IDs from the same fragment. `recursive` must be `0` or `1`. Metadata mask values are `0x1` permissions, `0x2` UID, `0x4` GID and `0x8` mtime; selected values appear in that order. A zero mask or unknown bits is invalid. Mutation failure is reported as `OPERATION_FAILED`, including unresolved mutation targets; do not assume every missing node produces `NOT_FOUND`.
+Hard links, copies and moves require source/target IDs from the same fragment. `recursive` must be `0` or `1`. Metadata mask values are `0x1` permissions, `0x2` UID, `0x4` GID and `0x8` mtime; selected values appear in that order. A zero mask or unknown bits is invalid. A failed mutation returns `OPERATION_FAILED`, including when the mutation target cannot be found.
 
-A successful mutation sets the session dirty flag. Successful `DUMP` clears it and keeps the session open; failed `DUMP` leaves the flag unchanged. There is no automatic save on close.
+A successful mutation sets the session dirty flag. A successful `DUMP` clears it and keeps the session open. A failed `DUMP` leaves the flag unchanged.
 
 ### Capabilities
 
-`HELLO` currently advertises all of the following bits:
+`HELLO` advertises the following capabilities.
 
 | Bit | Capability | Bit | Capability |
 | ---: | --- | ---: | --- |
@@ -121,7 +121,7 @@ A successful mutation sets the session dirty flag. Successful `DUMP` clears it a
 
 ### Ramdisk fragment record
 
-Each `LIST_RAMDISKS` entry is serialized as:
+`LIST_RAMDISKS` uses the following record for each entry.
 
 ```text
 u32 index
@@ -134,11 +134,11 @@ string compression
 u32 board_id[16]
 ```
 
-Fragment metadata describes the loaded image; `packed_size` is not recalculated after edits. Raw CPIO mode returns one fragment named `ramdisk`, packed size zero, non-vendor, compression `none`. Boot mode returns original fragment names, vendor types and board IDs. `HELLO` returns only the first root, so use `LIST_RAMDISKS` to discover all fragments.
+`packed_size` reports the fragment size at load time. Raw CPIO mode returns one fragment named `ramdisk`, packed size zero, non-vendor, compression `none`. Boot mode returns original fragment names, vendor types and board IDs. `HELLO` returns only the first root, so use `LIST_RAMDISKS` to discover all fragments.
 
 ### ELF header record
 
-`ELF_HEADER` requires a regular file with ELF magic. It reads up to 64 header bytes and calls the structured `readelf_toyboxAlone` API, rather than parsing CLI output. Version 1 has a fixed 96-byte body:
+`ELF_HEADER` requires a regular file with ELF magic. It reads up to 64 header bytes and calls the structured `readelf_toyboxAlone` API, rather than parsing CLI output. The version 1 body occupies 96 bytes.
 
 ```text
 u16 schema_version = 1
@@ -169,6 +169,6 @@ u16 section_header_count
 u16 section_name_index
 ```
 
-All wire values remain little-endian even for a big-endian ELF. Header flag bits `0`, `1` and `2` identify extended program-header count, section-header count and section-name index encodings. This operation inspects the header; it does not return complete program/section tables or guarantee that the executable is loadable.
+All wire values remain little-endian even for a big-endian ELF. Header flag bits `0`, `1` and `2` identify extended program-header count, section-header count and section-name index encodings. The flags describe encodings in the inspected header.
 
-A minimal client flow is: start the process, send `HELLO`, discover roots with `LIST_RAMDISKS`, issue `LIST`/`STAT` and edits, explicitly `DUMP`, then `CLOSE`. Check both every response status and process exit status.
+Send `HELLO` when the process starts and discover roots with `LIST_RAMDISKS`. Inspect and edit the selected ramdisk, save with `DUMP`, then send `CLOSE`. Check each response status and the process exit status.
