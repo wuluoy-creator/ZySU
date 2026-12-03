@@ -1,6 +1,6 @@
 package com.zying.zysu.ui.navigation
 
-import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -8,38 +8,56 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.navigation3.scene.Scene
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.navigation3.ui.NavDisplay
 
-private const val TAB_INDEX = "manager.tabIndex"
+@Composable
+internal fun ManagerTabs(
+    selectedTab: ManagerRoute,
+    content: @Composable (ManagerRoute) -> Unit,
+) {
+    val layoutDirection = LocalLayoutDirection.current
+    AnimatedContent(
+        targetState = selectedTab,
+        modifier = Modifier.fillMaxSize().clipToBounds(),
+        transitionSpec = {
+            val tabs = ManagerNavigator.tabs
+            val towardsEnd = tabs.indexOf(targetState) > tabs.indexOf(initialState)
+            val sign = if (towardsEnd == (layoutDirection == LayoutDirection.Ltr)) 1 else -1
+            val slide = tween<IntOffset>(durationMillis = 280)
+            ContentTransform(
+                targetContentEnter = slideInHorizontally(slide) { sign * it },
+                initialContentExit = slideOutHorizontally(slide) { -sign * it },
+                sizeTransform = null,
+            )
+        },
+        label = "manager tabs",
+        content = { tab ->
+            val lifecycleOwner = rememberLifecycleOwner(
+                maxLifecycle = if (tab == selectedTab) Lifecycle.State.RESUMED else Lifecycle.State.CREATED,
+            )
+            CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) { content(tab) }
+        },
+    )
+}
 
-internal data class ManagerPageMotion(
-    val layoutDirection: LayoutDirection,
-    val distancePx: Int,
-    val wallpaper: Boolean,
-)
+internal fun managerDetailTransitions(wallpaperSlideDistance: () -> Int?): Map<String, Any> =
+    NavDisplay.transitionSpec { detailTransform(wallpaperSlideDistance()) } +
+        NavDisplay.popTransitionSpec { detailTransform(wallpaperSlideDistance()?.let { -it }) }
 
-internal fun managerPageTransitions(tabIndex: Int, motion: () -> ManagerPageMotion): Map<String, Any> =
-    NavDisplay.transitionSpec { pageTransform(motion(), pop = false) } +
-        NavDisplay.popTransitionSpec { pageTransform(motion(), pop = true) } +
-        (if (tabIndex >= 0) mapOf(TAB_INDEX to tabIndex) else emptyMap())
-
-private fun AnimatedContentTransitionScope<Scene<*>>.pageTransform(
-    motion: ManagerPageMotion,
-    pop: Boolean,
-): ContentTransform? {
-    val from = initialState.entries.lastOrNull()?.metadata?.get(TAB_INDEX) as? Int
-    val to = targetState.entries.lastOrNull()?.metadata?.get(TAB_INDEX) as? Int
-    val moveTowardsEnd = if (from != null && to != null && from != to) to > from else null
-    if (moveTowardsEnd == null && !motion.wallpaper) return null
-
-    // Nav3 treats replacing a tab as a push. Use the dock order for lateral motion.
-    val enterFromRight = moveTowardsEnd?.let { it == (motion.layoutDirection == LayoutDirection.Ltr) } ?: !pop
-    val offset = if (enterFromRight) motion.distancePx else -motion.distancePx
+private fun detailTransform(offset: Int?): ContentTransform? {
+    if (offset == null) return null
     val enter = slideInHorizontally(tween(300)) { offset } + fadeIn(tween(300))
-    val slideOut = slideOutHorizontally(tween(300)) { -offset }
-    // Transparent scenes share a stationary wallpaper, so their outgoing controls must fade while sliding away.
-    val exit = if (motion.wallpaper) slideOut + fadeOut(tween(180)) else slideOut
+    val exit = slideOutHorizontally(tween(300)) { -offset } + fadeOut(tween(180))
     return enter togetherWith exit
 }

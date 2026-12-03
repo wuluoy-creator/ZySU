@@ -16,15 +16,19 @@ class ManagerNavigatorTest {
     fun secondaryPagesPopBeforeLeavingTheirTab() {
         val stack = NavBackStack<ManagerRoute>(ManagerRoute.Home)
         val navigator = ManagerNavigator(stack, NavigationLeaveGuard())
+        navigator.navigate(ManagerRoute.Settings)
+        assertEquals(listOf(ManagerRoute.Settings), stack.toList())
         navigator.navigate(ManagerRoute.Modules)
+        assertEquals(listOf(ManagerRoute.Modules), stack.toList())
         navigator.navigate(ManagerRoute.Repository)
         navigator.navigate(ManagerRoute.RepositoryModule("source", "module"))
-        assertEquals(listOf(ManagerRoute.Home, ManagerRoute.Modules, ManagerRoute.Repository,
+        assertEquals(listOf(ManagerRoute.Modules, ManagerRoute.Repository,
             ManagerRoute.RepositoryModule("source", "module")), stack.toList())
         navigator.popBackStack()
         assertEquals(ManagerRoute.Repository, navigator.current)
         navigator.popBackStack()
         assertEquals(ManagerRoute.Modules, navigator.current)
+        assertEquals(listOf(ManagerRoute.Modules), stack.toList())
         navigator.popBackStack()
         navigator.popBackStack()
         assertEquals(listOf(ManagerRoute.Home), stack.toList())
@@ -42,6 +46,6 @@ class ManagerNavigatorTest {
         assertEquals(ManagerRoute.Authorization, navigator.current)
         guard.unregister(owner)
         navigator.navigate(ManagerRoute.Settings)
-        assertEquals(listOf(ManagerRoute.Home, ManagerRoute.Settings), navigator.backStack.toList())
+        assertEquals(listOf(ManagerRoute.Settings), navigator.backStack.toList())
     }
 }

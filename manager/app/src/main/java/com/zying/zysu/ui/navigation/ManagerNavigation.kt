@@ -3,6 +3,7 @@ package com.zying.zysu.ui.navigation
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -28,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
@@ -63,14 +63,13 @@ internal fun ManagerNavDisplay(
     val latestScreen by rememberUpdatedState(screen)
     val backStack = navigator.backStack.toList()
     val tabs = ManagerNavigator.tabs
-    val details = backStack.dropWhile { it in tabs }
+    val details = backStack.drop(1)
     val appBackground = LocalAppBackground.current
     val wallpaper = appBackground.file
-    val direction = LocalLayoutDirection.current
     val distance = with(LocalDensity.current) { 96.dp.roundToPx() }
-    val motion by rememberUpdatedState(ManagerPageMotion(direction, distance, wallpaper != null))
-    // Keep tab state and ViewModels when switching tabs. Nav3 still uses the actual
-    // back stack below for rendering and back gestures, and popped details are cleared.
+    val wallpaperSlideDistance by rememberUpdatedState(distance.takeIf { wallpaper != null })
+    val detailTransitions = remember { managerDetailTransitions { wallpaperSlideDistance } }
+    // Retain the state and ViewModels for each tab while clearing popped details.
     val retainedEntries = rememberDecoratedNavEntries(
         backStack = remember(details) { tabs + details },
         entryDecorators = listOf(
@@ -79,8 +78,9 @@ internal fun ManagerNavDisplay(
         ),
         entryProvider = remember(navigator) {
             { route: ManagerRoute ->
-                NavEntry(route, metadata = managerPageTransitions(tabs.indexOf(route)) { motion }) {
-                    val tabDockPadding = if (it in ManagerNavigator.tabs) LocalTabDockPadding.current else null
+                val tab = route in tabs
+                NavEntry(route, metadata = if (tab) emptyMap() else detailTransitions) {
+                    val tabDockPadding = if (tab) LocalTabDockPadding.current else null
                     CompositionLocalProvider(
                         LocalTabDockPadding provides tabDockPadding,
                         LocalDestinationVisible provides (navigator.current == it),
@@ -91,10 +91,16 @@ internal fun ManagerNavDisplay(
             }
         },
     )
-    val entries = remember(backStack, retainedEntries) {
-        backStack.take(backStack.size - details.size).map { retainedEntries[tabs.indexOf(it)] } +
-            retainedEntries.drop(tabs.size)
+    val latestTabEntries by rememberUpdatedState(retainedEntries)
+    // Nav3 sees a single root scene even as the selected tab changes.
+    val mainEntry = remember(navigator) {
+        NavEntry<ManagerRoute>(ManagerRoute.Home, contentKey = "manager.tabs") {
+            ManagerTabs(navigator.selectedTab) { tab -> latestTabEntries[tabs.indexOf(tab)].Content() }
+        }
     }
+    val entries = remember(mainEntry, retainedEntries) { listOf(mainEntry) + retainedEntries.drop(tabs.size) }
+    BackHandler(enabled = details.isEmpty() && navigator.selectedTab != ManagerRoute.Home, onBack = navigator::popBackStack)
+
     val style by rememberNavigationBarStyle()
     val background = CouiTheme.colorScheme.background
     val pageBackground = if (wallpaper == null) background else Color.Transparent
@@ -107,7 +113,7 @@ internal fun ManagerNavDisplay(
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)),
     ) { constraints ->
         val dock = subcompose("dock") {
-            val dockRoute = navigator.backStack.last { it in tabs }
+            val dockRoute = navigator.selectedTab
             TabDock(
                 route = dockRoute,
                 hideCounts = rememberHiddenDockCounts(),

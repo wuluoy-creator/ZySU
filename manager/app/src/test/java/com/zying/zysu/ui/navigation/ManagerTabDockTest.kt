@@ -3,7 +3,6 @@ package com.zying.zysu.ui.navigation
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,22 +13,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -82,7 +76,7 @@ class ManagerTabDockTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun tabsEnterFromTheSelectedSideAndOutgoingContentFadesOverWallpaper() {
+    fun tabsSlideSideBySideOverWallpaper() {
         val wallpaper = File(compose.activity.cacheDir, "tab-wallpaper.png")
         val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(android.graphics.Color.WHITE)
@@ -92,42 +86,39 @@ class ManagerTabDockTest {
             CouiTheme {
                 CompositionLocalProvider(LocalAppBackground provides AppBackground(wallpaper)) {
                     ManagerNavDisplay(rememberManagerNavigator()) { route ->
-                        val isHome = route == ManagerRoute.Home
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(32.dp).background(if (isHome) Color.Magenta else Color.Cyan)
-                                .testTag(if (isHome) "home-marker" else "settings-marker"))
-                        }
+                        Box(Modifier.fillMaxSize().testTag("tab-$route"))
                     }
                 }
             }
         }
         val home = compose.onNodeWithText(compose.activity.getString(R.string.home))
         val settings = compose.onNodeWithText(compose.activity.getString(R.string.settings))
-        val homeMarker = compose.onNodeWithTag("home-marker")
-        val settingsMarker = compose.onNodeWithTag("settings-marker")
-        val center = homeMarker.visiblePlacement().second.center
-        val y = center.y.toInt()
-        assertEquals(Color.Magenta, compose.onRoot().captureToImage().toPixelMap()[center.x.toInt(), y])
+        val homePane = compose.onNodeWithTag("tab-${ManagerRoute.Home}")
+        val settingsPane = compose.onNodeWithTag("tab-${ManagerRoute.Settings}")
+        val viewport = homePane.visiblePlacement().second
+
+        fun assertSideBySide() {
+            val left = homePane.visiblePlacement().second
+            val right = settingsPane.visiblePlacement().second
+            assertEquals(viewport.left, left.left, 1f)
+            assertEquals(viewport.right, right.right, 1f)
+            assertEquals(left.right, right.left, 1f)
+        }
 
         compose.mainClock.autoAdvance = false
         settings.performClick()
-        compose.mainClock.advanceTimeBy(64)
-        assertTrue(settingsMarker.visiblePlacement().second.center.x > center.x)
-        assertTrue(homeMarker.visiblePlacement().second.center.x < center.x)
+        compose.mainClock.advanceTimeBy(128)
+        assertSideBySide()
+        compose.mainClock.advanceTimeBy(320)
+        homePane.assertDoesNotExist()
+        assertEquals(viewport, settingsPane.visiblePlacement().second)
 
-        compose.mainClock.advanceTimeBy(160)
-        val pixels = compose.onRoot().captureToImage().toPixelMap()
-        // The old marker is still on the slide path but must no longer be visibly magenta.
-        assertTrue((0 until pixels.width).none { x ->
-            val pixel = pixels[x, y]
-            pixel.red - pixel.green > 0.25f && pixel.blue - pixel.green > 0.25f
-        })
-
-        compose.mainClock.advanceTimeBy(160)
         home.performClick()
-        compose.mainClock.advanceTimeBy(64)
-        assertTrue(homeMarker.visiblePlacement().second.center.x < center.x)
-        assertTrue(settingsMarker.visiblePlacement().second.center.x > center.x)
+        compose.mainClock.advanceTimeBy(128)
+        assertSideBySide()
+        compose.mainClock.advanceTimeBy(320)
+        settingsPane.assertDoesNotExist()
+        assertEquals(viewport, homePane.visiblePlacement().second)
     }
 
     @Test
@@ -170,7 +161,7 @@ class ManagerTabDockTest {
 
     @Test
     fun hiddenDockLetsTheDetailPageReceiveTouches() {
-        val navigator = ManagerNavigator(NavBackStack<ManagerRoute>(ManagerRoute.Home), NavigationLeaveGuard())
+        val navigator = ManagerNavigator(NavBackStack<ManagerRoute>(ManagerRoute.Settings), NavigationLeaveGuard())
         var detailClicked = false
         compose.setContent {
             CouiTheme {
@@ -191,6 +182,10 @@ class ManagerTabDockTest {
         val position = dockPosition - detail.fetchSemanticsNode().boundsInRoot.topLeft
         detail.performTouchInput { click(position) }
         compose.runOnIdle { assertTrue(detailClicked) }
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settings.assertIsSelected()
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText(compose.activity.getString(R.string.home)).assertIsSelected()
     }
 
     @Test
