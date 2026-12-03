@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,11 +84,11 @@ private fun CustomPaletteEditor(
     onSave: (CouiColorScheme, CouiColorScheme) -> Unit,
 ) {
     var dark by rememberSaveable { mutableStateOf(initiallyDark) }
-    fun initial(mode: Boolean) = PaletteRole.entries.mapTo(ArrayList()) { role ->
+    fun initial(mode: Boolean) = PaletteRole.entries.map { role ->
         role.color(selection.custom(mode) ?: selection.colors(mode)).paletteHex()
     }
-    var lightDraft by rememberSaveable { mutableStateOf(initial(false)) }
-    var darkDraft by rememberSaveable { mutableStateOf(initial(true)) }
+    var lightDraft by rememberSaveable(stateSaver = paletteDraftSaver) { mutableStateOf(initial(false)) }
+    var darkDraft by rememberSaveable(stateSaver = paletteDraftSaver) { mutableStateOf(initial(true)) }
     val light = remember(lightDraft) { paletteDraft(lightDraft) }
     val night = remember(darkDraft) { paletteDraft(darkDraft) }
     val draft = if (dark) darkDraft else lightDraft
@@ -128,7 +129,7 @@ private fun CustomPaletteEditor(
                         FormField(
                             value = entry,
                             onValueChange = { value ->
-                                val updated = ArrayList(draft).apply { set(role.ordinal, value) }
+                                val updated = draft.mapIndexed { index, previous -> if (index == role.ordinal) value else previous }
                                 if (dark) darkDraft = updated else lightDraft = updated
                             },
                             label = { AppText(stringResource(role.label)) },
@@ -148,6 +149,8 @@ private fun CustomPaletteEditor(
         },
     )
 }
+
+private val paletteDraftSaver = listSaver<List<String>, String>(save = { it }, restore = { it.toList() })
 
 private fun paletteDraft(draft: List<String>): CouiColorScheme? =
     paletteFromColors(draft.map { parsePaletteHex(it) ?: return null })
