@@ -21,6 +21,9 @@ std::set<std::string> directories;
 std::set<std::string> whiteouts, opaque, metadata_errors;
 std::map<std::string, std::error_code> resolution_errors;
 std::vector<std::string> operations;
+std::set<std::string> applied;  // kernel-side rule lines for active_rules()
+std::string omit_line;          // line fragment the "kernel" silently drops
+bool empty_dump = false;
 realfs::path root;
 bool available = true;
 std::string key(const realfs::path& path) {
@@ -60,6 +63,9 @@ void reset() {
     opaque.clear();
     metadata_errors.clear();
     operations.clear();
+    applied.clear();
+    omit_line.clear();
+    empty_dump = false;
     resolution_errors.clear();
     available = true;
 }
@@ -151,17 +157,31 @@ namespace sumhp::sumh {
 bool is_available() {
     return fixture::available;
 }
-bool add_rule(const std::string& path, const std::string&, int) {
+bool add_rule(const std::string& path, const std::string& source, int) {
     fixture::operations.push_back("add " + path);
+    fixture::applied.insert("add " + path + " " + source + " 0");
     return true;
 }
-bool add_merge_rule(const std::string& path, const std::string&) {
+bool add_merge_rule(const std::string& path, const std::string& source) {
     fixture::operations.push_back("merge " + path);
+    fixture::applied.insert("merge " + path + " " + source);
     return true;
 }
 bool hide_path(const std::string& path) {
     fixture::operations.push_back("hide " + path);
+    fixture::applied.insert("hide " + path);
     return true;
+}
+std::string active_rules() {
+    if (fixture::empty_dump)
+        return {};
+    std::string dump = "SUMH Protocol: 3\nSUMH Enabled: 1\n";
+    for (const auto& line : fixture::applied) {
+        if (!fixture::omit_line.empty() && line.find(fixture::omit_line) != std::string::npos)
+            continue;
+        dump += line + "\n";
+    }
+    return dump;
 }
 }  // namespace sumhp::sumh
 namespace planner {
@@ -204,6 +224,7 @@ std::optional<fs::path> module_partition_alias(const fs::path& path) {
         return path.parent_path().parent_path() / path.filename();
     return std::nullopt;
 }
+#include "sumh_decode_under_test.inc"
 }  // namespace fsutil
 struct stat {
     unsigned st_mode = 0;
@@ -357,6 +378,51 @@ int main() {
     assert(apply_modules(plan));
     assert(std::find(fixture::operations.begin(), fixture::operations.end(),
                      "hide /vendor/etc/a") != fixture::operations.end());
+
+    // Readback verification commits only a plan the kernel confirms. A rule
+    // the kernel silently dropped fails the commit without a success marker.
+    fixture::omit_line = "hide /vendor/etc/a";
+    assert(!apply_modules(plan));
+    assert(!realfs::exists(fixture::root / "run" / "active"));
+    fixture::omit_line.clear();
+    assert(apply_modules(plan));
+    assert(realfs::exists(fixture::root / "run" / "active"));
+
+    // An empty kernel dump cannot confirm pending rules either.
+    fixture::empty_dump = true;
+    assert(!apply_modules(plan));
+    fixture::empty_dump = false;
+
+    // d_path normalization: the kernel lists add/hide paths relative to their
+    // own mount, so /vendor/etc/x must match a stored /etc/x.
+    {
+        const std::vector<SumhMount> mounts{{"/", "/"}, {"/", "/vendor"}, {"/", "/vendor/etc"}};
+        assert(kernel_rule_path("/vendor/etc/x", mounts) == "/x");
+        assert(kernel_rule_path("/system/etc/x", mounts) == "/system/etc/x");
+        assert(kernel_rule_path("/extra/etc/x", mounts) == "/extra/etc/x");
+        const std::vector<SumhMount> nested{{"/", "/vendor"}, {"/sub", "/vendor/etc"}};
+        assert(kernel_rule_path("/vendor/etc/x", nested) == "/etc/x");
+    }
+    // Verification accepts the kernel's mount-relative form and rejects
+    // mismatches or an empty dump.
+    {
+        const std::vector<SumhMount> synthetic_mounts{{"/", "/vendor"}};
+        ModuleMountPlan normalized;
+        normalized.mappings.push_back(
+            {"/vendor/etc/sub/keep", fixture::key(fixture::root) + "/src", false});
+        const std::string prefix = "SUMH Protocol: 3\nSUMH Enabled: 1\n";
+        std::string verify_error;
+        std::string dump = prefix + "add /etc/sub/keep " + fixture::key(fixture::root) + "/src 0\n";
+        assert(verify_applied_rules(normalized, dump, verify_error, &synthetic_mounts));
+        dump = prefix + "add /etc/sub/keep " + fixture::key(fixture::root) + "/other 0\n";
+        assert(!verify_applied_rules(normalized, dump, verify_error, &synthetic_mounts));
+        assert(verify_error.find("add rule for /vendor/etc/sub/keep") != std::string::npos);
+        dump.clear();
+        assert(!verify_applied_rules(normalized, dump, verify_error, &synthetic_mounts));
+        assert(verify_error == "kernel rule dump is empty");
+        ModuleMountPlan empty_batch;
+        assert(verify_applied_rules(empty_batch, "", verify_error, &synthetic_mounts));
+    }
 
     // A failed preflight does not overwrite a previously prepared plan or emit ioctls.
     fixture::operations.clear();

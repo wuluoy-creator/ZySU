@@ -43,6 +43,8 @@ def main():
             function(common, "bool stat_is_whiteout(") +
             function(common, "bool path_is_whiteout(") +
             function(magic, "NType type_from_lstat("), encoding="utf-8")
+        (build / "sumh_decode_under_test.inc").write_text(
+            function(common, "std::string decode_mount_path("), encoding="utf-8")
         binary = build / ("sumh_planner_test.exe" if os.name == "nt" else "sumh_planner_test")
         subprocess.run([*compiler, "-std=c++17", "-Wall", "-Wextra", "-Werror",
                         "-I" + str(build), str(tests / "sumh_planner_test.cpp"),

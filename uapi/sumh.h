@@ -296,6 +296,11 @@ struct sumh_statfs_spoof_arg {
 #define SUMH_IOC_HIDE_RULE _IOW(SUMH_IOC_MAGIC, 3, struct sumh_syscall_arg)
 #define SUMH_IOC_CLEAR_ALL _IO(SUMH_IOC_MAGIC, 5)
 #define SUMH_IOC_GET_VERSION _IOR(SUMH_IOC_MAGIC, 6, int)
+/* LIST_RULES: size in = buffer size (capped at 1 MiB). When the dump exceeds
+ * the buffer the kernel copies the clamped prefix, sets size to the full
+ * length required including the terminating NUL and returns -EOVERFLOW;
+ * controllers retry with that size instead of consuming a partial rule
+ * table. On success size is the number of bytes written, excluding any NUL. */
 #define SUMH_IOC_LIST_RULES                                                    \
   _IOWR(SUMH_IOC_MAGIC, 7, struct sumh_syscall_list_arg)
 #define SUMH_IOC_SET_DEBUG _IOW(SUMH_IOC_MAGIC, 8, int)

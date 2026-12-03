@@ -180,6 +180,48 @@ void test_text_replies() {
     assert(sumh::active_rules().empty());
     assert(errno == EACCES);
     assert(calls.empty());
+
+    // The kernel signals truncation with -EOVERFLOW plus the full required
+    // size; the client retries instead of consuming a partial rule table
+    // (Hybrid Mount pagination analogue).
+    expect(SUMH_IOC_LIST_RULES, [](void* value) {
+        auto& arg = *static_cast<sumh_syscall_list_arg*>(value);
+        assert(arg.size == 64UL * 1024);
+        std::memset(arg.buf, 'x', arg.size);
+        arg.size = 100UL * 1024;
+        errno = EOVERFLOW;
+        return -1;
+    });
+    expect(SUMH_IOC_LIST_RULES, [](void* value) {
+        auto& arg = *static_cast<sumh_syscall_list_arg*>(value);
+        assert(arg.size == 100UL * 1024);
+        std::memset(arg.buf, 'y', arg.size);
+        return 0;
+    });
+    assert(sumh::active_rules() == std::string(100UL * 1024, 'y'));
+    assert(calls.empty());
+
+    // A stale or contradictory overflow report fails instead of looping.
+    expect(SUMH_IOC_LIST_RULES, [](void* value) {
+        auto& arg = *static_cast<sumh_syscall_list_arg*>(value);
+        arg.size = 64UL * 1024;  // not more than the buffer: no retry
+        errno = EOVERFLOW;
+        return -1;
+    });
+    assert(sumh::active_rules().empty());
+    assert(errno == EOVERFLOW);
+    assert(calls.empty());
+
+    // An absurd requirement is treated as protocol corruption, not allocated.
+    expect(SUMH_IOC_LIST_RULES, [](void* value) {
+        auto& arg = *static_cast<sumh_syscall_list_arg*>(value);
+        arg.size = 5UL * 1024 * 1024;
+        errno = EOVERFLOW;
+        return -1;
+    });
+    assert(sumh::active_rules().empty());
+    assert(errno == EFBIG);
+    assert(calls.empty());
 }
 
 void test_active_modules() {

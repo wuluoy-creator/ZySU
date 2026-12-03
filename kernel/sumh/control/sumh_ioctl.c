@@ -816,20 +816,42 @@ static SUMH_NOCFI int sumh_dispatch_cmd(unsigned int cmd, void __user *arg)
 		return -EOPNOTSUPP;
 	}
 
+/* Bound one rule dump: controllers retry with the reported required size, so
+ * the cap only limits kernel memory, never the visible table. */
+#define SUMH_LIST_RULES_MAX (1024U * 1024)
+
+/* Append one dump line: the buffer copy is clamped, while required always
+ * accumulates the full would-have-written length so truncation can be
+ * signalled instead of silently returning a partial rule table. The reported
+ * size includes the terminating NUL, so a retry buffer of exactly that size
+ * always fits the whole dump. */
+#define SUMH_LIST_LINE(fmt, ...)                                               \
+	do {                                                                   \
+		size_t sumh_need = snprintf(NULL, 0, fmt, ##__VA_ARGS__);      \
+		written += scnprintf(kbuf + written, buf_size - written, fmt,  \
+				     ##__VA_ARGS__);                           \
+		if (sumh_need > (SUMH_LIST_RULES_MAX + 1) - required)          \
+			required = SUMH_LIST_RULES_MAX + 1;                    \
+		else                                                           \
+			required += sumh_need;                                 \
+	} while (0)
+
 	if (cmd == SUMH_IOC_LIST_RULES) {
 		struct sumh_syscall_list_arg list_arg;
 		struct sumh_xattr_sb_entry *sb_entry;
 		struct sumh_merge_entry *merge_entry;
 		char *kbuf;
-		size_t buf_size, written = 0;
+		size_t buf_size, written = 0, required = 0;
 		int bkt;
 
 		if (copy_from_user(&list_arg, arg, sizeof(list_arg)))
 			return -EFAULT;
 
 		buf_size = list_arg.size;
-		if (buf_size > 64 * 1024)
-			buf_size = 64 * 1024;
+		if (!buf_size)
+			return -EINVAL;
+		if (buf_size > SUMH_LIST_RULES_MAX)
+			buf_size = SUMH_LIST_RULES_MAX;
 
 		/* Rule dumps need no physically contiguous backing. Allow
 		 * vmalloc fallback when a 64 KiB allocation would fail from
@@ -840,86 +862,74 @@ static SUMH_NOCFI int sumh_dispatch_cmd(unsigned int cmd, void __user *arg)
 			return -ENOMEM;
 
 		rcu_read_lock();
-		written +=
-		    scnprintf(kbuf + written, buf_size - written,
-			      "SUMH Protocol: %d\n", SUMH_PROTOCOL_VERSION);
-		written +=
-		    scnprintf(kbuf + written, buf_size - written,
-			      "SUMH Enabled: %d\n", sumh_enabled ? 1 : 0);
+		SUMH_LIST_LINE("SUMH Protocol: %d\n", SUMH_PROTOCOL_VERSION);
+		SUMH_LIST_LINE("SUMH Enabled: %d\n", sumh_enabled ? 1 : 0);
 		hash_for_each_rcu(sumh_paths, bkt, entry, node)
 		{
-			if (written >= buf_size)
-				break;
-			written += scnprintf(kbuf + written, buf_size - written,
-					     "add %s %s %d\n", entry->src,
-					     entry->target, entry->type);
+			SUMH_LIST_LINE("add %s %s %d\n", entry->src,
+				       entry->target, entry->type);
 		}
 		hash_for_each_rcu(sumh_hide_paths, bkt, hide_entry, node)
 		{
-			if (written >= buf_size)
-				break;
-			written += scnprintf(kbuf + written, buf_size - written,
-					     "hide %s\n", hide_entry->path);
+			SUMH_LIST_LINE("hide %s\n", hide_entry->path);
 		}
 		hash_for_each_rcu(sumh_inject_dirs, bkt, inject_entry, node)
 		{
-			if (written >= buf_size)
-				break;
-			written += scnprintf(kbuf + written, buf_size - written,
-					     "inject %s\n", inject_entry->dir);
+			SUMH_LIST_LINE("inject %s\n", inject_entry->dir);
 		}
 		hash_for_each_rcu(sumh_merge_dirs, bkt, merge_entry, node)
 		{
-			if (written >= buf_size)
-				break;
-			written += scnprintf(kbuf + written, buf_size - written,
-					     "merge %s %s\n", merge_entry->src,
-					     merge_entry->target);
+			SUMH_LIST_LINE("merge %s %s\n", merge_entry->src,
+				       merge_entry->target);
 		}
 		hash_for_each_rcu(sumh_xattr_sbs, bkt, sb_entry, node)
 		{
-			if (written >= buf_size)
-				break;
-			written +=
-			    scnprintf(kbuf + written, buf_size - written,
-				      "hide_xattr_sb %p\n", sb_entry->sb);
+			SUMH_LIST_LINE("hide_xattr_sb %p\n", sb_entry->sb);
 		}
 		/* Feature rules: mount_hide, maps_spoof, statfs_spoof, stealth
 		 */
 		if (sumh_proc_proxy_registered ||
 		    sumh_mount_hide_vfsmnt_registered ||
 		    sumh_mount_hide_mountinfo_registered) {
-			if (written < buf_size)
-				written += scnprintf(
-				    kbuf + written, buf_size - written,
-				    "mount_hide enabled mode=normal\n");
+			SUMH_LIST_LINE("mount_hide enabled mode=normal\n");
 		}
 		if (sumh_feature_enabled_mask & SUMH_FEATURE_MAPS_SPOOF) {
-			if (written < buf_size)
-				written += scnprintf(kbuf + written,
-						     buf_size - written,
-						     "maps_spoof enabled\n");
+			SUMH_LIST_LINE("maps_spoof enabled\n");
 		}
 		if (sumh_statfs_view_available()) {
-			if (written < buf_size)
-				written += scnprintf(kbuf + written,
-						     buf_size - written,
-						     "statfs_spoof enabled\n");
+			SUMH_LIST_LINE("statfs_spoof enabled\n");
 		}
-		if (written < buf_size)
-			written += scnprintf(kbuf + written, buf_size - written,
-					     "stealth enabled\n");
-		if (sumh_kernel_build_enabled() && written < buf_size)
-			written += scnprintf(kbuf + written, buf_size - written,
-					     "kernel_build_spoof enabled\n");
+		SUMH_LIST_LINE("stealth enabled\n");
+		if (sumh_kernel_build_enabled())
+			SUMH_LIST_LINE("kernel_build_spoof enabled\n");
 		rcu_read_unlock();
 
-		if (copy_to_user(list_arg.buf, kbuf, written)) {
+		/* Never hand out a partial rule table: report the full size
+		 * required (including the terminating NUL) and let the
+		 * controller retry (Hybrid Mount pagination analogue). */
+		if (required < SUMH_LIST_RULES_MAX + 1)
+			required += 1;
+		if (required > buf_size) {
+			if (written &&
+			    copy_to_user(list_arg.buf, kbuf, written)) {
+				kvfree(kbuf);
+				return -EFAULT;
+			}
+			list_arg.size = required;
+			if (copy_to_user(arg, &list_arg, sizeof(list_arg))) {
+				kvfree(kbuf);
+				return -EFAULT;
+			}
+			kvfree(kbuf);
+			return -EOVERFLOW;
+		}
+
+		list_arg.size = written;
+		if (copy_to_user(arg, &list_arg, sizeof(list_arg))) {
 			kvfree(kbuf);
 			return -EFAULT;
 		}
-		list_arg.size = written;
-		if (copy_to_user(arg, &list_arg, sizeof(list_arg))) {
+		if (written && copy_to_user(list_arg.buf, kbuf, written)) {
 			kvfree(kbuf);
 			return -EFAULT;
 		}

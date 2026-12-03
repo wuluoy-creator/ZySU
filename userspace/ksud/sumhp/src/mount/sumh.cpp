@@ -19,6 +19,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
@@ -343,6 +344,148 @@ bool compile_tree(const fs::path& source_root, const std::string& virtual_root,
         error = "scan failed for " + source_root.string() + ": " + ec.message();
     }
     return !ec;
+}
+
+// The kernel stores add/hide rule paths in their d_path form: mount-relative
+// for content under its own mount (e.g. /vendor/etc/x lists as /etc/x).
+// Normalize expectations the same way so readback verification compares like
+// with like; a mismatch falls back to the raw path.
+struct SumhMount {
+    std::string root;   // decoded root field
+    std::string point;  // decoded mount point
+};
+
+bool read_mount_table(std::vector<SumhMount>& mounts) {
+    std::ifstream in("/proc/self/mountinfo");
+    std::string line;
+    while (std::getline(in, line)) {
+        size_t begin = 0;
+        size_t end = 0;
+        std::string fields[5];
+        int count = 0;
+        for (int field = 0; field < 5; ++field) {
+            begin = line.find_first_not_of(" \t", end);
+            if (begin == std::string::npos)
+                break;
+            end = line.find_first_of(" \t", begin);
+            fields[field] = line.substr(begin, end - begin);
+            ++count;
+            if (end == std::string::npos)
+                break;
+        }
+        if (count < 5)
+            continue;
+        mounts.push_back(
+            {fsutil::decode_mount_path(fields[3]), fsutil::decode_mount_path(fields[4])});
+    }
+    return in.eof() && !in.bad();
+}
+
+std::string kernel_rule_path(const std::string& path, const std::vector<SumhMount>& mounts) {
+    std::size_t best_len = 0;
+    std::string best = path;
+    for (const auto& mount : mounts) {
+        // Only full-filesystem roots reproduce d_path exactly; the raw path
+        // remains the fallback for bind mounts of subdirectories.
+        if (mount.root != "/" || mount.point == "/" || mount.point.size() <= best_len)
+            continue;
+        if (path.size() > mount.point.size() &&
+            path.compare(0, mount.point.size(), mount.point) == 0 &&
+            path[mount.point.size()] == '/') {
+            // The suffix already starts at the mount point's trailing slash.
+            best = path.substr(mount.point.size());
+            best_len = mount.point.size();
+        }
+    }
+    return best;
+}
+
+// The rule dump's lines of interest: "add <path> <source> <type>",
+// "merge <path> <source>", "hide <path>". Other lines (inject, feature flags)
+// are ignored.
+bool parse_rule_dump(const std::string& dump, std::vector<std::string>& lines, std::string& error) {
+    std::istringstream in(dump);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty())
+            lines.push_back(line);
+    }
+    if (!in.eof() || in.bad()) {
+        error = "truncated rule dump";
+        return false;
+    }
+    std::sort(lines.begin(), lines.end());
+    return true;
+}
+
+// Confirm every requested rule landed in the kernel's table before the boot
+// marker is committed (Hybrid Mount controller analogue). The kernel upserts
+// per path, so duplicated requests resolve to their last value here too. The
+// optional mounts override keeps the normalization deterministic under test.
+bool verify_applied_rules(const ModuleMountPlan& batch, const std::string& dump, std::string& error,
+                          const std::vector<SumhMount>* mounts = nullptr) {
+    if (batch.mappings.empty() && batch.hide.empty())
+        return true;
+    if (dump.empty()) {
+        error = "kernel rule dump is empty";
+        return false;
+    }
+    std::vector<std::string> lines;
+    if (!parse_rule_dump(dump, lines, error)) {
+        error = "cannot parse kernel rule dump: " + error;
+        return false;
+    }
+    std::vector<SumhMount> local_mounts;
+    if (!mounts) {
+        if (!read_mount_table(local_mounts)) {
+            error = "cannot read mount table for readback normalization";
+            return false;
+        }
+        mounts = &local_mounts;
+    }
+    std::map<std::string, std::string> expected_adds;
+    std::map<std::string, std::string> expected_merges;
+    std::set<std::string> expected_hides;
+    for (const auto& mapping : batch.mappings) {
+        if (mapping.merge)
+            expected_merges[mapping.path] = mapping.source;
+        else
+            expected_adds[mapping.path] = mapping.source;
+    }
+    for (const auto& path : batch.hide)
+        expected_hides.insert(path);
+
+    const auto has_prefix = [&lines](const std::string& prefix) {
+        const auto it = std::lower_bound(lines.begin(), lines.end(), prefix);
+        return it != lines.end() && it->compare(0, prefix.size(), prefix) == 0;
+    };
+    const auto has_exact = [&lines](const std::string& value) {
+        const auto it = std::lower_bound(lines.begin(), lines.end(), value);
+        return it != lines.end() && *it == value;
+    };
+    const auto fail = [&error](const char* kind, const std::string& path) {
+        error = std::string("kernel did not confirm ") + kind + " rule for " + path;
+        return false;
+    };
+    for (const auto& [path, source] : expected_adds) {
+        const std::string normalized = kernel_rule_path(path, *mounts);
+        if (normalized != path && has_prefix("add " + normalized + " " + source + " "))
+            continue;
+        if (!has_prefix("add " + path + " " + source + " "))
+            return fail("add", path);
+    }
+    for (const auto& [path, source] : expected_merges) {
+        if (!has_exact("merge " + path + " " + source))
+            return fail("merge", path);
+    }
+    for (const auto& path : expected_hides) {
+        const std::string normalized = kernel_rule_path(path, *mounts);
+        if (normalized != path && has_exact("hide " + normalized))
+            continue;
+        if (!has_exact("hide " + path))
+            return fail("hide", path);
+    }
+    return true;
 }
 
 bool disable_kernel_features(std::string* error = nullptr) {
@@ -761,6 +904,17 @@ bool apply_modules(const ModuleMountPlan& batch) {
         mlog("hide path=" + path + (hidden ? " ok" : " failed errno=" + std::to_string(errno)),
              hidden ? logging::Level::Debug : logging::Level::Error);
         ok = hidden && ok;
+    }
+    // Read the kernel's rule table back and confirm the desired final state
+    // before committing the boot marker (Hybrid Mount controller analogue):
+    // an ioctl returning success is not proof the rule is still installed.
+    if (ok && (!batch.mappings.empty() || !batch.hide.empty())) {
+        const std::string dump = ::sumhp::sumh::active_rules();
+        std::string error;
+        if (!verify_applied_rules(batch, dump, error)) {
+            ok = false;
+            mlog("sumh: readback verification failed: " + error, logging::Level::Error);
+        }
     }
     std::error_code ec;
     fs::create_directories(active_file().parent_path(), ec);

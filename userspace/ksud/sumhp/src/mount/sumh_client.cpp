@@ -61,21 +61,35 @@ bool ioctl_arg_ok(int rc, int arg_err) {
 }
 
 std::string read_text(unsigned long cmd, std::size_t capacity) {
+    // A kernel-reported requirement beyond this bound is treated as protocol
+    // corruption rather than allocated.
+    constexpr std::size_t kMaxCapacity = 4UL * 1024 * 1024;
     std::string buffer(capacity, '\0');
-    sumh_syscall_list_arg arg = {};
-    arg.buf = buffer.data();
-    arg.size = buffer.size();
-    if (execute(cmd, &arg) != 0) {
-        return {};
+    for (;;) {
+        sumh_syscall_list_arg arg = {};
+        arg.buf = buffer.data();
+        arg.size = buffer.size();
+        if (execute(cmd, &arg) != 0) {
+            // The kernel signals truncation with -EOVERFLOW and the full
+            // length required in size. Retry so a readback never consumes a
+            // partial rule table (Hybrid Mount pagination analogue).
+            if (errno == EOVERFLOW && arg.size > buffer.size() && arg.size <= kMaxCapacity) {
+                buffer.assign(arg.size, '\0');
+                continue;
+            }
+            if (errno == EOVERFLOW && arg.size > kMaxCapacity)
+                errno = EFBIG;
+            return {};
+        }
+        // These ioctls return a byte count, excluding a terminating NUL. Do not
+        // depend on spare zero-filled bytes when a kernel fills the entire buffer.
+        if (arg.size > buffer.size()) {
+            errno = EPROTO;
+            return {};
+        }
+        buffer.resize(arg.size);
+        return buffer;
     }
-    // These ioctls return a byte count, excluding a terminating NUL. Do not
-    // depend on spare zero-filled bytes when a kernel fills the entire buffer.
-    if (arg.size > buffer.size()) {
-        errno = EPROTO;
-        return {};
-    }
-    buffer.resize(arg.size);
-    return buffer;
 }
 }  // namespace
 
