@@ -19,7 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +52,7 @@ internal fun TabDock(
     visible: Boolean,
     onSelect: (ManagerRoute) -> Unit,
 ) {
+    val colors = CouiTheme.colorScheme
     val data = AppData.DataRefreshManager
     val fullFeatured by data.isFullFeatured.collectAsState()
     val grants by data.superuserCount.collectAsState()
@@ -57,9 +60,9 @@ internal fun TabDock(
     val routes = ManagerNavigator.tabs.filter { fullFeatured || it == ManagerRoute.Home || it == ManagerRoute.Settings || it == route }
     val items = routes.map { tab ->
         val (label, icon, selected) = when (tab) {
-            ManagerRoute.Home -> Triple(R.string.home, AppGlyph.Home, AppGlyph.Home)
+            ManagerRoute.Home -> Triple(R.string.home, AppGlyph.Home, ImageVector.vectorResource(R.drawable.nav_home_filled))
             ManagerRoute.Authorization -> Triple(R.string.nav_authorization, AppGlyph.Shield, CouiIcons.Filled.ShieldUser)
-            ManagerRoute.Modules -> Triple(R.string.module, AppGlyph.Extension, AppGlyph.Extension)
+            ManagerRoute.Modules -> Triple(R.string.module, AppGlyph.Extension, ImageVector.vectorResource(R.drawable.nav_module_filled))
             else -> Triple(R.string.settings, CouiIcons.Outlined.Setting, CouiIcons.Filled.Setting)
         }
         val count = when (tab) {
@@ -80,7 +83,14 @@ internal fun TabDock(
         contentAlignment = Alignment.Center,
     ) {
         if (Build.VERSION.SDK_INT >= 34) {
-            NavigationBar(items = items, selectedIndex = selectedIndex, visible = visible, onSelection = select)
+            NavigationBar(
+                items = items,
+                selectedIndex = selectedIndex,
+                visible = visible,
+                selectedColor = colors.accentOnSurface,
+                unselectedColor = colors.onSurfaceVariant,
+                onSelection = select,
+            )
         } else {
             FallbackTabDock(items, selectedIndex, visible, select)
         }
@@ -118,7 +128,7 @@ private fun FallbackTabDock(
                 val selected = index == selectedIndex
                 val source = remember { MutableInteractionSource() }
                 val ink by animateColorAsState(
-                    targetValue = if (selected) colors.accentOnSurface else colors.onSurface,
+                    targetValue = if (selected) colors.accentOnSurface else colors.onSurfaceVariant,
                     animationSpec = tween(150),
                     label = "tab color",
                 )

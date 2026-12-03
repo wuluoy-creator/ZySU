@@ -58,7 +58,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import ui.screen.moreSettings.MoreSettingsContent
 import ui.screen.moreSettings.PreferenceCategory
-import com.itos.coui.layout.Group
 
 /**
  * @author ShirkNeko
@@ -88,7 +87,6 @@ fun SettingScreen(navigator: ManagerNavigator) {
                 title = { PageTitle(stringResource(R.string.settings)) },
                 query = query,
                 onQueryChange = { query = it },
-                onClose = { query = "" },
                 hint = stringResource(R.string.settings_search_hint),
             ) else PageBar(
                 title = {
@@ -96,37 +94,26 @@ fun SettingScreen(navigator: ManagerNavigator) {
                         text = stringResource(category?.titleRes ?: R.string.settings),
                     )
                 },
-                navigationIcon = {
-                    if (category != null) {
-                        GlyphButton(onClick = { category = null }) {
-                            Glyph(
-                                AppGlyph.ArrowBack,
-                                stringResource(R.string.back),
-                            )
-                        }
-                    }
-                },
+                navigationIcon = { PageBackButton(onClick = { category = null }) },
             )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize()) {
-            savedState.SaveableStateProvider(category?.name ?: "index") {
-                when (category) {
-                    SettingsWorkspaceCategory.Appearance -> MoreSettingsContent(PreferenceCategory.Appearance, contentPadding = padding)
-                    SettingsWorkspaceCategory.Display -> MoreSettingsContent(PreferenceCategory.Display, contentPadding = padding)
-                    SettingsWorkspaceCategory.App -> UpdateUninstallSettingsContent(navigator, padding)
-                    null -> if (query.isBlank()) SettingsWorkspaceIndex(navigator, padding) { category = it }
-                    else SettingsSearchResults(query, padding) { target ->
-                        when (target) {
-                            SettingsSearchTarget.Appearance -> category = SettingsWorkspaceCategory.Appearance
-                            SettingsSearchTarget.Display -> category = SettingsWorkspaceCategory.Display
-                            SettingsSearchTarget.App -> category = SettingsWorkspaceCategory.App
-                            SettingsSearchTarget.Authorization -> navigator.navigate(ManagerRoute.AuthorizationPolicies)
-                            SettingsSearchTarget.Mount -> navigator.navigate(ManagerRoute.MountIsolation)
-                            SettingsSearchTarget.Kernel -> navigator.navigate(ManagerRoute.KernelPolicy)
-                            SettingsSearchTarget.Diagnostics -> navigator.navigate(ManagerRoute.Diagnostics)
-                            SettingsSearchTarget.About -> aboutDialog.show()
-                        }
+        savedState.SaveableStateProvider(category?.name ?: "index") {
+            when (category) {
+                SettingsWorkspaceCategory.Appearance -> MoreSettingsContent(PreferenceCategory.Appearance, contentPadding = padding)
+                SettingsWorkspaceCategory.Display -> MoreSettingsContent(PreferenceCategory.Display, contentPadding = padding)
+                SettingsWorkspaceCategory.App -> UpdateUninstallSettingsContent(navigator, padding)
+                null -> if (query.isBlank()) SettingsWorkspaceIndex(navigator, padding) { category = it }
+                else SettingsSearchResults(query, padding) { target ->
+                    when (target) {
+                        SettingsSearchTarget.Appearance -> category = SettingsWorkspaceCategory.Appearance
+                        SettingsSearchTarget.Display -> category = SettingsWorkspaceCategory.Display
+                        SettingsSearchTarget.App -> category = SettingsWorkspaceCategory.App
+                        SettingsSearchTarget.Authorization -> navigator.navigate(ManagerRoute.AuthorizationPolicies)
+                        SettingsSearchTarget.Mount -> navigator.navigate(ManagerRoute.MountIsolation)
+                        SettingsSearchTarget.Kernel -> navigator.navigate(ManagerRoute.KernelPolicy)
+                        SettingsSearchTarget.Diagnostics -> navigator.navigate(ManagerRoute.Diagnostics)
+                        SettingsSearchTarget.About -> aboutDialog.show()
                     }
                 }
             }
@@ -142,7 +129,7 @@ private fun SettingsWorkspaceIndex(
 ) {
     val aboutDialog = rememberCustomDialog { AboutDialog(it) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(top = 4.dp, bottom = 16.dp)) {
-        SettingsGroupCard(stringResource(R.string.settings_workspace_personalization)) {
+        PageGroup(title = stringResource(R.string.settings_workspace_personalization)) {
             SettingItem(
                 icon = AppGlyph.Palette,
                 title = stringResource(R.string.settings_category_appearance),
@@ -158,7 +145,7 @@ private fun SettingsWorkspaceIndex(
                 onClick = { onCategory(SettingsWorkspaceCategory.Display) },
             )
         }
-        SettingsGroupCard(stringResource(R.string.settings_workspace_system)) {
+        PageGroup(title = stringResource(R.string.settings_workspace_system)) {
             SettingItem(
                 icon = AppGlyph.SystemUpdate,
                 title = stringResource(R.string.settings_category_app),
@@ -207,7 +194,7 @@ fun AuthorizationSettingsContent(
     val snackBarHost = LocalSnackbarHost.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(bottom = 16.dp)) {
         KsuIsValid {
-            SettingsGroupCard(stringResource(R.string.settings_authorization_defaults)) {
+            PageGroup(title = stringResource(R.string.settings_authorization_defaults)) {
                 SettingItem(
                     icon = AppGlyph.Fence,
                     title = stringResource(R.string.settings_profile_template),
@@ -273,7 +260,7 @@ private fun UpdateUninstallSettingsContent(navigator: ManagerNavigator, contentP
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     val loadingDialog = rememberLoadingDialog()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(bottom = 16.dp)) {
-        SettingsGroupCard(stringResource(R.string.settings_category_app)) {
+        PageGroup(title = stringResource(R.string.settings_category_app)) {
             var checkUpdate by rememberSaveable { mutableStateOf(prefs.getBoolean("check_update", true)) }
             ToggleRow(
                 icon = AppGlyph.Update,
@@ -298,7 +285,7 @@ private fun UpdateUninstallSettingsContent(navigator: ManagerNavigator, contentP
             )
         }
         KsuIsValid {
-            SettingsGroupCard(stringResource(R.string.settings_uninstall)) {
+            PageGroup(title = stringResource(R.string.settings_uninstall)) {
                 UninstallItem(navigator) {
                     loadingDialog.withLoading(it)
                 }
@@ -341,7 +328,7 @@ fun DiagnosticExportActions(additionalActions: (@Composable () -> Unit)? = null)
             snackBarHost.showSnackbar(resources.getString(message))
         }
     }
-    SettingsGroupCard(stringResource(R.string.nav_diagnostic_options)) {
+    PageGroup(title = stringResource(R.string.nav_diagnostic_options)) {
         SettingItem(
             icon = AppGlyph.BugReport,
             title = stringResource(R.string.send_log),
@@ -407,14 +394,6 @@ fun DiagnosticExportActions(additionalActions: (@Composable () -> Unit)? = null)
             }
         )
     }
-}
-
-@Composable
-private fun SettingsGroupCard(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Group(title = title, content = content)
 }
 
 @Composable

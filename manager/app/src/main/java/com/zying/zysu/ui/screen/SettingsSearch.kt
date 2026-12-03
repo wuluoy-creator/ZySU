@@ -79,7 +79,7 @@ internal fun SettingsSearchResults(query: String, contentPadding: PaddingValues,
     }.sortedByDescending { it.second }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding)
-            .padding(horizontal = 18.dp).padding(bottom = 24.dp),
+            .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         AppText(stringResource(R.string.settings_search_results), Modifier.padding(16.dp), style = ZysuType.heading)

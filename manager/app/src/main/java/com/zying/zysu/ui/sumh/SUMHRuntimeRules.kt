@@ -104,7 +104,7 @@ internal fun RulesTab(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (sumhStatus != Controller.SUMHStatus.AVAILABLE) {

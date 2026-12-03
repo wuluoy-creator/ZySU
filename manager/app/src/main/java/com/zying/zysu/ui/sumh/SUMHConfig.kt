@@ -55,7 +55,8 @@ import com.zying.zysu.ui.util.SnackbarController
 import com.zying.zysu.ui.util.rememberSnackbarController
 import com.zying.zysu.R
 import com.zying.zysu.ui.screen.WorkspaceOperationGuard
-import com.zying.zysu.ui.screen.WorkspaceTabs
+import com.zying.zysu.ui.component.PageTabs
+import com.zying.zysu.ui.component.PageBackButton
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as SUMHManager
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter.SUMHStatus
 import kotlinx.coroutines.CancellationException
@@ -81,17 +82,7 @@ fun SUMHConfigScreen(navigator: ManagerNavigator) {
         topBar = {
             PageBar(
                 title = { PageTitle(stringResource(R.string.sumh_title)) },
-                navigationIcon = {
-                    GlyphButton(
-                        onClick = { if (!saving) navigator.popBackStack() },
-                        enabled = !saving,
-                    ) {
-                        Glyph(
-                            AppGlyph.ArrowBack,
-                            stringResource(R.string.back),
-                        )
-                    }
-                },
+                navigationIcon = { PageBackButton(navigator::popBackStack, enabled = !saving) },
                 actions = {
                     SUMHConfigBackupActions(
                         enabled = !saving,
@@ -99,28 +90,27 @@ fun SUMHConfigScreen(navigator: ManagerNavigator) {
                         onRestored = { refreshKey++ },
                     )
                 },
+                accessories = {
+                    SUMHTabs(mainSection, enabled = !saving) { if (!saving) selectedSection = it }
+                    if (mainSection == SUMHSection.Diagnostics) {
+                        PageTabs(
+                            labels = diagnosticSections.map { stringResource(it.displayNameRes) },
+                            selected = diagnosticSections.indexOf(diagnosticSection).coerceAtLeast(0),
+                            onSelected = { if (!saving) diagnosticSection = diagnosticSections[it] },
+                            enabled = !saving,
+                        )
+                    }
+                },
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            SUMHTabs(mainSection, enabled = !saving) { if (!saving) selectedSection = it }
-            if (mainSection == SUMHSection.Diagnostics) {
-                WorkspaceTabs(
-                    labels = diagnosticSections.map { stringResource(it.displayNameRes) },
-                    selected = diagnosticSections.indexOf(diagnosticSection).coerceAtLeast(0),
-                    onSelected = { if (!saving) diagnosticSection = diagnosticSections[it] },
-                    enabled = !saving,
-                )
-            }
-            Box(Modifier.weight(1f)) {
-                SUMHWorkspace(
-                    if (mainSection == SUMHSection.Diagnostics) diagnosticSection else mainSection,
-                    onSavingChanged = { workspaceSaving = it },
-                    refreshKey = refreshKey,
-                    externalSaving = backupBusy,
-                )
-            }
-        }
+        SUMHWorkspace(
+            if (mainSection == SUMHSection.Diagnostics) diagnosticSection else mainSection,
+            onSavingChanged = { workspaceSaving = it },
+            refreshKey = refreshKey,
+            externalSaving = backupBusy,
+            pagePadding = padding,
+        )
     }
 }
 
@@ -131,7 +121,7 @@ internal fun StatusTab(
     systemInfo: SUMHManager.SystemInfo,
     onRefresh: () -> Unit,
     scrollable: Boolean = true,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = 16.dp),
     refreshEnabled: Boolean = true,
     loading: Boolean = false,
     loadError: String? = null,

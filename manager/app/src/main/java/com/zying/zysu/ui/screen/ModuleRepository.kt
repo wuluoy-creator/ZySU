@@ -13,6 +13,7 @@ import android.text.format.Formatter
 import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -165,49 +165,10 @@ private fun RepositoryLoadingIndicator(modifier: Modifier = Modifier) {
     ActivityIndicator(modifier = modifier)
 }
 
-@Composable
-private fun RepositoryTopAppBar(
-    title: @Composable () -> Unit,
-    onBack: () -> Unit,
-
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    val navigationIcon: @Composable () -> Unit = {
-        RepositoryIconButton(onClick = onBack) {
-            Glyph(
-                AppGlyph.ArrowBack,
-                stringResource(R.string.back),
-            )
-        }
-    }
-
-    PageBar(
-        title = title,
-        navigationIcon = navigationIcon,
-        actions = actions,
-    )
-}
-
-@Composable
-private fun repositoryListPadding(insets: PaddingValues, bottomPadding: Dp = 20.dp): PaddingValues {
-    val direction = LocalLayoutDirection.current
-    return PaddingValues(
-        start = insets.calculateStartPadding(direction) + 20.dp,
-        top = insets.calculateTopPadding() + 20.dp,
-        end = insets.calculateEndPadding(direction) + 20.dp,
-        bottom = insets.calculateBottomPadding() + bottomPadding,
-    )
-}
-
-@Composable
-private fun RepositoryHeaderControls(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier.widthIn(max = 840.dp)
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-        content = content,
-    )
-}
+private fun repositoryListPadding(insets: PaddingValues, bottomPadding: Dp = 20.dp) = PaddingValues(
+    top = insets.calculateTopPadding() + 20.dp,
+    bottom = insets.calculateBottomPadding() + bottomPadding,
+)
 
 @Composable
 fun ModuleRepositoryScreen(navigator: ManagerNavigator) {
@@ -230,42 +191,30 @@ internal fun ModuleRepositoryPage(navigator: ManagerNavigator) {
     }
 
     Page(
-        modifier = Modifier,
         topBar = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                SearchHeader(
-                    title = { PageTitle(stringResource(R.string.module_repositories)) },
-                    query = viewModel.search,
-                    onQueryChange = { viewModel.search = it },
-                    onClose = { viewModel.search = "" },
-                    onBackClick = navigator::popBackStack,
-                    dropdownContent = {
-                        RepositoryIconButton(onClick = viewModel::refreshAll) {
-                            Glyph(
-                                AppGlyph.Refresh,
-                                stringResource(R.string.refresh),
-                            )
-                        }
-                        RepositoryIconButton(onClick = { navigator.navigate(ManagerRoute.RepositorySources) }) {
-                            Glyph(
-                                AppGlyph.Storage,
-                                stringResource(R.string.repository_sources),
-                            )
-                        }
-                    },
-                    hint = stringResource(R.string.log_viewer_search),
-                )
-                RepositoryHeaderControls {
-                    if (viewModel.isRefreshing) {
-                        RepositoryLinearProgress(Modifier.fillMaxWidth())
+            SearchHeader(
+                title = { PageTitle(stringResource(R.string.module_repositories)) },
+                query = viewModel.search,
+                onQueryChange = { viewModel.search = it },
+                onBackClick = navigator::popBackStack,
+                hint = stringResource(R.string.log_viewer_search),
+                actions = {
+                    RepositoryIconButton(onClick = viewModel::refreshAll) {
+                        Glyph(AppGlyph.Refresh, stringResource(R.string.refresh))
                     }
+                    RepositoryIconButton(onClick = { navigator.navigate(ManagerRoute.RepositorySources) }) {
+                        Glyph(AppGlyph.Storage, stringResource(R.string.repository_sources))
+                    }
+                },
+                accessories = {
                     SourceFilterRow(
                         sources = sources.filter(RepositorySource::enabled),
                         selectedSourceId = viewModel.selectedSourceId,
                         onSelect = { viewModel.selectedSourceId = it },
                     )
-                }
-            }
+                    if (viewModel.isRefreshing) RepositoryLinearProgress(Modifier.fillMaxWidth())
+                },
+            )
         },
     ) { innerPadding ->
         if (modules.isEmpty()) {
@@ -314,10 +263,7 @@ private fun SourceFilterRow(
     onSelect: (String?) -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         RepositoryFilterChip(
@@ -486,51 +432,39 @@ fun RepositorySourcesScreen(navigator: ManagerNavigator) {
     }
 
     Page(
-        modifier = Modifier,
         topBar = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                RepositoryTopAppBar(
-                    title = { PageTitle(stringResource(R.string.repository_sources)) },
-                    onBack = navigator::popBackStack,
-                    actions = {
-                        RepositoryIconButton(
-                            onClick = if (section == RepositorySourcesSection.SOURCES) {
-                                viewModel::refreshAll
-                            } else {
-                                viewModel::refreshMmrlDirectory
-                            },
-                        ) {
-                            Glyph(
-                                AppGlyph.Refresh,
-                                stringResource(R.string.refresh),
-                            )
-                        }
-                    },
-                )
-                RepositoryHeaderControls {
-                    if (sectionRefreshing) RepositoryLinearProgress(Modifier.fillMaxWidth())
-                    RepositorySourcesSectionRow(
-                        section = section,
-                        onSectionChange = {
-                            section = it
+            PageBar(
+                title = { PageTitle(stringResource(R.string.repository_sources)) },
+                navigationIcon = { PageBackButton(navigator::popBackStack) },
+                actions = {
+                    RepositoryIconButton(
+                        onClick = if (section == RepositorySourcesSection.SOURCES) {
+                            viewModel::refreshAll
+                        } else {
+                            viewModel::refreshMmrlDirectory
+                        },
+                    ) {
+                        Glyph(AppGlyph.Refresh, stringResource(R.string.refresh))
+                    }
+                },
+                accessories = {
+                    if (section == RepositorySourcesSection.MMRL) {
+                        PageSearch(mmrlSearch, { mmrlSearch = it }, stringResource(R.string.repository_mmrl_search))
+                    }
+                    PageTabs(
+                        labels = listOf(
+                            stringResource(R.string.repository_my_sources),
+                            stringResource(R.string.repository_mmrl_directory),
+                        ),
+                        selected = section.ordinal,
+                        onSelected = {
+                            section = RepositorySourcesSection.entries[it]
                             mmrlAddError = null
                         },
                     )
-                    if (section == RepositorySourcesSection.MMRL) {
-                        FormField(
-                            value = mmrlSearch,
-                            onValueChange = { mmrlSearch = it },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                            label = { AppText(stringResource(R.string.repository_mmrl_search)) },
-                            leadingIcon = { Glyph(
-                                AppGlyph.Search,
-                                null,
-                            ) },
-                            singleLine = true,
-                        )
-                    }
-                }
-            }
+                    if (sectionRefreshing) RepositoryLinearProgress(Modifier.fillMaxWidth())
+                },
+            )
         },
         floatingActionButton = {
             if (section == RepositorySourcesSection.SOURCES) {
@@ -611,31 +545,6 @@ fun RepositorySourcesScreen(navigator: ManagerNavigator) {
                     AppText(stringResource(android.R.string.cancel))
                 }
             },
-        )
-    }
-}
-
-@Composable
-private fun RepositorySourcesSectionRow(
-    section: RepositorySourcesSection,
-    onSectionChange: (RepositorySourcesSection) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        RepositoryFilterChip(
-            selected = section == RepositorySourcesSection.SOURCES,
-            onClick = { onSectionChange(RepositorySourcesSection.SOURCES) },
-            label = { AppText(stringResource(R.string.repository_my_sources)) },
-        )
-        RepositoryFilterChip(
-            selected = section == RepositorySourcesSection.MMRL,
-            onClick = { onSectionChange(RepositorySourcesSection.MMRL) },
-            label = { AppText(stringResource(R.string.repository_mmrl_directory)) },
         )
     }
 }
@@ -1041,16 +950,11 @@ fun ModuleRepositoryDetailScreen(
     }
 
     Page(
-        modifier = Modifier,
         topBar = {
-            RepositoryTopAppBar(
-                title = {
-                    PageTitle(
-                        module?.name ?: moduleId,
-                    )
-                },
-                onBack = navigator::popBackStack,
-                )
+            PageBar(
+                title = { PageTitle(module?.name ?: moduleId) },
+                navigationIcon = { PageBackButton(navigator::popBackStack) },
+            )
         },
     ) { innerPadding ->
         if (module == null) {

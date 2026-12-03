@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.dp
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.Divider
-import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
 import com.itos.coui.theme.CouiTheme
 import com.zying.zysu.R
@@ -19,8 +18,6 @@ import com.zying.zysu.ui.component.*
 import com.zying.zysu.ui.theme.ZysuColors
 import com.zying.zysu.ui.theme.ZysuType
 
-internal val HomeMaxWidth = 840.dp
-internal val HomeHorizontalPadding = 16.dp
 
 @Composable
 internal fun HomeOverview(
@@ -36,24 +33,22 @@ internal fun HomeOverview(
     val palette = CouiTheme.colorScheme
     val statusColor = if (status.installed && !status.safeMode) ZysuColors.success else ZysuColors.danger
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Panel(Modifier.fillMaxWidth(), color = palette.card) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Glyph(CouiIcons.Filled.ShieldCheck, null, Modifier.size(32.dp), tint = statusColor)
-                AppText(status.title, style = ZysuType.pageTitle)
-                status.version?.let { version ->
-                    Item(contentPadding = PaddingValues(vertical = 4.dp), onClick = { detail = version },
-                        title = { AppText(version.value, style = ZysuType.supporting) },
-                        trailing = { Glyph(CouiIcons.Outlined.Next, null, tint = palette.onSurfaceVariant) })
-                }
-                if (status.badges.isNotEmpty()) {
-                    AppText(status.badges.joinToString(" · "), color = palette.onSurfaceVariant, style = ZysuType.caption)
-                }
-                if (!status.installed || status.needsAuthentication) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!status.installed) ActionButton(onClick = onInstall) { AppText(stringResource(R.string.install)) }
-                        if (status.needsAuthentication) ActionButton(onClick = onAuthenticate, variant = ActionVariant.Tonal) {
-                            AppText(stringResource(R.string.superkey_auth_title))
-                        }
+        Panel(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Glyph(CouiIcons.Filled.ShieldCheck, null, Modifier.size(32.dp), tint = statusColor)
+            AppText(status.title, style = ZysuType.pageTitle)
+            status.version?.let { version ->
+                Item(contentPadding = PaddingValues(vertical = 4.dp), onClick = { detail = version },
+                    title = { AppText(version.value, style = ZysuType.supporting) },
+                    trailing = { Glyph(CouiIcons.Outlined.Next, null, tint = palette.onSurfaceVariant) })
+            }
+            if (status.badges.isNotEmpty()) {
+                AppText(status.badges.joinToString(" · "), color = palette.onSurfaceVariant, style = ZysuType.caption)
+            }
+            if (!status.installed || status.needsAuthentication) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!status.installed) ActionButton(onClick = onInstall) { AppText(stringResource(R.string.install)) }
+                    if (status.needsAuthentication) ActionButton(onClick = onAuthenticate, variant = ActionVariant.Tonal) {
+                        AppText(stringResource(R.string.superkey_auth_title))
                     }
                 }
             }
@@ -71,7 +66,7 @@ internal fun HomeOverview(
             }
         }
         warnings()
-        Group(modifier = Modifier.padding(bottom = 8.dp), title = stringResource(R.string.home_device_model)) {
+        PageGroup(modifier = Modifier.padding(bottom = 8.dp), title = stringResource(R.string.home_device_model)) {
             val facts = if (state.showBuildDetails) state.facts + state.buildFacts else state.facts
             facts.forEachIndexed { index, fact ->
                 if (index > 0) Divider()

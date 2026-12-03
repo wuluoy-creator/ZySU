@@ -136,7 +136,7 @@ fun ExecuteModuleActionScreen(navigator: ManagerNavigator, moduleId: String) {
             modifier = Modifier
                 .fillMaxSize(1f)
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(vertical = 8.dp),
         ) {
             Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = 88.dp)) {
                 LaunchedEffect(text) {

@@ -4,7 +4,7 @@ import com.itos.coui.layout.CouiPageDefaults
 import com.zying.zysu.ui.component.compat.AppGlyph
 import com.zying.zysu.ui.theme.*
 import com.zying.zysu.ui.component.*
-import com.zying.zysu.ui.screen.WorkspaceTabs
+import com.zying.zysu.ui.component.PageTabs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -43,12 +43,7 @@ internal fun SUMHTopBar(
             PageTitle(stringResource(R.string.sumh_title))
         },
         navigationIcon = {
-            GlyphButton(onClick = onBack) {
-                Glyph(
-                    AppGlyph.ArrowBack,
-                    stringResource(R.string.back),
-                )
-            }
+            PageBackButton(onClick = onBack)
         },
         actions = {
             GlyphButton(onClick = onRefresh) {
@@ -83,6 +78,6 @@ internal fun SUMHTabs(
     sections: List<SUMHSection> = SUMH_MAIN_SECTIONS,
     onSelect: (SUMHSection) -> Unit,
 ) {
-    WorkspaceTabs(sections.map { stringResource(it.displayNameRes) }, sections.indexOf(selected).coerceAtLeast(0),
+    PageTabs(sections.map { stringResource(it.displayNameRes) }, sections.indexOf(selected).coerceAtLeast(0),
         onSelected = { onSelect(sections[it]) }, enabled = enabled)
 }

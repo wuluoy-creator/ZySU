@@ -18,34 +18,22 @@ internal fun WebUILoadingScreen(onBack: () -> Unit) {
         topBar = {
             PageBar(
                 title = { PageTitle(stringResource(R.string.ui_module_webui)) },
-                navigationIcon = {
-                    GlyphButton(onClick = onBack) {
-                        Glyph(
-                            AppGlyph.ArrowBack,
-                            stringResource(R.string.back),
-                        )
-                    }
-                },
+                navigationIcon = { PageBackButton(onBack) },
             )
         },
     ) { padding ->
         Box(
-            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(20.dp),
+            Modifier.fillMaxSize().padding(padding),
             contentAlignment = Alignment.Center,
         ) {
-            Panel(Modifier.widthIn(max = 420.dp)) {
-                Column(
-                    Modifier.fillMaxWidth().padding(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                ) {
-                    GlyphTile(AppGlyph.Extension)
-                    AppText(stringResource(R.string.ui_webui_loading), textAlign = TextAlign.Center)
-                    ActivityIndicator(
-                        Modifier.size(28.dp),
-                        strokeWidth = 3.dp,
-                    )
-                }
+            Panel(
+                contentPadding = PaddingValues(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                GlyphTile(AppGlyph.Extension)
+                AppText(stringResource(R.string.ui_webui_loading), textAlign = TextAlign.Center)
+                ActivityIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
             }
         }
     }

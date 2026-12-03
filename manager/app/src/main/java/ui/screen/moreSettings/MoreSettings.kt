@@ -20,7 +20,6 @@ import com.itos.coui.dialog.CouiSingleChoiceItem
 import com.itos.coui.dialog.SingleChoiceDialog
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.Divider
-import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
 import com.itos.coui.slider.Slider
 import com.itos.coui.theme.CouiTheme
@@ -29,7 +28,6 @@ import com.zying.zysu.BuildConfig
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.*
 import com.zying.zysu.ui.navigation.ManagerNavigator
-import com.zying.zysu.ui.screen.WorkspaceTabs
 import com.zying.zysu.ui.theme.ThemeMode
 import com.zying.zysu.ui.theme.ThemePreference
 import com.zying.zysu.ui.theme.ZysuType
@@ -53,12 +51,17 @@ fun MoreSettingsScreen(navigator: ManagerNavigator) {
     var category by rememberSaveable { mutableStateOf(PreferenceCategory.Appearance) }
     val categories = if (BuildConfig.DEBUG) PreferenceCategory.entries else PreferenceCategory.entries.filterNot { it == PreferenceCategory.WebUI }
     Page(topBar = {
-        Column {
-            PageBar(title = { PageTitle(stringResource(R.string.settings)) }, navigationIcon = {
-                GlyphButton(onClick = navigator::popBackStack) { Glyph(CouiIcons.Outlined.Back, stringResource(R.string.back)) }
-            })
-            WorkspaceTabs(categories.map { stringResource(it.titleRes) }, categories.indexOf(category).coerceAtLeast(0), { category = categories[it] })
-        }
+        PageBar(
+            title = { PageTitle(stringResource(R.string.settings)) },
+            navigationIcon = { PageBackButton(navigator::popBackStack) },
+            accessories = {
+                PageTabs(
+                    labels = categories.map { stringResource(it.titleRes) },
+                    selected = categories.indexOf(category).coerceAtLeast(0),
+                    onSelected = { category = categories[it] },
+                )
+            },
+        )
     }) { padding -> MoreSettingsContent(category, contentPadding = padding) }
 }
 
@@ -78,7 +81,7 @@ fun MoreSettingsContent(
             PreferenceCategory.WebUI -> if (BuildConfig.DEBUG) KsuIsValid {
                 val prefs = remember(context) { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
                 val debug = remember { mutableStateOf(prefs.getBoolean("enable_web_debugging", false)) }
-                Group(title = stringResource(R.string.settings_category_webui)) {
+                PageGroup(title = stringResource(R.string.settings_category_webui)) {
                     ToggleRow(title = stringResource(R.string.enable_web_debugging), summary = stringResource(R.string.enable_web_debugging_summary), checked = debug.value) {
                         prefs.edit { putBoolean("enable_web_debugging", it) }
                         debug.value = it
@@ -108,14 +111,14 @@ private fun AppearanceSettings() {
     val themes = listOf(stringResource(R.string.theme_follow_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark))
     val locale = LocaleHelper.getCurrentAppLocale(context)
     val system = stringResource(R.string.language_system_default)
-    Group {
+    PageGroup {
         PreferenceLink(stringResource(R.string.theme_mode), themes[themeMode.ordinal], CouiIcons.Outlined.DarkLight) { themeDialog = true }
         Divider()
         PreferenceLink(stringResource(R.string.settings_language), locale?.getDisplayName(locale) ?: system, CouiIcons.Outlined.Translate) {
             if (LocaleHelper.useSystemLanguageSettings) LocaleHelper.launchSystemLanguageSettings(context) else languageDialog = true
         }
     }
-    Group(title = stringResource(R.string.app_dpi_title), footer = stringResource(R.string.app_dpi_summary)) {
+    PageGroup(title = stringResource(R.string.app_dpi_title), footer = stringResource(R.string.app_dpi_summary)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AppText("$dpi dpi", style = ZysuType.heading)
             Slider(value = dpi.toFloat().coerceIn(160f, 640f), onValueChange = { dpi = it.roundToInt() }, valueRange = 160f..640f)
@@ -163,7 +166,7 @@ private fun DisplaySettings() {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var lines by remember { mutableIntStateOf(prefs.getInt("module_description_max_lines", 4).coerceIn(1, 5)) }
-    Group(title = stringResource(R.string.appearance_display_modules)) {
+    PageGroup(title = stringResource(R.string.appearance_display_modules)) {
         BooleanPreference("show_more_module_info", R.string.show_more_module_info, R.string.show_more_module_info_summary)
         Divider()
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,7 +179,7 @@ private fun DisplaySettings() {
         Divider()
         BooleanPreference("is_hide_tag_row", R.string.hide_tag_card, R.string.hide_tag_card_summary)
     }
-    Group(title = stringResource(R.string.home)) {
+    PageGroup(title = stringResource(R.string.home)) {
         BooleanPreference("home_show_device_details", R.string.appearance_home_details, R.string.appearance_home_details_summary)
         Divider()
         BooleanPreference("is_hide_version", R.string.hide_kernel_kernelsu_version, R.string.hide_kernel_kernelsu_version_summary)
@@ -211,7 +214,7 @@ private fun SecuritySettings() {
     var enabled by remember { mutableStateOf<Boolean?>(null) }
     var changing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { enabled = withContext(Dispatchers.IO) { isSELinuxEnforcing() } }
-    Group {
+    PageGroup {
         ToggleRow(title = stringResource(R.string.selinux), checked = enabled == true, enabled = enabled != null && !changing,
             summary = stringResource(if (enabled == true) R.string.selinux_enabled else R.string.selinux_disabled)) { next ->
             changing = true

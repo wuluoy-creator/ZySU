@@ -412,49 +412,41 @@ fun InstallScreen(
             enter = fadeIn() + expandVertically(),
             exit = shrinkVertically() + fadeOut()
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
+            Panel(
+                color = CouiTheme.colorScheme.container,
+                modifier = Modifier.padding(vertical = 16.dp),
             ) {
-                Panel(
-                    color = CouiTheme.colorScheme.container,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp),
-                ) {
-                    val isOta = installMethod is InstallMethod.DirectInstallToInactiveSlot
-                    val suffix = produceState(initialValue = "", isOta) {
-                        value = getSlotSuffix(isOta)
-                    }.value
+                val isOta = installMethod is InstallMethod.DirectInstallToInactiveSlot
+                val suffix = produceState(initialValue = "", isOta) {
+                    value = getSlotSuffix(isOta)
+                }.value
 
-                    val partitions = produceState(initialValue = emptyList()) {
-                        value = getAvailablePartitions()
-                    }.value
+                val partitions = produceState(initialValue = emptyList()) {
+                    value = getAvailablePartitions()
+                }.value
 
-                    val defaultPartition = produceState(initialValue = "") {
-                        value = getDefaultPartition()
-                    }.value
+                val defaultPartition = produceState(initialValue = "") {
+                    value = getDefaultPartition()
+                }.value
 
-                    partitionsState = partitions
-                    val displayPartitions = partitions.map { name ->
-                        if (defaultPartition == name) "$name (default)" else name
-                    }
-
-                    val defaultIndex = partitions.indexOf(defaultPartition).takeIf { it >= 0 } ?: 0
-                    if (!hasCustomSelected) partitionSelectionIndex = defaultIndex
-
-                    ChoiceField(
-                        options = displayPartitions.mapIndexed { index, label -> index to label },
-                        selected = partitionSelectionIndex,
-                        title = "${stringResource(R.string.install_select_partition)} (${suffix})",
-                        onSelect = { index ->
-                            hasCustomSelected = true
-                            partitionSelectionIndex = index
-                        },
-                        icon = AppGlyph.Build,
-                    )
+                partitionsState = partitions
+                val displayPartitions = partitions.map { name ->
+                    if (defaultPartition == name) "$name (default)" else name
                 }
+
+                val defaultIndex = partitions.indexOf(defaultPartition).takeIf { it >= 0 } ?: 0
+                if (!hasCustomSelected) partitionSelectionIndex = defaultIndex
+
+                ChoiceField(
+                    options = displayPartitions.mapIndexed { index, label -> index to label },
+                    selected = partitionSelectionIndex,
+                    title = "${stringResource(R.string.install_select_partition)} (${suffix})",
+                    onSelect = { index ->
+                        hasCustomSelected = true
+                        partitionSelectionIndex = index
+                    },
+                    icon = AppGlyph.Build,
+                )
             }
         }
 
@@ -463,40 +455,30 @@ fun InstallScreen(
             enter = fadeIn() + expandVertically(),
             exit = shrinkVertically() + fadeOut()
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
+            Panel(
+                color = CouiTheme.colorScheme.container,
+                modifier = Modifier.padding(vertical = 16.dp),
             ) {
-                Panel(
-                    color = CouiTheme.colorScheme.container,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    val method = installMethod as? InstallMethod.DownloadFile
-                    ChoiceField(
-                        options = remotePartitions.mapIndexed { index, label -> index to label },
-                        selected = remotePartitionSelectionIndex,
-                        title = stringResource(R.string.install_select_partition),
-                        summary = method?.url,
-                        onSelect = { index ->
-                            remotePartitionSelectionIndex = index
-                            method?.let {
-                                installMethod = it.copy(
-                                    partition = remotePartitions.getOrNull(index)
-                                )
-                            }
-                        },
-                        icon = AppGlyph.Build,
-                    )
-                }
+                val method = installMethod as? InstallMethod.DownloadFile
+                ChoiceField(
+                    options = remotePartitions.mapIndexed { index, label -> index to label },
+                    selected = remotePartitionSelectionIndex,
+                    title = stringResource(R.string.install_select_partition),
+                    summary = method?.url,
+                    onSelect = { index ->
+                        remotePartitionSelectionIndex = index
+                        method?.let {
+                            installMethod = it.copy(
+                                partition = remotePartitions.getOrNull(index)
+                            )
+                        }
+                    },
+                    icon = AppGlyph.Build,
+                )
             }
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
             // Select a local LKM file.
             Panel(
                 color = CouiTheme.colorScheme.container,
@@ -1074,9 +1056,7 @@ private fun SelectInstallMethod(
         }
     }
 
-    Column(
-        modifier = Modifier.padding(horizontal = 16.dp)
-    ) {
+    Column {
         // LKM installation and patching methods.
             InstallMethodSectionSurface(
                 modifier = Modifier
@@ -1197,12 +1177,7 @@ private fun TopBar(
         )
     }
     val navigationIcon: @Composable () -> Unit = {
-        GlyphButton(onClick = onBack) {
-            Glyph(
-                AppGlyph.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-            )
-        }
+        PageBackButton(onClick = onBack)
     }
     PageBar(
         title = title,

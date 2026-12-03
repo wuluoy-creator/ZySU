@@ -52,7 +52,7 @@ fun SUMHWorkspace(
     scrollable: Boolean = true,
     onSavingChanged: (Boolean) -> Unit = {},
     settingsHeader: @Composable () -> Unit = {},
-    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = 16.dp),
     refreshKey: Int = 0,
     externalSaving: Boolean = false,
     pagePadding: PaddingValues = PaddingValues(0.dp),
@@ -252,11 +252,7 @@ fun SUMHWorkspace(
 
     val workspaceSize = if (inlineContent) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
     Box(
-        workspaceSize.padding(
-            start = pagePadding.calculateStartPadding(layoutDirection),
-            end = pagePadding.calculateEndPadding(layoutDirection),
-            bottom = pagePadding.calculateBottomPadding(),
-        ),
+        workspaceSize.padding(bottom = pagePadding.calculateBottomPadding()),
     ) {
         Column(workspaceSize.padding(top = headerHeight - scrollTopInset)) {
             // Keep feedback visible below the tabs while the body can keep scrolling behind them.

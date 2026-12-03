@@ -171,7 +171,7 @@ private fun AppProfileInner(
         Panel(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(vertical = 8.dp),
             shape = CouiShape(16.dp),
             color = cardColors,
         ) {
@@ -223,7 +223,7 @@ private fun AppProfileInner(
         Panel(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(vertical = 8.dp),
             shape = CouiShape(16.dp),
             color = cardColors,
         ) {
@@ -257,7 +257,7 @@ private fun AppProfileInner(
                     Panel(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(vertical = 8.dp),
                         shape = CouiShape(16.dp),
                         color = cardColors,
                     ) {
@@ -283,7 +283,7 @@ private fun AppProfileInner(
                         Panel(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                .padding(vertical = 8.dp),
                             shape = CouiShape(16.dp),
                             color = cardColors,
                         ) {
@@ -322,7 +322,7 @@ private fun AppProfileInner(
                     Panel(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(vertical = 8.dp),
                         shape = CouiShape(16.dp),
                         color = cardColors,
                     ) {
@@ -339,7 +339,7 @@ private fun AppProfileInner(
                         Panel(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                .padding(vertical = 8.dp),
                             shape = CouiShape(16.dp),
                             color = cardColors,
                         ) {
@@ -443,12 +443,7 @@ private fun TopBar(
         )
     }
     val navigationIcon: @Composable () -> Unit = {
-        GlyphButton(onClick = onBack) {
-            Glyph(
-                imageVector = AppGlyph.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-            )
-        }
+        PageBackButton(onClick = onBack)
     }
     PageBar(
         title = titleContent,

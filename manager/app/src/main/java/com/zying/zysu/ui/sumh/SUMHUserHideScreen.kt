@@ -92,7 +92,7 @@ internal fun UserHideRulesScreen(
     enabled: Boolean, snackbar: SnackbarController, onSavingChanged: (Boolean) -> Unit, kernelAvailable: Boolean,
     loadRules: suspend () -> List<Controller.ActiveRule> = Controller::userHideStates,
     changeRules: UserHideChange = Controller::changeUserHideRules,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = 16.dp),
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -398,7 +398,7 @@ internal fun UserHideRulesScreen(
                     }
                 }
             })
-        if (selecting && selection.isNotEmpty()) Panel(Modifier.padding(horizontal = 18.dp).padding(bottom = 12.dp)) {
+        if (selecting && selection.isNotEmpty()) Panel(Modifier.padding(bottom = 12.dp)) {
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(
                     variant = ActionVariant.Quiet,
@@ -485,7 +485,7 @@ internal fun UserHideRuleList(
     onRetry: (Controller.ActiveRule) -> Unit, onCopy: (Controller.ActiveRule) -> Unit, retryEnabled: Boolean,
     onLongSelect: (Controller.ActiveRule) -> Unit = {}, state: LazyListState = rememberLazyListState(),
     showEmpty: Boolean = true, filtered: Boolean = false, onClearFilter: () -> Unit = {},
-    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = 16.dp),
     header: (@Composable () -> Unit)? = null,
 ) {
     LazyColumn(modifier.fillMaxWidth(), state = state, contentPadding = contentPadding,

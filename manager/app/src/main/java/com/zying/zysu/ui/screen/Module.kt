@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -390,8 +389,7 @@ internal fun ModulePage(navigator: ManagerNavigator) {
                 },
                 query = viewModel.search,
                 onQueryChange = { viewModel.search = it },
-                onClose = { viewModel.search = "" },
-                dropdownContent = {
+                actions = {
                     GlyphButton(onClick = { navigator.navigate(ManagerRoute.Repository) }) {
                         Glyph(
                             imageVector = AppGlyph.Inventory2,
@@ -845,7 +843,6 @@ private fun ModuleList(
     context: Context,
     snackBarHost: SnackbarController
 ) {
-    val layoutDirection = LocalLayoutDirection.current
     val failedEnable = stringResource(R.string.module_failed_to_enable)
     val failedDisable = stringResource(R.string.module_failed_to_disable)
     val failedUninstall = stringResource(R.string.module_uninstall_failed)
@@ -1016,9 +1013,7 @@ private fun ModuleList(
             modifier = modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(
-                start = contentPadding.calculateStartPadding(layoutDirection) + 20.dp,
                 top = contentPadding.calculateTopPadding() + 16.dp,
-                end = contentPadding.calculateEndPadding(layoutDirection) + 20.dp,
                 // Keep the last module above the dock, FAB, and snackbar.
                 bottom = contentPadding.calculateBottomPadding() + 16.dp + 56.dp + 16.dp + 48.dp + 6.dp,
             ),

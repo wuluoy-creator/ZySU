@@ -42,7 +42,7 @@ internal fun SettingsTab(
     section: SUMHSection,
     scrollable: Boolean = true,
     header: @Composable () -> Unit = {},
-    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = 16.dp),
     headingActions: (@Composable RowScope.() -> Unit)? = null,
     managedKstatStatus: Controller.ManagedKstatStatus? = null,
 ) {

@@ -2,8 +2,6 @@ package com.zying.zysu.ui.screen
 
 import com.itos.coui.shape.CouiShape
 import com.itos.coui.theme.CouiTheme
-import com.itos.coui.chip.ChipTabRow
-import com.itos.coui.chip.CouiChipTabItem
 import com.zying.zysu.ui.component.compat.AppGlyph
 import com.zying.zysu.ui.theme.*
 import com.zying.zysu.ui.component.*
@@ -11,11 +9,9 @@ import com.zying.zysu.ui.navigation.ManagerNavigator
 import com.zying.zysu.ui.navigation.ManagerRoute
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -47,65 +42,25 @@ import ui.screen.feature.IsolationKernelSettings
 import ui.screen.feature.SuperuserLogSetting
 import ui.screen.moreSettings.MoreSettingsContent
 import ui.screen.moreSettings.PreferenceCategory
-import com.itos.coui.layout.Group
 
-/** Tabs share the page header's wallpaper-aware material and grow with wrapped labels. */
-@Composable
-internal fun WorkspaceTabs(
-    labels: List<String>,
-    selected: Int,
-    onSelected: (Int) -> Unit,
-    enabled: Boolean = true,
-) {
-    if (labels.isEmpty()) return
-    val index = selected.coerceIn(labels.indices)
-    val focusManager = LocalFocusManager.current
-    val select: (Int) -> Unit = {
-        focusManager.clearFocus()
-        onSelected(it)
-    }
-    val frame = Modifier.fillMaxWidth().background(CouiTheme.colorScheme.background)
-        .padding(horizontal = 16.dp, vertical = 8.dp)
-    if (android.os.Build.VERSION.SDK_INT >= 34 && LocalPageTopBar.current) {
-        ChipTabRow(modifier = frame, items = labels.mapIndexed { i, label -> CouiChipTabItem(i, label) },
-            selectedKey = index, enabled = enabled, onSelectedKeyChange = { select(it as Int) })
-    } else {
-        Row(frame.horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            labels.forEachIndexed { i, label -> ChoicePill(selected = i == index, enabled = enabled,
-                onClick = { select(i) }, label = { AppText(label, maxLines = 1) }) }
-        }
-    }
-}
-
-/** The header and tabs float above the page's scroll viewport. */
 @Composable
 private fun WorkspaceScaffold(
     title: String,
     navigator: ManagerNavigator,
     showBack: Boolean = true,
     navigationEnabled: Boolean = true,
-    tabs: @Composable () -> Unit = {},
+    tabs: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Page(
         topBar = {
-            Column {
-                PageBar(
-                    title = { PageTitle(title) },
-                    navigationIcon = {
-                        if (showBack) GlyphButton(
-                            enabled = navigationEnabled,
-                            onClick = { navigator.popBackStack() },
-                        ) {
-                            Glyph(
-                                AppGlyph.ArrowBack,
-                                stringResource(R.string.back),
-                            )
-                        }
-                    },
-                )
-                tabs()
-            }
+            PageBar(
+                title = { PageTitle(title) },
+                navigationIcon = {
+                    if (showBack) PageBackButton(navigator::popBackStack, enabled = navigationEnabled)
+                },
+                accessories = tabs,
+            )
         },
         content = content,
     )
@@ -130,17 +85,15 @@ fun AuthorizationRecordsScreen(navigator: ManagerNavigator) {
             LogViewerPage(navigator)
         } else {
             WorkspaceScaffold(stringResource(R.string.nav_records), navigator) { padding ->
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp)) {
-                    Panel {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            GlyphTile(AppGlyph.History)
-                            AppText(stringResource(R.string.nav_records_disabled), style = ZysuType.body)
-                            ActionButton(
-                                variant = ActionVariant.Outline,
-                                onClick = { navigator.navigate(ManagerRoute.Diagnostics) },
-                            ) {
-                                AppText(stringResource(R.string.settings_category_diagnostics))
-                            }
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(vertical = 16.dp)) {
+                    Panel(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        GlyphTile(AppGlyph.History)
+                        AppText(stringResource(R.string.nav_records_disabled), style = ZysuType.body)
+                        ActionButton(
+                            variant = ActionVariant.Outline,
+                            onClick = { navigator.navigate(ManagerRoute.Diagnostics) },
+                        ) {
+                            AppText(stringResource(R.string.settings_category_diagnostics))
                         }
                     }
                 }
@@ -158,9 +111,7 @@ fun KernelPolicyScreen(navigator: ManagerNavigator) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
                 FeatureControlContent(onSavingChanged = { saving = it }, scrollable = false)
                 MoreSettingsContent(PreferenceCategory.Advanced, scrollable = false)
-                Box(Modifier.padding(horizontal = 16.dp)) {
-                    Group { WebUIEngineSelector() }
-                }
+                PageGroup { WebUIEngineSelector() }
             }
         }
     }
@@ -223,9 +174,9 @@ fun DiagnosticsScreen(navigator: ManagerNavigator) {
             if (BuildConfig.DEBUG) add(stringResource(R.string.nav_webui_debug))
         }
     }
-    WorkspaceScaffold(stringResource(R.string.nav_diagnostics), navigator, navigationEnabled = !saving, tabs = {
-        if (labels.size > 1) WorkspaceTabs(labels, currentPage.coerceAtMost(labels.lastIndex), { selected = it }, enabled = !saving)
-    }) { padding ->
+    WorkspaceScaffold(stringResource(R.string.nav_diagnostics), navigator, navigationEnabled = !saving, tabs = if (labels.size > 1) {
+        { PageTabs(labels, currentPage, { selected = it }, enabled = !saving) }
+    } else null) { padding ->
         pages.SaveableStateProvider(currentPage) {
         when (currentPage) {
             0 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(bottom = 16.dp)) {

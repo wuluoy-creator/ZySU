@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -129,65 +128,53 @@ internal fun SuperUserPage(navigator: ManagerNavigator) {
 
     Page(
         topBar = {
-            Column {
-                if (viewModel.showBatchActions) {
-                    PageBar(
-                        title = { PageTitle(stringResource(R.string.authorization_selected_count, selectedGroups.size)) },
-                        navigationIcon = {
-                            GlyphButton(
-                                onClick = viewModel::exitBatchMode,
-                                enabled = !busy,
-                            ) {
-                                Glyph(
-                                    AppGlyph.Close,
-                                    stringResource(R.string.cancel),
-                                )
-                            }
-                        },
-                        actions = {
-                            ActionButton(
-                                variant = ActionVariant.Quiet,
-                                onClick = { viewModel.selectGroups(displayedGroups) },
-                                enabled = !busy && displayedGroups.isNotEmpty(),
-                            ) {
-                                AppText(stringResource(R.string.authorization_select_visible))
-                            }
-                        },
-                    )
-                    AuthorizationBatchBar(
-                        enabled = !busy && selectedGroups.isNotEmpty(),
-                        onChange = { allow, unmount -> requestChange(AuthorizationChange(selectedGroups, allow, unmount, batch = true)) },
-                        onClear = viewModel::clearSelection,
-                    )
-                } else {
-                    SearchHeader(
-                        title = { PageTitle(stringResource(R.string.nav_authorization)) },
-                        query = viewModel.search,
-                        onQueryChange = { viewModel.search = it },
-                        onClose = { viewModel.search = "" },
-                        hint = stringResource(R.string.authorization_search_hint),
-                        navigationActions = {
-                            AuthorizationShortcut(AppGlyph.Tune, stringResource(R.string.nav_policies), enabled = !busy) {
-                                navigator.navigate(ManagerRoute.AuthorizationPolicies)
-                            }
-                            AuthorizationShortcut(AppGlyph.History, stringResource(R.string.nav_records), enabled = !busy) {
-                                navigator.navigate(ManagerRoute.AuthorizationRecords)
-                            }
-                        },
-                        dropdownContent = {
-                            GlyphButton(
-                                onClick = { showOptions = true },
-                                enabled = !busy,
-                            ) {
-                                Glyph(
-                                    AppGlyph.MoreVert,
-                                    stringResource(R.string.authorization_options),
-                                )
-                            }
-                        },
-                    )
-                }
-                if (busy) ProgressTrack(modifier = Modifier.fillMaxWidth())
+            if (viewModel.showBatchActions) {
+                PageBar(
+                    title = { PageTitle(stringResource(R.string.authorization_selected_count, selectedGroups.size)) },
+                    navigationIcon = {
+                        GlyphButton(onClick = viewModel::exitBatchMode, enabled = !busy) {
+                            Glyph(AppGlyph.Close, stringResource(R.string.cancel))
+                        }
+                    },
+                    actions = {
+                        ActionButton(
+                            variant = ActionVariant.Quiet,
+                            onClick = { viewModel.selectGroups(displayedGroups) },
+                            enabled = !busy && displayedGroups.isNotEmpty(),
+                        ) {
+                            AppText(stringResource(R.string.authorization_select_visible))
+                        }
+                    },
+                    accessories = {
+                        AuthorizationBatchBar(
+                            enabled = !busy && selectedGroups.isNotEmpty(),
+                            onChange = { allow, unmount -> requestChange(AuthorizationChange(selectedGroups, allow, unmount, batch = true)) },
+                            onClear = viewModel::clearSelection,
+                        )
+                        if (busy) ProgressTrack(modifier = Modifier.fillMaxWidth())
+                    },
+                )
+            } else {
+                SearchHeader(
+                    title = { PageTitle(stringResource(R.string.nav_authorization)) },
+                    query = viewModel.search,
+                    onQueryChange = { viewModel.search = it },
+                    hint = stringResource(R.string.authorization_search_hint),
+                    actions = {
+                        AuthorizationShortcut(AppGlyph.Tune, stringResource(R.string.nav_policies), enabled = !busy) {
+                            navigator.navigate(ManagerRoute.AuthorizationPolicies)
+                        }
+                        AuthorizationShortcut(AppGlyph.History, stringResource(R.string.nav_records), enabled = !busy) {
+                            navigator.navigate(ManagerRoute.AuthorizationRecords)
+                        }
+                        GlyphButton(onClick = { showOptions = true }, enabled = !busy) {
+                            Glyph(AppGlyph.MoreVert, stringResource(R.string.authorization_options))
+                        }
+                    },
+                    accessories = if (busy) {
+                        { ProgressTrack(modifier = Modifier.fillMaxWidth()) }
+                    } else null,
+                )
             }
         },
         snackbarHost = { ZysuSnackbar(
@@ -195,7 +182,6 @@ internal fun SuperUserPage(navigator: ManagerNavigator) {
             Modifier.padding(bottom = 0.dp),
         ) },
     ) { innerPadding ->
-        val layoutDirection = LocalLayoutDirection.current
         RefreshRegion(
             modifier = Modifier.fillMaxSize().imePadding(),
             indicatorTopPadding = innerPadding.calculateTopPadding(),
@@ -206,8 +192,6 @@ internal fun SuperUserPage(navigator: ManagerNavigator) {
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                    end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
                     top = innerPadding.calculateTopPadding() + 12.dp,
                     bottom = innerPadding.calculateBottomPadding() + 24.dp,
                 ),
@@ -376,7 +360,7 @@ private fun AuthorizationBadge(label: String, emphasized: Boolean = false) {
 private fun AuthorizationBatchBar(enabled: Boolean, onChange: (Boolean, Boolean?) -> Unit, onClear: () -> Unit) {
     var showMore by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         ActionButton(

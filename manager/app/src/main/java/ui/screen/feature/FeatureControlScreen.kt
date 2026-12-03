@@ -29,7 +29,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.itos.coui.layout.Group
 import com.zying.zysu.ui.component.ToggleRow
 
 internal object FeatureControlState {
@@ -108,9 +107,7 @@ fun FeatureControlScreen(navigator: ManagerNavigator) {
             FeatureControlTopBar(onBack = { navigator.popBackStack() }, )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            FeatureControlContent()
-        }
+        FeatureControlContent(contentPadding = padding)
     }
 }
 
@@ -118,6 +115,7 @@ fun FeatureControlScreen(navigator: ManagerNavigator) {
 fun FeatureControlContent(
     onSavingChanged: (Boolean) -> Unit = {},
     scrollable: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -165,11 +163,11 @@ fun FeatureControlContent(
         } else {
             Modifier.fillMaxWidth()
         })
-            .padding(horizontal = 18.dp)
+            .padding(contentPadding)
             .padding(top = 8.dp)
     ) {
         KsuIsValid {
-            Group {
+            PageGroup {
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_SELINUX_HIDE,
                     icon = AppGlyph.Security,
@@ -252,7 +250,7 @@ fun FeatureControlContent(
                 )
             }
 
-            Group {
+            PageGroup {
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_HIDE_BOOTLOADER,
                     icon = AppGlyph.Lock,
@@ -418,12 +416,7 @@ private fun FeatureControlTopBar(
         PageTitle(text = stringResource(R.string.feature_control))
     }
     val navigationIcon: @Composable () -> Unit = {
-        GlyphButton(onClick = onBack) {
-            Glyph(
-                imageVector = AppGlyph.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-            )
-        }
+        PageBackButton(onClick = onBack)
     }
     PageBar(
         title = title,

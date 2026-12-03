@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -113,7 +112,6 @@ fun AppProfileTemplateScreen(
             )
         },
     ) { innerPadding ->
-        val layoutDirection = LocalLayoutDirection.current
         RefreshRegion(
             modifier = Modifier.fillMaxSize(),
             isRefreshing = viewModel.isRefreshing,
@@ -128,9 +126,7 @@ fun AppProfileTemplateScreen(
                     ,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(
-                    start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
                     top = innerPadding.calculateTopPadding() + 8.dp,
-                    end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
                     bottom = innerPadding.calculateBottomPadding() + 96.dp,
                 ),
             ) {
@@ -213,12 +209,7 @@ private fun TopBar(
         PageTitle(text = stringResource(R.string.settings_profile_template))
     }
     val navigationIcon: @Composable () -> Unit = {
-        GlyphButton(onClick = onBack) {
-            Glyph(
-                AppGlyph.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-            )
-        }
+        PageBackButton(onClick = onBack)
     }
     val actions: @Composable RowScope.() -> Unit = {
         GlyphButton(onClick = onSync) {

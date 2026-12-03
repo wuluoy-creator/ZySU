@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.icons.CouiIcons
-import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
 import com.itos.coui.menu.CouiMenuItem
 import com.itos.coui.menu.couiMenuAnchor
@@ -148,7 +147,7 @@ internal fun RamdiskFileBrowser(
             title = { PageTitle(page.currentDirectory.name) },
             query = page.search.orEmpty(), onQueryChange = controller::search,
             hint = stringResource(R.string.log_viewer_search), onBackClick = onClose,
-            dropdownContent = {
+            actions = {
                 val anchor = rememberCouiMenuAnchor()
                 GlyphButton(onClick = { menu = true }, modifier = Modifier.couiMenuAnchor(anchor), enabled = ready) {
                     Glyph(CouiIcons.Outlined.More, stringResource(R.string.expand_menu))
@@ -192,12 +191,12 @@ internal fun RamdiskFileBrowser(
         }
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-            if (page.isBusy) item { ProgressTrack(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+            if (page.isBusy) item { ProgressTrack(modifier = Modifier.padding(vertical = 8.dp)) }
             page.error?.let { message -> item { AppText(message, Modifier.padding(16.dp), color = com.zying.zysu.ui.theme.ZysuColors.danger) } }
             items(visible, key = { it.id.value }) { entry ->
                 val directory = entry.type == FileEntryType.DIRECTORY
                 val marked = entry.id in page.selectedIds
-                Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),
+                Panel(Modifier.padding(vertical = 3.dp),
                     color = if (marked) com.zying.zysu.ui.theme.ZysuColors.accentWash else CouiTheme.colorScheme.card) {
                     Item(modifier = Modifier.combinedClickable(enabled = ready,
                         onClick = {
@@ -299,7 +298,7 @@ internal fun RamdiskTextEditor(
 ) {
     Page(modifier, topBar = {
         PageBar(title = { PageTitle(fileName) }, navigationIcon = {
-            GlyphButton(enabled = !isSaving, onClick = onClose) { Glyph(CouiIcons.Outlined.Back, stringResource(R.string.back)) }
+            PageBackButton(onClose, enabled = !isSaving)
         }, actions = {
             GlyphButton(enabled = state.hasUnsavedChanges && !isSaving, onClick = { onSave(state.createSaveRequest()) }) {
                 Glyph(AppGlyph.Save, stringResource(R.string.ramdisk_save_text))
@@ -307,14 +306,14 @@ internal fun RamdiskTextEditor(
         })
     }) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).padding(vertical = 8.dp)) {
-            Group {
+            PageGroup {
                 ChoiceField(stringResource(R.string.ramdisk_text_encoding), availableEncodings.map { it to it.displayName }, state.encoding,
                     enabled = !isSaving, onSelect = { state.encoding = it })
                 ChoiceField(stringResource(R.string.ramdisk_reopen_encoding), availableEncodings.map { it to it.displayName }, state.encoding,
                     enabled = !isSaving && !state.hasUnsavedChanges, onSelect = onReopenWithEncoding)
             }
             if (isSaving) ProgressTrack(modifier = Modifier.padding(16.dp))
-            FormField(state.text, { state.text = it }, modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),
+            FormField(state.text, { state.text = it }, modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 16.dp),
                 enabled = !isSaving, textStyle = ZysuType.body.copy(fontFamily = FontFamily.Monospace))
         }
     }

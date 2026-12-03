@@ -1,17 +1,18 @@
 package com.zying.zysu.ui.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.itos.coui.search.SearchBar
 import com.itos.coui.search.rememberCouiSearchBarState
-import com.itos.coui.theme.CouiTheme
 import com.zying.zysu.R
-import com.itos.coui.icons.CouiIcons
 
 @Composable
 fun SearchHeader(
@@ -22,28 +23,43 @@ fun SearchHeader(
     modifier: Modifier = Modifier,
     onClose: () -> Unit = { onQueryChange("") },
     onBackClick: (() -> Unit)? = null,
-    onConfirm: (() -> Unit)? = null,
-    dropdownContent: (@Composable () -> Unit)? = null,
-    navigationActions: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+    actions: @Composable RowScope.() -> Unit = {},
+    accessories: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    PageBar(
+        title = title,
+        modifier = modifier,
+        navigationIcon = { if (onBackClick != null) PageBackButton(onBackClick) },
+        actions = actions,
+        accessories = {
+            PageSearch(query, onQueryChange, hint, onClose = onClose, enabled = enabled)
+            accessories?.invoke(this)
+        },
+    )
+}
+
+@Composable
+internal fun PageSearch(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    hint: String,
+    onClose: () -> Unit = { onQueryChange("") },
     enabled: Boolean = true,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Column(modifier) {
-        PageBar(title = title, navigationIcon = {
-            if (onBackClick != null) GlyphButton(onClick = onBackClick) { Glyph(CouiIcons.Outlined.Back, stringResource(R.string.back)) }
-        }, actions = {
-            navigationActions?.invoke()
-            dropdownContent?.invoke()
-        })
-        SearchBar(
-            modifier = Modifier.fillMaxWidth().background(CouiTheme.colorScheme.background)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            state = rememberCouiSearchBarState(expanded),
-            query = query, onQueryChange = onQueryChange,
-            onExpandedChange = { shown -> expanded = shown; if (!shown) onClose() },
-            placeholder = hint, cancelText = stringResource(android.R.string.cancel),
-            clearDescription = stringResource(R.string.log_viewer_clear_search), enabled = enabled,
-            onSearch = { onConfirm?.invoke() },
-        )
-    }
+    SearchBar(
+        modifier = Modifier.fillMaxWidth(),
+        state = rememberCouiSearchBarState(expanded),
+        query = query,
+        onQueryChange = onQueryChange,
+        onExpandedChange = { shown ->
+            expanded = shown
+            if (!shown) onClose()
+        },
+        placeholder = hint,
+        cancelText = stringResource(android.R.string.cancel),
+        clearDescription = stringResource(R.string.log_viewer_clear_search),
+        enabled = enabled,
+    )
 }

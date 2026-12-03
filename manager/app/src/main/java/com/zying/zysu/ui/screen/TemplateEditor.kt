@@ -97,7 +97,7 @@ fun TemplateEditorScreen(
 
                 .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(vertical = 8.dp)
                 .pointerInteropFilter {
                     // disable click and ripple if readOnly
                     readOnly
@@ -238,12 +238,7 @@ private fun TopBar(
         PageTitle(text = title)
     }
     val navigationIcon: @Composable () -> Unit = {
-        GlyphButton(onClick = onBack) {
-            Glyph(
-                AppGlyph.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-            )
-        }
+        PageBackButton(onClick = onBack)
     }
     val actions: @Composable RowScope.() -> Unit = {
         if (!readOnly) {

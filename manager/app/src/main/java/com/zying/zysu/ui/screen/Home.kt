@@ -254,10 +254,6 @@ fun HomeScreen(navigator: ManagerNavigator) {
                     .fillMaxSize()
                     .verticalScroll(scrollState)
                     .padding(innerPadding)
-                    .wrapContentWidth(Alignment.CenterHorizontally)
-                    .widthIn(max = HomeMaxWidth)
-
-                    .padding(horizontal = HomeHorizontalPadding)
                     .padding(top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -297,11 +293,7 @@ fun HomeScreen(navigator: ManagerNavigator) {
                 if (viewModel.isExtendedDataLoaded || hasLoadedExtended) {
                     // 链接卡片
                     if (!viewModel.isHideLinkCard) {
-                        Panel(
-                            modifier = Modifier,
-                            shape = CouiPageDefaults.shape,
-                            color = CouiTheme.colorScheme.card,
-                        ) {
+                        Panel {
                             ContributionCard()
                             Divider(
                                 modifier = Modifier.padding(start = 56.dp, end = 16.dp),
@@ -377,7 +369,6 @@ fun UpdateCard() {
 internal fun HomeHeader(showReboot: Boolean) {
     PageBar(
         title = { PageTitle(stringResource(R.string.app_name)) },
-        expanded = true,
         actions = {
             if (showReboot) {
                 var open by remember { mutableStateOf(false) }

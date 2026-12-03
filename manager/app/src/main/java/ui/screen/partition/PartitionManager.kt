@@ -308,7 +308,6 @@ fun PartitionManagerScreen(navigator: ManagerNavigator) {
                 onRefresh = { startRefresh(selectedSlot, reloadDevice = true) },
                 searchText = searchQuery,
                 onSearchTextChange = { searchQuery = it },
-                onClearSearch = { searchQuery = "" },
                 onOpenBackupDirectory = {
                     backupDirectoryDraft = backupDirectory
                     showBackupDirectoryDialog = true
@@ -333,9 +332,7 @@ fun PartitionManagerScreen(navigator: ManagerNavigator) {
                     .padding(paddingValues)
                     ,
                 contentPadding = PaddingValues(
-                    start = 18.dp,
                     top = 12.dp,
-                    end = 18.dp,
                     bottom = 32.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(
@@ -727,7 +724,6 @@ private fun PartitionManagerTopBar(
     onRefresh: () -> Unit,
     searchText: String,
     onSearchTextChange: (String) -> Unit,
-    onClearSearch: () -> Unit,
     onOpenBackupDirectory: () -> Unit,
     actionsEnabled: Boolean,
 
@@ -740,10 +736,9 @@ private fun PartitionManagerTopBar(
         },
         query = searchText,
         onQueryChange = onSearchTextChange,
-        onClose = onClearSearch,
         hint = stringResource(R.string.partition_search_hint),
         onBackClick = onBack,
-        dropdownContent = {
+        actions = {
             GlyphButton(
                 onClick = onOpenBackupDirectory,
                 enabled = actionsEnabled,

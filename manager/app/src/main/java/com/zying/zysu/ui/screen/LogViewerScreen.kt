@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -117,7 +116,6 @@ fun LogViewerScreen(navigator: ManagerNavigator) {
 internal fun LogViewerPage(
     navigator: ManagerNavigator,
     showBack: Boolean = true,
-    sectionNavigation: @Composable () -> Unit = {},
 ) {
     val snackBarHost = LocalSnackbarHost.current
     val context = LocalContext.current
@@ -263,58 +261,55 @@ internal fun LogViewerPage(
 
     Page(
         topBar = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                LogViewerTopBar(
-                    onBackClick = if (showBack) ({ navigator.popBackStack() }) else null,
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { searchQuery = it },
-                    onRefresh = onManualRefresh,
-                    canManageLogs = currentLogPath.isNotBlank(),
-                    manageLogsTitle = currentManageTitle,
-                    onClearLogs = {
-                        scope.launch {
-                            if (currentLogPath.isBlank()) return@launch
-                            val result = confirmDialog.awaitConfirm(
-                                title = currentManageTitle,
-                                content = currentManageConfirmMessage
-                            )
-                            if (result == ConfirmResult.Confirmed) {
-                                loadingDialog.withLoading {
-                                    when (currentCleanAction) {
-                                        SulogLogSourceCleanAction.Clear -> clearLogs(currentLogPath)
-                                        SulogLogSourceCleanAction.Delete -> deleteLogs(currentLogPath)
-                                    }
-                                    loadPage(0, true)
+            LogViewerTopBar(
+                onBackClick = if (showBack) ({ navigator.popBackStack() }) else null,
+                searchQuery = searchQuery,
+                onSearchQueryChange = { searchQuery = it },
+                onRefresh = onManualRefresh,
+                canManageLogs = currentLogPath.isNotBlank(),
+                manageLogsTitle = currentManageTitle,
+                onClearLogs = {
+                    scope.launch {
+                        if (currentLogPath.isBlank()) return@launch
+                        val result = confirmDialog.awaitConfirm(
+                            title = currentManageTitle,
+                            content = currentManageConfirmMessage
+                        )
+                        if (result == ConfirmResult.Confirmed) {
+                            loadingDialog.withLoading {
+                                when (currentCleanAction) {
+                                    SulogLogSourceCleanAction.Clear -> clearLogs(currentLogPath)
+                                    SulogLogSourceCleanAction.Delete -> deleteLogs(currentLogPath)
                                 }
-                                snackBarHost.showSnackbar(currentManageSuccessMessage)
+                                loadPage(0, true)
                             }
+                            snackBarHost.showSnackbar(currentManageSuccessMessage)
                         }
                     }
-                )
-                sectionNavigation()
-                LogControlPanel(
-                    filterType = filterType,
-                    onFilterTypeSelected = { filterType = it },
-                    logCount = filteredEntries.size,
-                    totalCount = logEntries.size,
-                    pageInfo = pageInfo,
-                    logSources = logSources,
-                    currentLogPath = currentLogPath,
-                    onLogSourceSelected = { path ->
-                        currentLogPath = path
-                        loadPage(0, true)
-                    },
-                    excludedSubTypes = excludedSubTypes,
-                    onExcludeToggle = { excl ->
-                        excludedSubTypes = if (excl in excludedSubTypes)
-                            excludedSubTypes - excl
-                        else
-                            excludedSubTypes + excl
-                    },
-                    modifier = Modifier.widthIn(max = 840.dp)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                )
-            }
+                },
+                accessories = {
+                    LogControlPanel(
+                        filterType = filterType,
+                        onFilterTypeSelected = { filterType = it },
+                        logCount = filteredEntries.size,
+                        totalCount = logEntries.size,
+                        pageInfo = pageInfo,
+                        logSources = logSources,
+                        currentLogPath = currentLogPath,
+                        onLogSourceSelected = { path ->
+                            currentLogPath = path
+                            loadPage(0, true)
+                        },
+                        excludedSubTypes = excludedSubTypes,
+                        onExcludeToggle = { excl ->
+                            excludedSubTypes = if (excl in excludedSubTypes)
+                                excludedSubTypes - excl
+                            else
+                                excludedSubTypes + excl
+                        },
+                    )
+                },
+            )
         },
     ) { paddingValues ->
         Box(
@@ -400,9 +395,7 @@ private fun LogControlPanel(
     }
 
     Panel(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = SPACING_LARGE, vertical = SPACING_MEDIUM),
+        modifier = modifier,
     ) {
         Column(
             modifier = Modifier.padding(SPACING_LARGE),
@@ -692,16 +685,13 @@ private fun LogList(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val layoutDirection = LocalLayoutDirection.current
 
     LazyColumn(
         state = listState,
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(
-            start = pagePadding.calculateStartPadding(layoutDirection) + SPACING_LARGE,
             top = pagePadding.calculateTopPadding() + SPACING_MEDIUM,
-            end = pagePadding.calculateEndPadding(layoutDirection) + SPACING_LARGE,
             bottom = pagePadding.calculateBottomPadding() + SPACING_MEDIUM,
         ),
     ) {
@@ -908,15 +898,15 @@ private fun LogViewerTopBar(
     canManageLogs: Boolean,
     manageLogsTitle: String,
     onClearLogs: () -> Unit,
+    accessories: @Composable ColumnScope.() -> Unit,
 ) {
     SearchHeader(
         title = { PageTitle(stringResource(if (onBackClick == null) R.string.nav_authorization else R.string.log_viewer_title)) },
         query = searchQuery,
         onQueryChange = onSearchQueryChange,
-        onClose = { onSearchQueryChange("") },
         hint = stringResource(R.string.log_viewer_search_placeholder),
         onBackClick = onBackClick,
-        dropdownContent = {
+        actions = {
             GlyphButton(onClick = onRefresh) {
                 Glyph(
                     AppGlyph.Refresh,
@@ -933,6 +923,7 @@ private fun LogViewerTopBar(
                 )
             }
         },
+        accessories = accessories,
     )
 }
 

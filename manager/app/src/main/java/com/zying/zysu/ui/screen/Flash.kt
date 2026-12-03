@@ -464,7 +464,7 @@ fun FlashScreen(navigator: ManagerNavigator, flashIt: FlashIt) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(vertical = 8.dp),
             ) {
                 Box(Modifier.fillMaxSize().verticalScroll(scrollState)) {
                     LaunchedEffect(text) {
@@ -611,13 +611,10 @@ private fun FlashStatusProgressIndicator(status: FlashingStatus) {
 @Composable
 private fun FlashProgressSurface(content: @Composable ColumnScope.() -> Unit) {
     Panel(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = 16.dp,
-                vertical = 8.dp,
-            ),
-    ) { Column(Modifier.padding(20.dp), content = content) }
+        modifier = Modifier.padding(vertical = 8.dp),
+        contentPadding = PaddingValues(20.dp),
+        content = content,
+    )
 }
 
 @Composable
@@ -659,14 +656,7 @@ private fun TopBar(
             }
         }
     }
-    val navigationIcon: @Composable () -> Unit = {
-        GlyphButton(onClick = onBack) {
-            Glyph(
-                imageVector = AppGlyph.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-            )
-        }
-    }
+    val navigationIcon: @Composable () -> Unit = { PageBackButton(onBack) }
     val actions: @Composable RowScope.() -> Unit = {
         GlyphButton(onClick = onSave) {
             Glyph(
