@@ -11,67 +11,44 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
 import com.zying.zysu.ui.screen.home.compactHomeValue
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as Controller
-import kotlinx.coroutines.CancellationException
+import com.zying.zysu.ui.sumh.util.SUMHManager
+import com.zying.zysu.ui.viewmodel.HomeViewModel
 
 /** Home owns the manager/version guard and its existing pull-to-refresh trigger. */
 @Composable
 internal fun HomeSUMHCard(
     modifier: Modifier = Modifier,
-    canReadStatus: Boolean,
+    viewModel: HomeViewModel,
     refreshKey: Long,
 ) {
-    val resources = LocalResources.current
-    var loaded by remember { mutableStateOf<Controller.UiState?>(null) }
-    var loading by remember { mutableStateOf(canReadStatus) }
-    var loadError by remember { mutableStateOf<String?>(null) }
-    var retry by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(canReadStatus, refreshKey, retry) {
-        if (!canReadStatus) {
-            loaded = null
-            loadError = null
-            loading = false
-            return@LaunchedEffect
-        }
-        loading = true
-        loadError = null
-        try {
-            // Preserve the protocol value while the latest runtime state is being read.
-            loaded = Controller.load()
-            loadError = null
-        } catch (error: Exception) {
-            if (error is CancellationException) throw error
-            loadError = resources.getString(
-                R.string.sumh_toast_load_error,
-                error.message ?: resources.getString(R.string.home_ksud_daemon_unknown),
-            )
-        } finally {
-            loading = false
-        }
+    val canReadStatus = viewModel.systemStatus.isManager && viewModel.systemStatus.ksuVersion != null
+    val revision by SUMHManager.revision.collectAsState()
+    LaunchedEffect(canReadStatus, refreshKey, revision) {
+        if (canReadStatus) viewModel.refreshSumhCard()
+    }
+    val loaded = viewModel.sumhStatus.takeIf { canReadStatus }
+    val loading = canReadStatus && viewModel.isSumhLoading
+    val loadError = viewModel.sumhLoadError?.takeIf { canReadStatus }?.let {
+        stringResource(R.string.sumh_toast_load_error,
+            it.message ?: stringResource(R.string.home_ksud_daemon_unknown))
     }
 
     SUMHStatusSummaryCard(
         modifier = modifier,
-        status = loaded?.status.takeIf { canReadStatus },
-        version = loaded?.version.takeIf { canReadStatus },
-        systemInfo = loaded?.system.takeIf { canReadStatus },
+        status = loaded?.status,
+        version = loaded?.version,
+        systemInfo = loaded?.system,
         loading = loading,
-        loadError = loadError.takeIf { canReadStatus },
+        loadError = loadError,
         unavailableReason = if (canReadStatus) null else stringResource(R.string.home_sumh_requires_manager),
         refreshEnabled = canReadStatus && !loading,
-        onRefresh = {
-            if (canReadStatus && !loading) {
-                loading = true
-                retry++
-            }
-        },
+        onRefresh = { if (canReadStatus && !loading) viewModel.refreshSumhCard(force = true) },
     )
 }
 

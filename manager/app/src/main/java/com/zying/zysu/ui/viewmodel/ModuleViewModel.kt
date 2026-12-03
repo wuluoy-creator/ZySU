@@ -10,10 +10,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zying.zysu.ui.sumh.util.SUMHManager
 import com.zying.zysu.ui.webui.ModuleConfig
 import com.zying.zysu.ui.webui.ModuleConfig.Companion.asModuleConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -27,6 +29,7 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.text.DecimalFormat
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.log10
 import kotlin.math.pow
 import androidx.core.content.edit
@@ -40,6 +43,9 @@ class ModuleViewModel : ViewModel() {
     companion object {
         private const val TAG = "ModuleViewModel"
         private var modules by mutableStateOf<List<ModuleInfo>>(emptyList())
+        // Flash and the Modules tab have separate ViewModels for the same module list.
+        private val moduleRevision = AtomicLong()
+        @Volatile private var loadedModuleRevision = 0L
         private var moduleSizeCache by mutableStateOf<ModuleSizeCache?>(null)
         private val moduleSizeCacheInit = Mutex()
         private val CUSTOM_USER_AGENT = "ZySU/${BuildConfig.VERSION_NAME}"
@@ -117,17 +123,39 @@ class ModuleViewModel : ViewModel() {
         }.sortedWith(comparator)
     }
 
-    var isNeedRefresh by mutableStateOf(false)
+    var mountState by mutableStateOf<SUMHManager.MountState?>(null)
         private set
+    private var mountLoadKey: Pair<Long, List<ModuleInfo>>? = null
+    private var mountLoadJob: Job? = null
+
+    fun refreshMountState(force: Boolean = false) {
+        val key = SUMHManager.revision.value to allModules
+        if (!force && key == mountLoadKey) return
+        mountLoadKey = key
+        mountLoadJob?.cancel()
+        mountLoadJob = viewModelScope.launch {
+            try {
+                mountState = SUMHManager.getMountState()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                mountState = null
+                Log.w(TAG, "SUMHP mount controls unavailable", error)
+            }
+        }
+    }
+
+    val isNeedRefresh: Boolean get() = loadedModuleRevision != moduleRevision.get()
 
     fun markNeedRefresh() {
-        isNeedRefresh = true
+        moduleRevision.incrementAndGet()
         refreshModuleSizeCache()
     }
 
     fun fetchModuleList() {
         if (isRefreshing) return
         isRefreshing = true
+        val revision = moduleRevision.get()
         viewModelScope.launch(Dispatchers.IO) {
 
             val oldModuleList = modules
@@ -161,7 +189,12 @@ class ModuleViewModel : ViewModel() {
                         )
                     }.toList()
 
+                if (moduleRevision.get() != revision) {
+                    isRefreshing = false
+                    return@launch
+                }
                 modules = moduleInfos
+                loadedModuleRevision = revision
                 hasLoaded = true
                 loadFailed = false
 
@@ -201,7 +234,6 @@ class ModuleViewModel : ViewModel() {
 
                 moduleSizeCache?.initializeCacheIfNeeded(moduleInfos.map { it.dirId })
 
-                isNeedRefresh = false
                 isRefreshing = false
             }.onFailure { e ->
                 if (e is CancellationException) {

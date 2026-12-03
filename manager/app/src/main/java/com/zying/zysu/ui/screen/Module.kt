@@ -89,6 +89,7 @@ import com.zying.zysu.ui.viewmodel.formatFileSize
 import com.zying.zysu.ui.webui.WebUIActivity
 import com.zying.zysu.ui.webui.WebUIXActivity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -140,21 +141,15 @@ internal fun ModulePage(navigator: ManagerNavigator) {
     var selectedShortcutType by rememberSaveable { mutableStateOf<ShortcutType?>(null) }
     var showShortcutDialog by remember { mutableStateOf(false) }
     var showShortcutTypeDialog by remember { mutableStateOf(false) }
-    var mountState by remember { mutableStateOf<SUMHManager.MountState?>(null) }
+    val mountState = viewModel.mountState
     var mountDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var mountRefresh by remember { mutableIntStateOf(0) }
     var mountFilter by rememberSaveable { mutableStateOf("all") }
     var moduleFilter by rememberSaveable { mutableStateOf(ModuleListFilter.All) }
     var mountConflicts by remember { mutableStateOf<List<SUMHManager.MountConflict>?>(null) }
     var checkingConflicts by remember { mutableStateOf(false) }
     val mountRevision by SUMHManager.revision.collectAsState()
-    LaunchedEffect(mountRefresh, mountRevision, viewModel.moduleList) {
-        try { mountState = SUMHManager.getMountState() }
-        catch (e: Exception) {
-            if (e is CancellationException) throw e
-            mountState = null
-            Log.w("ModuleScreen", "SUMHP mount controls unavailable", e)
-        }
+    LaunchedEffect(mountRevision, viewModel.allModules, viewModel.hasLoaded) {
+        if (viewModel.hasLoaded) viewModel.refreshMountState()
     }
     mountDialog?.let { (id, name) ->
         val state = mountState
@@ -165,10 +160,7 @@ internal fun ModulePage(navigator: ManagerNavigator) {
             sumhAvailable = state.available,
             globalMode = state.globalMode,
             onDismiss = { mountDialog = null },
-            onSaved = {
-                mountDialog = null
-                mountRefresh++
-            },
+            onSaved = { mountDialog = null },
         )
     }
     mountConflicts?.let { conflicts ->
@@ -360,9 +352,11 @@ internal fun ModulePage(navigator: ManagerNavigator) {
             viewModel.fetchModuleList()
         }
     }
-    LaunchedEffect(viewModel.search, moduleFilter, mountFilter, viewModel.sortEnabledFirst,
-        viewModel.sortActionFirst, viewModel.sortByName, viewModel.sortDescending) {
-        listState.scrollToItem(0)
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            listOf(viewModel.search, moduleFilter, mountFilter, viewModel.sortEnabledFirst,
+                viewModel.sortActionFirst, viewModel.sortByName, viewModel.sortDescending)
+        }.drop(1).collect { listState.scrollToItem(0) }
     }
 
     // Both checks were re-running on every recomposition; cache them.
@@ -468,7 +462,7 @@ internal fun ModulePage(navigator: ManagerNavigator) {
                     onModuleFilter = { moduleFilter = it },
                     onClearFilters = { moduleFilter = ModuleListFilter.All; mountFilter = "all"; viewModel.search = "" },
                     onMountConfig = { id, name -> mountDialog = id to name },
-                    onRefreshMounts = { mountRefresh++ },
+                    onRefreshMounts = { viewModel.refreshMountState(force = true) },
                     modifier = Modifier,
                     contentPadding = innerPadding,
                     onInstallModule = {

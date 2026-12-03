@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +27,7 @@ import com.zying.zysu.ui.util.SnackbarController
 
 internal val LocalPageNotice = staticCompositionLocalOf<SnackbarController?> { null }
 internal val LocalTabDockPadding = staticCompositionLocalOf<PaddingValues?> { null }
-internal val LocalDestinationVisible = staticCompositionLocalOf { true }
+internal val LocalDestinationVisible = compositionLocalOf { true }
 
 private val PageGutter = CouiPageDefaults.horizontalMargin
 private val PageFrameWidth = 840.dp + PageGutter * 2
@@ -48,7 +49,6 @@ fun Page(
 ) {
     val dockPadding = LocalTabDockPadding.current
     val notice = LocalPageNotice.current
-    val active = LocalDestinationVisible.current
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = topBar,
@@ -69,7 +69,7 @@ fun Page(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 CompositionLocalProvider(LocalFloatingActions provides true) { floatingActionButton?.invoke() }
-                if (active) {
+                if (LocalDestinationVisible.current) {
                     if (snackbarHost != null) snackbarHost() else if (notice != null) ZysuSnackbar(notice)
                 }
             }

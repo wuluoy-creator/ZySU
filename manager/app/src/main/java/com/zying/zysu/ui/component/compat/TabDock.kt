@@ -51,7 +51,7 @@ internal fun TabDock(
     route: ManagerRoute,
     hideCounts: Boolean,
     style: NavigationBarStyle,
-    drawerBackdrop: CouiBackdrop?,
+    backdrop: CouiBackdrop?,
     visible: Boolean,
     onSelect: (ManagerRoute) -> Unit,
 ) {
@@ -94,9 +94,10 @@ internal fun TabDock(
         contentAlignment = Alignment.Center,
     ) {
         if (style == NavigationBarStyle.FloatingDrawer) {
-            DrawerTabDock(items, counts, selectedIndex, visible, drawerBackdrop, select)
+            DrawerTabDock(items, counts, selectedIndex, visible, backdrop, select)
         } else if (Build.VERSION.SDK_INT >= 34) {
             NavigationBar(
+                backdrop = checkNotNull(backdrop),
                 items = items,
                 selectedIndex = selectedIndex,
                 visible = visible,

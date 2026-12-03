@@ -103,8 +103,7 @@ fun HomeScreen(navigator: ManagerNavigator) {
             viewModel.loadUserSettings(context)
             viewModel.loadCoreData()?.join()
             viewModel.loadExtendedData(context)?.join()
-            // A retained Home tab must reflect grants/revocations made on another tab.
-            viewModel.autoRefreshIfNeeded(context, forceRefresh = true)
+            viewModel.autoRefreshIfNeeded(context)
             while (isActive) {
                 delay(15_000)
                 viewModel.autoRefreshIfNeeded(context)
@@ -270,9 +269,7 @@ fun HomeScreen(navigator: ManagerNavigator) {
                         onInstall = { navigator.navigate(ManagerRoute.Install) },
                         onAuthenticate = { superKeyDialog.show() },
                         daemon = { KsudSummaryCard(it, ksudIntegrityStatus, homeRefreshKey, viewModel) },
-                        kernel = { HomeSUMHCard(it,
-                            canReadStatus = viewModel.systemStatus.isManager && viewModel.systemStatus.ksuVersion != null,
-                            refreshKey = homeRefreshKey) },
+                        kernel = { HomeSUMHCard(it, viewModel, homeRefreshKey) },
                         warnings = {
                             if (ksudIntegrityStatus == KsudIntegrityStatus.MISMATCH) WarningCard(stringResource(R.string.ksud_integrity_warning))
                             if (viewModel.systemStatus.requireNewKernel) WarningCard(stringResource(R.string.require_kernel_version),
@@ -571,7 +568,7 @@ private fun KsudSummaryCard(
 ) {
     val state = viewModel.ksudCardState
     val system = viewModel.systemStatus
-    LaunchedEffect(ksudIntegrityStatus, refreshKey) { viewModel.refreshKsudCard() }
+    LaunchedEffect(ksudIntegrityStatus, refreshKey) { viewModel.refreshKsudCard(ksudIntegrityStatus) }
     val unavailableReason = when {
         !system.isManager -> stringResource(R.string.home_ksud_requires_manager)
         system.kernelUapiVersion <= 0 || system.kernelUapiVersion != system.managerUapiVersion ->

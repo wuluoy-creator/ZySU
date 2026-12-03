@@ -2,17 +2,28 @@ package com.zying.zysu.ui.navigation
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.compose.foundation.layout.Box
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
@@ -20,9 +31,9 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
-import com.itos.coui.layout.Scaffold
 import com.itos.coui.navigation3.CouiBackPreset
 import com.itos.coui.navigation3.PredictiveBackNavDisplay
+import com.itos.coui.theme.CouiTheme
 import com.zying.zysu.ui.component.LocalDestinationVisible
 import com.zying.zysu.ui.component.LocalTabDockPadding
 import com.zying.zysu.ui.component.compat.NavigationBarStyle
@@ -35,14 +46,20 @@ import ui.screen.moreSettings.MoreSettingsScreen
 import ui.screen.partition.PartitionManagerScreen
 import ui.screen.ramdisk.RamdiskEditorScreen
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ManagerNavDisplay(
     navigator: ManagerNavigator,
     screen: @Composable (ManagerRoute) -> Unit = { ManagerScreen(it, navigator) },
 ) {
     val latestScreen by rememberUpdatedState(screen)
-    val entries = rememberDecoratedNavEntries(
-        backStack = navigator.backStack,
+    val backStack = navigator.backStack.toList()
+    val tabs = ManagerNavigator.tabs
+    val details = backStack.dropWhile { it in tabs }
+    // Keep tab state and ViewModels when switching tabs. Nav3 still uses the actual
+    // back stack below for rendering and back gestures, and popped details are cleared.
+    val retainedEntries = rememberDecoratedNavEntries(
+        backStack = remember(details) { tabs + details },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
@@ -61,32 +78,44 @@ internal fun ManagerNavDisplay(
             }
         },
     )
+    val entries = remember(backStack, retainedEntries) {
+        backStack.take(backStack.size - details.size).map { retainedEntries[tabs.indexOf(it)] } +
+            retainedEntries.drop(tabs.size)
+    }
     val style by rememberNavigationBarStyle()
-    val drawerBackdrop = if (style == NavigationBarStyle.FloatingDrawer) rememberCouiBackdrop() else null
-    // The dock and the Nav3 scenes are siblings, with a shared backdrop behind the dock.
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        bottomBar = {
-            val hideCounts = rememberHiddenDockCounts()
-            val dockRoute = navigator.backStack.last { it in ManagerNavigator.tabs }
+    // Record the scene viewport once for either dock style. The fallback has no blur source.
+    val backdrop = if (style == NavigationBarStyle.FloatingDrawer || Build.VERSION.SDK_INT >= 34) {
+        rememberCouiBackdrop()
+    } else null
+    SubcomposeLayout(
+        Modifier.fillMaxSize().background(CouiTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)),
+    ) { constraints ->
+        val dock = subcompose("dock") {
+            val dockRoute = navigator.backStack.last { it in tabs }
             TabDock(
                 route = dockRoute,
-                hideCounts = hideCounts,
+                hideCounts = rememberHiddenDockCounts(),
                 style = style,
-                drawerBackdrop = drawerBackdrop,
+                backdrop = backdrop,
                 visible = navigator.current == dockRoute,
                 onSelect = navigator::navigate,
             )
-        },
-    ) { padding ->
-        CompositionLocalProvider(LocalTabDockPadding provides padding) {
-            Box(drawerBackdrop?.let { Modifier.fillMaxSize().couiBackdrop(it) } ?: Modifier.fillMaxSize()) {
+        }.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val dockPadding = PaddingValues(bottom = dock.height.toDp())
+        val pages = subcompose("pages") {
+            CompositionLocalProvider(LocalTabDockPadding provides dockPadding) {
                 PredictiveBackNavDisplay(
+                    modifier = if (backdrop != null) Modifier.couiBackdrop(backdrop) else Modifier,
                     entries = entries,
                     preset = CouiBackPreset.AOSP,
                     onBack = navigator::popBackStack,
                 )
             }
+        }.single().measure(constraints)
+        layout(pages.width, pages.height) {
+            pages.placeRelative(0, 0)
+            dock.placeRelative(0, pages.height - dock.height)
         }
     }
 }

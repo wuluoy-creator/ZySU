@@ -3,6 +3,7 @@ package com.zying.zysu.ui.viewmodel
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.SystemClock
 import android.system.Os
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -17,6 +18,8 @@ import com.zying.zysu.getKernelVersion
 import com.zying.zysu.ksuApp
 import com.zying.zysu.integrity.KsudIntegrity
 import com.zying.zysu.integrity.KsudIntegrityStatus
+import com.zying.zysu.ui.sumh.util.SUMHManager
+import com.zying.zysu.ui.sumh.util.SUMHUiAdapter
 import com.zying.zysu.ui.util.*
 import com.zying.zysu.ui.util.module.LatestVersionInfo
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +50,7 @@ class HomeViewModel : ViewModel() {
     var ksudCardState by mutableStateOf(KsudCardState())
         private set
     private var ksudRefreshJob: Job? = null
+    private var ksudRefreshKey: Pair<KsudIntegrityStatus, Long>? = null
 
     private suspend fun readKsudCard(): KsudCardState = withContext(Dispatchers.IO) {
         val (bundled, installed) = KsuCli.getKsudVersionsForUi()
@@ -58,8 +62,10 @@ class HomeViewModel : ViewModel() {
         )
     }
 
-    fun refreshKsudCard() {
-        if (ksudCardState.syncing) return
+    fun refreshKsudCard(integrity: KsudIntegrityStatus) {
+        val key = integrity to dataRefreshTrigger.value
+        if (ksudCardState.syncing || key == ksudRefreshKey) return
+        ksudRefreshKey = key
         ksudRefreshJob?.cancel()
         ksudRefreshJob = viewModelScope.launch {
             try {
@@ -108,6 +114,35 @@ class HomeViewModel : ViewModel() {
                         ksudCardState = ksudCardState.copy(loading = false, syncing = false, syncResult = updated && verified)
                     }
                 }
+            }
+        }
+    }
+
+    var sumhStatus by mutableStateOf<SUMHUiAdapter.UiState?>(null)
+        private set
+    var isSumhLoading by mutableStateOf(true)
+        private set
+    var sumhLoadError by mutableStateOf<Exception?>(null)
+        private set
+    private var sumhRefreshJob: Job? = null
+    private var sumhRefreshKey: Pair<Long, Long>? = null
+
+    fun refreshSumhCard(force: Boolean = false) {
+        val key = dataRefreshTrigger.value to SUMHManager.revision.value
+        if (key == sumhRefreshKey && (!force || isSumhLoading)) return
+        sumhRefreshKey = key
+        sumhRefreshJob?.cancel()
+        isSumhLoading = true
+        sumhLoadError = null
+        sumhRefreshJob = viewModelScope.launch {
+            try {
+                sumhStatus = SUMHUiAdapter.load()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                sumhLoadError = error
+            } finally {
+                if (sumhRefreshKey == key) isSumhLoading = false
             }
         }
     }
@@ -197,9 +232,12 @@ class HomeViewModel : ViewModel() {
     private val _dataRefreshTrigger = MutableStateFlow(0L)
     val dataRefreshTrigger: StateFlow<Long> = _dataRefreshTrigger
 
-    private var loadingJobs = mutableListOf<Job>()
+    private var coreLoadJob: Job? = null
+    private var extendedLoadJob: Job? = null
+    private var autoRefreshCheck: Job? = null
     private var lastRefreshTime = 0L
     private val refreshCooldown = 2000L
+    private var lastAutoRefreshCheck = -refreshCooldown
 
     fun loadUserSettings(context: Context) {
         val appContext = context.applicationContext
@@ -226,6 +264,7 @@ class HomeViewModel : ViewModel() {
 
     fun loadCoreData(): Job? {
         if (isCoreDataLoaded) return null
+        coreLoadJob?.takeIf { it.isActive }?.let { return it }
 
         val job = viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -281,12 +320,13 @@ class HomeViewModel : ViewModel() {
                 isCoreDataLoaded = true
             }
         }
-        loadingJobs.add(job)
+        coreLoadJob = job
         return job
     }
 
     fun loadExtendedData(context: Context): Job? {
         if (isExtendedDataLoaded) return null
+        extendedLoadJob?.takeIf { it.isActive }?.let { return it }
 
         val job = viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -333,7 +373,7 @@ class HomeViewModel : ViewModel() {
                 isExtendedDataLoaded = true
             }
         }
-        loadingJobs.add(job)
+        extendedLoadJob = job
         return job
     }
 
@@ -353,8 +393,8 @@ class HomeViewModel : ViewModel() {
             informationLoadFailed = false
 
             try {
-                loadingJobs.forEach { it.cancelAndJoin() }
-                loadingJobs.clear()
+                coreLoadJob?.cancelAndJoin()
+                extendedLoadJob?.cancelAndJoin()
 
                 isCoreDataLoaded = false
                 isExtendedDataLoaded = false
@@ -395,12 +435,12 @@ class HomeViewModel : ViewModel() {
         refreshData(context, forceRefresh = true)
     }
 
-    fun autoRefreshIfNeeded(context: Context, forceRefresh: Boolean = false) {
-        viewModelScope.launch {
-            val needsRefresh = checkIfDataNeedsRefresh()
-            if (needsRefresh) {
-                refreshData(context, forceRefresh)
-            }
+    fun autoRefreshIfNeeded(context: Context) {
+        val now = SystemClock.elapsedRealtime()
+        if (isRefreshing || autoRefreshCheck?.isActive == true || now - lastAutoRefreshCheck < refreshCooldown) return
+        lastAutoRefreshCheck = now
+        autoRefreshCheck = viewModelScope.launch {
+            if (checkIfDataNeedsRefresh() && !isRefreshing) refreshData(context)
         }
     }
 
@@ -555,8 +595,6 @@ class HomeViewModel : ViewModel() {
         settingsListener?.let { settingsPreferences?.unregisterOnSharedPreferenceChangeListener(it) }
         settingsListener = null
         settingsPreferences = null
-        loadingJobs.forEach { it.cancel() }
-        loadingJobs.clear()
     }
 }
 

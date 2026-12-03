@@ -50,6 +50,7 @@ import com.zying.zysu.ui.viewmodel.SortType
 import com.zying.zysu.ui.viewmodel.SuperUserViewModel
 import com.zying.zysu.ui.viewmodel.sortAuthorizationApps
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
@@ -98,8 +99,10 @@ internal fun SuperUserPage(navigator: ManagerNavigator) {
     }
 
     LaunchedEffect(Unit) { if (!viewModel.hasLoaded) viewModel.fetchAppList() }
-    LaunchedEffect(viewModel.search, accessFilter, viewModel.currentSortType, viewModel.showSystemApps) {
-        listState.scrollToItem(0)
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            listOf(viewModel.search, accessFilter, viewModel.currentSortType, viewModel.showSystemApps)
+        }.drop(1).collect { listState.scrollToItem(0) }
     }
     WorkspaceOperationGuard(busy, ManagerRoute.Authorization)
     BackHandler(viewModel.showBatchActions || busy) { if (!busy) viewModel.exitBatchMode() }

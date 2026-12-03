@@ -5,6 +5,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -17,6 +23,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import com.itos.coui.theme.CouiTheme
 import com.zying.zysu.R
@@ -56,6 +65,44 @@ class ManagerTabDockTest {
             target.assertIsSelected()
             assertEquals(initialPlacement, listOf(home.visiblePlacement(), settings.visiblePlacement()))
         }
+    }
+
+    @Test
+    fun rapidTabSwitchesRestoreTabStateWithoutCreatingAnotherViewModel() {
+        var settingsModelsCreated = 0
+        compose.setContent {
+            CouiTheme {
+                ManagerNavDisplay(rememberManagerNavigator()) { route ->
+                    Page { padding ->
+                        if (route == ManagerRoute.Settings) {
+                            viewModel<SettingsProbeViewModel> {
+                                settingsModelsCreated++
+                                SettingsProbeViewModel()
+                            }
+                            var value by rememberSaveable { mutableIntStateOf(0) }
+                            Box(Modifier.padding(padding).size(48.dp)
+                                .testTag("settings-state-$value").clickable { value++ })
+                        }
+                    }
+                }
+            }
+        }
+        val home = compose.onNodeWithText(compose.activity.getString(R.string.home))
+        val settings = compose.onNodeWithText(compose.activity.getString(R.string.settings))
+        settings.performClick()
+        compose.onNodeWithTag("settings-state-0").performClick()
+        home.performClick()
+        compose.onNodeWithTag("settings-state-1").assertDoesNotExist()
+
+        compose.mainClock.autoAdvance = false
+        for (target in listOf(settings, home, settings, home, settings)) {
+            target.performClick()
+            compose.mainClock.advanceTimeBy(64)
+            target.assertIsSelected()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("settings-state-1").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, settingsModelsCreated) }
     }
 
     @Test
@@ -102,6 +149,8 @@ class ManagerTabDockTest {
             compose.runOnIdle { NavigationBarStylePreferences.set(compose.activity, NavigationBarStyle.Glass) }
         }
     }
+
+    private class SettingsProbeViewModel : ViewModel()
 
     private fun SemanticsNodeInteraction.visiblePlacement() =
         assertIsDisplayed().fetchSemanticsNode().let { it.id to it.boundsInRoot }
