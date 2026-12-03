@@ -1,8 +1,10 @@
 // Execute production selection and parent/child mounting against a deterministic
 // metadata/syscall adapter. No mount privileges or Android device are required.
 #include <algorithm>
+#include <atomic>
 #include <cassert>
 #include <cerrno>
+#include <cstddef>
 #include <cstring>
 #include <filesystem>
 #include <iostream>
@@ -30,7 +32,10 @@ struct State {
     std::string fail_stat;
     std::string fail_opaque;
     bool classic = false;
+    bool fail_move = false;
+    bool fail_mount = false;
     std::string lowerdir;
+    std::vector<std::string> lowerdirs;
     std::string classic_options;
     int stock_binds = 0;
     int empty_layers = 0;
@@ -119,18 +124,24 @@ int sys_fsopen(const char*, unsigned) {
     return fixture::state.classic ? -1 : 1;
 }
 int sys_fsconfig(int, unsigned, const char* key, const char* value, int) {
-    if (key && std::string(key) == "lowerdir")
+    if (key && std::string(key) == "lowerdir") {
         fixture::state.lowerdir = value;
+        fixture::state.lowerdirs.emplace_back(value);
+    }
     return 0;
 }
 int sys_fsmount(int, unsigned, unsigned) {
     return 2;
 }
 int sys_move_mount(int, const char*, int, const char*, unsigned) {
-    return 0;
+    return fixture::state.fail_move ? -1 : 0;
 }
 int mount(const char*, const char*, const char*, unsigned long, const void* data) {
     fixture::state.classic_options = static_cast<const char*>(data);
+    if (fixture::state.fail_mount) {
+        errno = EINVAL;
+        return -1;
+    }
     return 0;
 }
 #include "overlay_index_under_test.inc"
@@ -190,6 +201,7 @@ int main() {
                      {"/top/sub/deep", {}}, {"/bottom", {}},
                      {"/bottom/sub", {}},   {"/bottom/sub/deep", {}}};
     assert(mount_overlay_child("/system/etc/sub/deep", "/sub/deep", roots, "./sub/deep", "KSU",
+                               (runtime_data_dir() / "run" / "overlay_staging").string(),
                                attached));
     assert(state.lowerdir == "/top/sub/deep:" + empty);
     assert((state.stat_reads ==
@@ -204,7 +216,9 @@ int main() {
         if (replace_with_file)
             state.entries["/top/sub"] = {fixture::regular, false};
         attached.clear();
-        assert(mount_overlay_child("/system/etc/sub", "/sub", roots, "./sub", "KSU", attached));
+        assert(mount_overlay_child("/system/etc/sub", "/sub", roots, "./sub", "KSU",
+                                   (runtime_data_dir() / "run" / "overlay_staging").string(),
+                                   attached));
         assert(attached.empty() && state.lowerdir.empty() && state.stock_binds == 0);
         assert(state.stat_reads.size() == 2 && state.opaque_reads.size() == 1);
     }
@@ -212,7 +226,9 @@ int main() {
     // No module at the child preserves the original stock submount.
     state = {};
     state.entries = {{"/top", {}}, {"/bottom", {}}, {"/last", {}}};
-    assert(mount_overlay_child("/system/etc/sub", "/sub", roots, "./sub", "KSU", attached));
+    assert(mount_overlay_child("/system/etc/sub", "/sub", roots, "./sub", "KSU",
+                               (runtime_data_dir() / "run" / "overlay_staging").string(),
+                               attached));
     assert(state.stock_binds == 1 && state.lowerdir.empty());
 
     for (const bool metadata_error : {false, true}) {
@@ -225,6 +241,56 @@ int main() {
         attached.clear();
         assert(!mount_overlay("/system/etc", roots, "", "", "KSU", attached, mount_points));
         assert(attached.empty() && state.lowerdir.empty());
+    }
+
+    // A child overlay both mount paths refuse falls back to the native stock
+    // bind instead of failing the whole leaf (Hybrid Mount behaviour).
+    state = {};
+    state.entries = {{"/top", {}}, {"/top/sub", {}}, {"/bottom", {}}};
+    state.fail_move = true;
+    state.fail_mount = true;
+    attached.clear();
+    assert(mount_overlay_child("/system/etc/sub", "/sub", roots, "./sub", "KSU",
+                               (runtime_data_dir() / "run" / "overlay_staging").string(),
+                               attached));
+    assert(state.stock_binds == 1 && attached.empty());
+
+    // Escape \ , and : in lowerdir paths for the classic mount(2) fallback.
+    assert(escape_mount_option_value("/a,b:/c\\d") == "/a\\,b\\:/c\\\\d");
+    assert(join_layers({"/a,b", "/c:d", "/e\\f"}, true) == "/a\\,b:/c\\:d:/e\\\\f");
+    assert(join_layers({"/a", "/b"}, false) == "/a:/b");
+
+    // More than 64 layers collapse their low-priority tail into intermediate
+    // staging overlays so one mount stays within the layer budget and the
+    // classic mount(2) fallback keeps fitting in a page (Hybrid Mount
+    // MAX_LAYERS behaviour).
+    {
+        constexpr int kLayers = 70;
+        fixture::state = {};
+        auto& many_state = fixture::state;
+        std::vector<std::string> many;
+        for (int i = 0; i < kLayers; ++i) {
+            const std::string path = "/layer" + std::to_string(i);
+            many_state.entries[path] = {};
+            many.push_back(path);
+        }
+        attached.clear();
+        assert(mount_overlay("/system/etc", many, "", "", "KSU", attached, mount_points));
+        assert(many_state.lowerdirs.size() == 2);
+        const auto layer_count = [](const std::string& value) {
+            return 1 + std::count(value.begin(), value.end(), ':');
+        };
+        assert(layer_count(many_state.lowerdirs[0]) == 63);
+        assert(layer_count(many_state.lowerdirs[1]) == 9);
+        const std::string staging =
+            (runtime_data_dir() / "run" / "overlay_staging" / "staging_0").string();
+        std::string head;
+        for (int i = 0; i < 8; ++i)
+            head += "/layer" + std::to_string(i) + ":";
+        assert(many_state.lowerdirs[1] == head + staging);
+        assert(many_state.lowerdir == many_state.lowerdirs[1]);
+        assert(attached.size() == 2);
+        assert(many_state.empty_layers == 1 && many_state.stock_binds == 0);
     }
     std::cout << "PASS OverlayFS layer precedence, opaque cutoff and metadata scan counts\n";
 }

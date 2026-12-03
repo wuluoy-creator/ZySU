@@ -16,13 +16,16 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
+#include <cstddef>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <memory>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -94,8 +97,8 @@ struct AttachedMount {
 
 namespace {
 bool record_mount(const std::string& target, std::vector<AttachedMount>& attached,
-                  bool register_path = true) {
-    attached.push_back({target, false, register_path, {}});
+                  bool register_path = true, bool overlay = true) {
+    attached.push_back({target, false, overlay, {}});
     if (!fsutil::capture_mount_identity(target, attached.back().identity)) {
         mlog("overlay: cannot identify attached mount " + target, logging::Level::Error);
         return false;
@@ -158,34 +161,41 @@ bool select_layers(const std::vector<std::string>& roots, const std::string& rel
     return true;
 }
 
-// Mount an overlay at dest: selected module layers over lowest, with an optional
-// writable upper/work layer. Tries the fsopen API (no length limit on the
-// lowerdir list) and falls back to classic mount(2).
-bool mount_overlayfs(LayerSelection selected, const std::string& lowest,
-                     const std::string& upperdir, const std::string& workdir,
-                     const std::string& dest, const std::string& source,
-                     std::vector<AttachedMount>& attached) {
-    if (selected.dirs.empty())
-        return false;
-    if (selected.include_stock) {
-        selected.dirs.push_back(lowest);
-    } else if (selected.dirs.size() == 1) {
-        // A read-only OverlayFS mount needs at least two lower directories.
-        const auto empty = (runtime_data_dir() / "run" / "overlay_empty").string();
-        if (!fsutil::prepare_empty_mountpoint(empty))
-            return false;
-        selected.dirs.push_back(empty);
+// Escape \ , and : inside a single lowerdir path for the classic mount(2)
+// fallback, whose data string is parsed by the kernel option tokenizer
+// (Hybrid Mount behaviour).
+std::string escape_mount_option_value(const std::string& value) {
+    std::string escaped;
+    escaped.reserve(value.size());
+    for (const char ch : value) {
+        if (ch == '\\' || ch == ',' || ch == ':')
+            escaped.push_back('\\');
+        escaped.push_back(ch);
     }
-    std::string lowerdir;
-    for (const auto& dir : selected.dirs) {
-        if (!lowerdir.empty())
-            lowerdir += ':';
-        lowerdir += dir;
-    }
+    return escaped;
+}
 
+std::string join_layers(const std::vector<std::string>& layers, bool escape) {
+    std::string joined;
+    for (const auto& dir : layers) {
+        if (!joined.empty())
+            joined += ':';
+        joined += escape ? escape_mount_option_value(dir) : dir;
+    }
+    return joined;
+}
+
+// Attach one OverlayFS mount at dest: fsopen first (no option-length limit),
+// classic mount(2) as a fallback. Every published mount is registered with the
+// kernel's managed-mount list so SUMH hides it from the filtered mountinfo
+// view and detaches it consistently per app.
+bool mount_overlay_core(const std::vector<std::string>& layers, const std::string& upperdir,
+                        const std::string& workdir, const std::string& dest,
+                        const std::string& source, std::vector<AttachedMount>& attached) {
     const bool writable =
         !upperdir.empty() && !workdir.empty() && fs::exists(upperdir) && fs::exists(workdir);
 
+    const std::string lowerdir = join_layers(layers, false);
     const int fsfd = sys_fsopen("overlay", kFsopenCloexec);
     if (fsfd >= 0) {
         bool ok = sys_fsconfig(fsfd, kFsconfigSetString, "lowerdir", lowerdir.c_str(), 0) == 0;
@@ -213,9 +223,10 @@ bool mount_overlayfs(LayerSelection selected, const std::string& lowest,
         }
     }
 
-    std::string data = "lowerdir=" + lowerdir;
+    std::string data = "lowerdir=" + join_layers(layers, true);
     if (writable) {
-        data += ",upperdir=" + upperdir + ",workdir=" + workdir;
+        data += ",upperdir=" + escape_mount_option_value(upperdir) +
+                ",workdir=" + escape_mount_option_value(workdir);
     }
     if (::mount(source.c_str(), dest.c_str(), "overlay", 0, data.c_str()) == 0) {
         return record_mount(dest, attached);
@@ -224,10 +235,60 @@ bool mount_overlayfs(LayerSelection selected, const std::string& lowest,
     return false;
 }
 
+// Mount an overlay at dest: selected module layers over lowest, with an optional
+// writable upper/work layer. Past kMaxOverlayLayers layers the low-priority tail
+// collapses into intermediate staging overlays first, keeping one mount within
+// the kernel's practical layer budget and the classic mount(2) fallback within
+// a page (Hybrid Mount MAX_LAYERS behaviour).
+bool mount_overlayfs(LayerSelection selected, const std::string& lowest,
+                     const std::string& upperdir, const std::string& workdir,
+                     const std::string& dest, const std::string& source,
+                     const std::string& staging_root, std::vector<AttachedMount>& attached) {
+    static constexpr std::size_t kMaxOverlayLayers = 64;
+
+    if (selected.dirs.empty())
+        return false;
+    const bool include_stock = selected.include_stock;
+    std::vector<std::string> layers = std::move(selected.dirs);
+    if (include_stock) {
+        layers.push_back(lowest);
+    } else if (layers.size() == 1) {
+        // A read-only OverlayFS mount needs at least two lower directories.
+        const auto empty = (runtime_data_dir() / "run" / "overlay_empty").string();
+        if (!fsutil::prepare_empty_mountpoint(empty))
+            return false;
+        layers.push_back(empty);
+    }
+    static std::atomic<unsigned long> staging_sequence{0};
+    while (layers.size() > kMaxOverlayLayers) {
+        const std::size_t split = layers.size() - (kMaxOverlayLayers - 1);
+        std::vector<std::string> tail(layers.begin() + static_cast<std::ptrdiff_t>(split),
+                                      layers.end());
+        layers.resize(split);
+        const std::string staging =
+            staging_root + "/staging_" +
+            std::to_string(staging_sequence.fetch_add(1, std::memory_order_relaxed));
+        if (!fsutil::prepare_empty_mountpoint(staging)) {
+            mlog("overlay: staging mountpoint " + staging + " failed", logging::Level::Error);
+            return false;
+        }
+        if (!mount_overlay_core(tail, "", "", staging, source, attached)) {
+            mlog("overlay: staging collapse failed for " + dest, logging::Level::Error);
+            return false;
+        }
+        layers.push_back(staging);
+    }
+    return mount_overlay_core(layers, upperdir, workdir, dest, source, attached);
+}
+
 // Re-establish a (possibly overlay-shadowed) sub-mount onto dst. open_tree clones
 // the source mount tree recursively and move_mount attaches it, faithfully
 // reproducing sub-mounts even when the source path is shadowed by an overlay;
 // fall back to a classic recursive bind if the new mount API is unavailable.
+// The re-established bind is registered with the kernel's managed-mount list so
+// SUMH hides it from the filtered mountinfo view (Hybrid Mount registers child
+// binds for try-umount too); it is not an overlay superblock, so xattr hiding
+// and the overlay journal exclude it.
 bool rbind_mount(const std::string& src, const std::string& dst,
                  std::vector<AttachedMount>& attached) {
     const int tree =
@@ -236,11 +297,11 @@ bool rbind_mount(const std::string& src, const std::string& dst,
         const bool ok = sys_move_mount(tree, "", AT_FDCWD, dst.c_str(), kMoveMountEmptyPath) == 0;
         close(tree);
         if (ok) {
-            return record_mount(dst, attached, false);
+            return record_mount(dst, attached, true, false);
         }
     }
     return ::mount(src.c_str(), dst.c_str(), nullptr, MS_BIND | MS_REC, nullptr) == 0 &&
-           record_mount(dst, attached, false);
+           record_mount(dst, attached, true, false);
 }
 
 // Snapshot after Magic Mount/storage setup and before publishing overlays. The
@@ -303,15 +364,25 @@ std::optional<MountPointIndex> read_mount_points() {
 
 // Re-establish a sub-mount that the root overlay just shadowed: overlay the
 // modules that touch it on top of the stock content, or bind the stock back.
+// A child overlay the kernel refuses falls back to the native stock bind
+// instead of failing the whole leaf (Hybrid Mount behaviour): kernels seen in
+// the field reject a pre-existing child mount as a lower layer (e.g. an f2fs
+// EINVAL through both mount paths).
 bool mount_overlay_child(const std::string& mount_point, const std::string& relative,
                          const std::vector<std::string>& module_roots, const std::string& stock,
-                         const std::string& source, std::vector<AttachedMount>& attached) {
+                         const std::string& source, const std::string& staging_root,
+                         std::vector<AttachedMount>& attached) {
     LayerSelection selected;
     if (!select_layers(module_roots, relative, selected))
         return false;
     if (selected.dirs.empty())
         return !selected.include_stock || rbind_mount(stock, mount_point, attached);
-    return mount_overlayfs(std::move(selected), stock, "", "", mount_point, source, attached);
+    if (mount_overlayfs(std::move(selected), stock, "", "", mount_point, source, staging_root,
+                        attached))
+        return true;
+    mlog("overlay: child " + mount_point + " overlay failed; restoring native subtree",
+         logging::Level::Warning);
+    return rbind_mount(stock, mount_point, attached);
 }
 
 // Overlay module_roots over the stock partition at root, then re-overlay every
@@ -332,7 +403,9 @@ bool mount_overlay(const std::string& root, const std::vector<std::string>& modu
         return false;
 
     const bool include_stock = selected.include_stock;
-    if (!mount_overlayfs(std::move(selected), stock, upperdir, workdir, root, source, attached)) {
+    const std::string staging_root = (runtime_data_dir() / "run" / "overlay_staging").string();
+    if (!mount_overlayfs(std::move(selected), stock, upperdir, workdir, root, source, staging_root,
+                         attached)) {
         return false;
     }
     if (!include_stock)
@@ -356,13 +429,16 @@ bool mount_overlay(const std::string& root, const std::vector<std::string>& modu
             (!S_ISDIR(visible.st_mode) && !S_ISREG(visible.st_mode))) {
             continue;
         }
-        if (!mount_overlay_child(mp, relative, module_roots, stock_child, source, attached)) {
+        // A sub-mount that cannot be re-established is skipped with a warning;
+        // the root overlay still serves the subtree's module content (Hybrid
+        // Mount behaviour). It must not take the whole leaf down.
+        if (!mount_overlay_child(mp, relative, module_roots, stock_child, source, staging_root,
+                                 attached)) {
             mlog(std::string("overlay: child ")
                      .append(mp)
-                     .append(" failed; reverting ")
-                     .append(root),
+                     .append(" failed and could not be restored; skipping"),
                  logging::Level::Warning);
-            return false;
+            continue;
         }
     }
     return true;
@@ -486,11 +562,11 @@ bool rollback_mounts(const std::vector<AttachedMount>& attached) {
             continue;
         if (fsutil::mount_matches(entry.identity)) {
             ok = false;
-            // Stock binds are descendants of these overlays, and detach with
-            // their parent. Keep the journal restricted to overlay superblocks
-            // so xattr restoration never marks a stock filesystem.
-            if (entry.overlay)
-                remaining.push_back(entry.identity);
+            // Survivors — overlays, staging layers, and stock binds that
+            // resisted a parent detach — are journaled so a later
+            // unmount_all can finish them. xattr restoration never marks a
+            // stock filesystem: it filters the journal by live fstype.
+            remaining.push_back(entry.identity);
         } else if (entry.registered && !fsutil::unregister_umount(entry.path)) {
             mlog("overlay: rollback unregister failed for " + entry.path, logging::Level::Error);
             ok = false;
@@ -507,6 +583,50 @@ bool rollback_mounts(const std::vector<AttachedMount>& attached) {
     return ok;
 }
 
+// True when path is currently a live overlayfs mount. The journal also tracks
+// re-established stock binds, so overlay-only consumers (xattr restoration,
+// active-mount reporting) filter by live fstype. The overlays live in PID 1's
+// mount namespace; fall back to the caller's view.
+bool mountinfo_stream_shows_overlay(std::istream& in, const std::string& path) {
+    std::string line;
+    while (std::getline(in, line)) {
+        size_t begin = 0;
+        size_t end = 0;
+        std::string point;
+        for (int field = 0; field < 5; ++field) {
+            begin = line.find_first_not_of(" \t", end);
+            if (begin == std::string::npos)
+                break;
+            end = line.find_first_of(" \t", begin);
+            if (field == 4) {
+                point = fsutil::decode_mount_path(line.substr(begin, end - begin));
+            }
+            if (end == std::string::npos)
+                break;
+        }
+        if (point != path)
+            continue;
+        const auto sep = line.find(" - ");
+        if (sep == std::string::npos)
+            return false;
+        std::istringstream rest(line.substr(sep + 3));
+        std::string fstype;
+        rest >> fstype;
+        return fstype == "overlay";
+    }
+    return false;
+}
+
+bool mountinfo_shows_overlay(const char* mountinfo_path, const std::string& path) {
+    std::ifstream in(mountinfo_path);
+    return mountinfo_stream_shows_overlay(in, path);
+}
+
+bool mount_is_overlay(const std::string& path) {
+    return mountinfo_shows_overlay("/proc/1/mountinfo", path) ||
+           mountinfo_shows_overlay("/proc/self/mountinfo", path);
+}
+
 std::vector<std::string> our_overlays(const std::string& source) {
     (void)source;
     std::vector<fsutil::MountRecord> records;
@@ -515,7 +635,7 @@ std::vector<std::string> our_overlays(const std::string& source) {
     if (!fsutil::read_mount_journal(overlay_journal(), records, legacy) || legacy)
         return paths;
     for (const auto& record : records)
-        if (fsutil::mount_matches(record, true))
+        if (fsutil::mount_matches(record, true) && mount_is_overlay(record.path))
             paths.push_back(record.path);
     return paths;
 }
@@ -747,13 +867,13 @@ bool mount_modules(const std::vector<ModuleEntry>& modules, const Config& config
                 ok = false;
                 break;
             }
-            // Child overlays have their own superblocks, so marking just the
-            // planned leaf leaves their attributes exposed until a refresh.
-            // Stock sub-mount binds are unregistered and must not be marked.
             if (!entry.registered)
                 continue;
+            // Re-established stock binds are journaled for lifecycle tracking
+            // but carry no overlay superblock: xattr hiding only applies to
+            // overlay mounts, so a stock filesystem is never marked.
             records.push_back(entry.identity);
-            if (hide_xattrs && !::sumhp::sumh::hide_overlay_xattrs(entry.path)) {
+            if (hide_xattrs && entry.overlay && !::sumhp::sumh::hide_overlay_xattrs(entry.path)) {
                 mlog("overlay: failed to hide xattrs for " + entry.path, logging::Level::Error);
                 ok = false;
                 break;

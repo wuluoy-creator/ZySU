@@ -44,6 +44,9 @@ namespace fixture {
 const std::vector<std::string> overlays = {"/system/etc", "/system/etc/child", "/vendor/lib"};
 const std::vector<std::string> mounted = {"/system/etc", "/system/etc/child", "/system/etc/stock",
                                           "/vendor/lib"};
+// Registered and journaled: every overlay plus the re-established stock bind.
+const std::vector<std::string> journaled = {"/system/etc", "/system/etc/child", "/system/etc/stock",
+                                            "/vendor/lib"};
 struct State {
     bool available = true;
     bool xattr_supported = true;
@@ -229,7 +232,7 @@ bool mount_overlay(const std::string& root, const std::vector<std::string>&, con
         if (!record_mount(root + "/child", attached))
             return false;
         state.live.insert(root + "/stock");
-        if (!record_mount(root + "/stock", attached, false))
+        if (!record_mount(root + "/stock", attached, true, false))
             return false;
     }
     return true;
@@ -258,7 +261,13 @@ int umount2(const char* path, int flags) {
 }
 
 std::vector<std::string> our_overlays(const std::string&) {
-    return fixture::state.journal;
+    // Production filters the journal by live fstype == overlay; the fixture
+    // has no real mountinfo, so drop the known stock bind instead.
+    std::vector<std::string> overlays;
+    for (const auto& path : fixture::state.journal)
+        if (path != "/system/etc/stock")
+            overlays.push_back(path);
+    return overlays;
 }
 
 #include "overlay_mount_under_test.inc"
@@ -302,6 +311,22 @@ int main() {
     assert(index.children("/system/etc/deep/child").empty());
     assert(index.children("/system/et").empty());
     assert(index.children("/missing").empty());
+    // The overlay-only journal filter reads the same snapshot: only overlay
+    // superblocks count, stock binds and foreign mounts do not.
+    std::istringstream live_mountinfo(
+        "21 1 0:1 / /system/etc/new-overlay rw - overlay KSU rw,lowerdir=/a:/b\n"
+        "22 1 0:1 / /system/etc/stock rw - ext4 /dev/block/dm-0 rw\n"
+        "23 1 0:1 / /system/etc/space\\040name rw - overlay KSU ro\n"
+        "24 1 0:1 / /system/etc/tab\\011name rw - tmpfs tmpfs rw\n"
+        "25 1 0:1 / /system/etc/bare\n"
+        "26 1 0:1 / /system/etc/unknown rw - nfs server:/export rw\n");
+    assert(mountinfo_stream_shows_overlay(live_mountinfo, "/system/etc/new-overlay"));
+    assert(mountinfo_stream_shows_overlay(live_mountinfo, "/system/etc/space name"));
+    assert(!mountinfo_stream_shows_overlay(live_mountinfo, "/system/etc/stock"));
+    assert(!mountinfo_stream_shows_overlay(live_mountinfo, "/system/etc/tab\tname"));
+    assert(!mountinfo_stream_shows_overlay(live_mountinfo, "/system/etc/bare"));
+    assert(!mountinfo_stream_shows_overlay(live_mountinfo, "/system/etc/unknown"));
+    assert(!mountinfo_stream_shows_overlay(live_mountinfo, "/missing"));
     // Queries continue to use the captured stock view after the input changes.
     mountinfo.clear();
     mountinfo.str("21 1 0:1 / /system/etc/new-overlay rw - overlay KSU rw\n");
@@ -319,12 +344,14 @@ int main() {
     const std::vector<ModuleEntry> modules = {{"module"}};
     Config config;
 
-    // Every independent overlay superblock is registered on initial mount,
-    // including a child reconstructed under a planned leaf. Stock binds are not.
+    // Every overlay superblock is registered and xattr-marked on initial mount,
+    // including a child reconstructed under a planned leaf. Re-established stock
+    // binds are registered for hiding and journaled for lifecycle, but never
+    // xattr-marked (they are not overlay superblocks).
     fixture::state = {};
     assert(mount_modules(modules, config));
     assert(fixture::state.xattr_attempts == fixture::overlays);
-    assert(fixture::state.journal == fixture::overlays);
+    assert(fixture::state.journal == fixture::journaled);
     assert(fixture::state.live.size() == fixture::mounted.size());
     assert(fixture::state.detached.empty());
     for (const auto& [path, count] : fixture::state.identity_reads) {
@@ -337,14 +364,14 @@ int main() {
     fixture::state.available = false;
     assert(mount_modules(modules, config));
     assert(fixture::state.xattr_attempts.empty());
-    assert(fixture::state.journal == fixture::overlays);
+    assert(fixture::state.journal == fixture::journaled);
 
     // Protocol availability does not imply an optional xattr hook exists.
     fixture::state = {};
     fixture::state.xattr_supported = false;
     assert(mount_modules(modules, config));
     assert(fixture::state.xattr_attempts.empty());
-    assert(fixture::state.journal == fixture::overlays && fixture::state.detached.empty());
+    assert(fixture::state.journal == fixture::journaled && fixture::state.detached.empty());
     assert(restore_xattr_hiding(config));
     assert(fixture::state.xattr_clear_calls == 0 && fixture::state.xattr_attempts.empty());
 
@@ -405,14 +432,15 @@ int main() {
     assert(fixture::state.live.empty() && fixture::state.registered.empty());
     assert(fixture::state.journal.empty());
 
-    // A stock child and its parent may both resist rollback. Only the parent
-    // overlay is journaled, and the next parent detach also removes the stock.
+    // A stock child and its parent may both resist rollback. Both survivors are
+    // journaled; the next parent detach also removes the stock bind.
     fixture::state = {};
     fixture::state.fail_xattrs = "/vendor/lib";
     fixture::state.fail_detaches["/system/etc/stock"] = 1;
     fixture::state.fail_detaches["/system/etc"] = 1;
     assert(!mount_modules(modules, config));
-    assert((fixture::state.journal == std::vector<std::string>{"/system/etc"}));
+    assert(
+        (fixture::state.journal == std::vector<std::string>{"/system/etc", "/system/etc/stock"}));
     assert(fixture::state.live.size() == 2);
     assert(unmount_all(config));
     assert(fixture::state.live.empty() && fixture::state.registered.empty());

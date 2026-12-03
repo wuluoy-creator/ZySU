@@ -43,6 +43,7 @@ def main():
             encoding="utf-8")
         (build / "overlay_mount_under_test.inc").write_text(
             function(source, "bool rollback_mounts(") +
+            function(source, "bool mountinfo_stream_shows_overlay(") +
             function(source, "bool mount_modules(") + function(source, "bool unmount_all(") +
             function(source, "bool restore_xattr_hiding("),
             encoding="utf-8")
@@ -50,7 +51,9 @@ def main():
         end = source.index("\n};", start) + 3
         (build / "overlay_layers_under_test.inc").write_text(
             source[start:end] + "\n" + "\n".join(function(source, signature) for signature in [
-                "bool select_layers(", "bool mount_overlayfs(", "bool mount_overlay_child(",
+                "bool select_layers(", "std::string escape_mount_option_value(",
+                "std::string join_layers(", "bool mount_overlay_core(",
+                "bool mount_overlayfs(", "bool mount_overlay_child(",
                 "bool mount_overlay("]), encoding="utf-8")
         for name in ["overlay_mount_test", "overlay_layer_selection_test"]:
             binary = build / (name + (".exe" if os.name == "nt" else ""))
