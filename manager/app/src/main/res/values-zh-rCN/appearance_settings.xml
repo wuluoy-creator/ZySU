@@ -33,4 +33,5 @@
     <string name="appearance_background_custom">自定义图片</string>
     <string name="appearance_component_opacity">组件不透明度</string>
     <string name="appearance_component_opacity_help">降低不透明度可让更多背景透过卡片和栏位显示。</string>
+    <string name="appearance_background_overlay_opacity">背景遮罩不透明度</string>
 </resources>

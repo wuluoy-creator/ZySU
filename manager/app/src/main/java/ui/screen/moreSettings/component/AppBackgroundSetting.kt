@@ -69,8 +69,16 @@ internal fun AppBackgroundSetting() {
     )
     if (!expanded) return
 
-    var opacity by rememberSaveable(background.componentOpacity) { mutableFloatStateOf(background.componentOpacity) }
-    val opacityLabel = stringResource(R.string.appearance_component_opacity)
+    var componentOpacity by rememberSaveable(background.file, background.componentOpacity) {
+        mutableFloatStateOf(background.componentOpacity)
+    }
+    val savedOverlayOpacity = background.resolvedOverlayOpacity(CouiTheme.isDark)
+    var overlayOpacity by rememberSaveable(background.file, savedOverlayOpacity) {
+        mutableFloatStateOf(savedOverlayOpacity)
+    }
+    val componentOpacityLabel = stringResource(R.string.appearance_component_opacity)
+    val overlayLabel = stringResource(R.string.appearance_background_overlay_opacity)
+    val canAdjustOpacity = !busy && background.file != null
     ModalPanel(
         centered = true,
         onDismissRequest = { if (!busy) expanded = false },
@@ -85,28 +93,40 @@ internal fun AppBackgroundSetting() {
                 val backdrop = CouiTheme.colorScheme.background
                 Box(Modifier.fillMaxWidth().height(108.dp).clip(CouiShape(16.dp)).background(backdrop),
                     contentAlignment = Alignment.Center) {
-                    background.file?.let { AppBackgroundImage(it, backdrop, Modifier.matchParentSize()) }
+                    background.file?.let { AppBackgroundImage(it, backdrop, overlayOpacity, Modifier.matchParentSize()) }
                     SurfaceBox(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         shape = CouiShape(12.dp),
-                        color = ZysuColors.opaqueCard.copy(alpha = opacity),
+                        color = ZysuColors.opaqueCard.copy(alpha = componentOpacity),
                     ) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            AppText(opacityLabel, Modifier.weight(1f), style = ZysuType.heading)
-                            AppText(stringResource(R.string.home_card_artwork_percentage, (opacity * 100).roundToInt()), style = ZysuType.supporting)
+                            AppText(componentOpacityLabel, Modifier.weight(1f), style = ZysuType.heading)
+                            AppText(stringResource(R.string.home_card_artwork_percentage, (componentOpacity * 100).roundToInt()), style = ZysuType.supporting)
                         }
                     }
                 }
                 Slider(
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = opacityLabel },
-                    value = opacity,
-                    onValueChange = { opacity = it },
-                    onValueChangeFinished = { AppBackgroundPreferences.setComponentOpacity(context, opacity) },
-                    enabled = !busy && background.file != null,
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = componentOpacityLabel },
+                    value = componentOpacity,
+                    onValueChange = { componentOpacity = it },
+                    onValueChangeFinished = { AppBackgroundPreferences.setComponentOpacity(context, componentOpacity) },
+                    enabled = canAdjustOpacity,
                 )
                 AppText(stringResource(R.string.appearance_component_opacity_help), style = ZysuType.supporting,
                     color = CouiTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    AppText(overlayLabel, Modifier.weight(1f), style = ZysuType.heading)
+                    AppText(stringResource(R.string.home_card_artwork_percentage, (overlayOpacity * 100).roundToInt()),
+                        style = ZysuType.supporting)
+                }
+                Slider(
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = overlayLabel },
+                    value = overlayOpacity,
+                    onValueChange = { overlayOpacity = it },
+                    onValueChangeFinished = { AppBackgroundPreferences.setOverlayOpacity(context, overlayOpacity) },
+                    enabled = canAdjustOpacity,
+                )
                 if (busy) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         ActivityIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)

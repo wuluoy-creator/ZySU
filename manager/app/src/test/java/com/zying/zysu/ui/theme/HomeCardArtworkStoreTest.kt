@@ -56,17 +56,26 @@ class HomeCardArtworkStoreTest {
         bitmap.recycle()
 
         assertEquals(ArtworkImportResult.Success, AppBackgroundPreferences.import(context, Uri.fromFile(source)))
+        val original = AppBackgroundPreferences.read(context)
+        assertEquals(0.70f, original.resolvedOverlayOpacity(dark = false))
+        assertEquals(0.76f, original.resolvedOverlayOpacity(dark = true))
+
         AppBackgroundPreferences.setComponentOpacity(context, 0.4f)
+        AppBackgroundPreferences.setOverlayOpacity(context, 0f)
         val background = AppBackgroundPreferences.read(context)
         val saved = assertNotNull(background.file)
         assertContentEquals(source.readBytes(), saved.readBytes())
         assertEquals(0.4f, background.componentOpacity)
+        assertEquals(0f, background.resolvedOverlayOpacity(dark = false))
         assertNull(HomeCardArtworkStore.read(context).file)
         assertTrue(AppBackgroundPreferences.remove(context))
         assertEquals(AppBackground(), AppBackgroundPreferences.read(context))
         assertFalse(saved.exists())
 
         assertEquals(ArtworkImportResult.Success, AppBackgroundPreferences.import(context, Uri.fromFile(source)))
-        assertEquals(1f, AppBackgroundPreferences.read(context).componentOpacity)
+        val reset = AppBackgroundPreferences.read(context)
+        assertEquals(1f, reset.componentOpacity)
+        assertEquals(0.70f, reset.resolvedOverlayOpacity(dark = false))
+        assertEquals(0.76f, reset.resolvedOverlayOpacity(dark = true))
     }
 }

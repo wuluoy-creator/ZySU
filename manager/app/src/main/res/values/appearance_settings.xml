@@ -33,4 +33,5 @@
     <string name="appearance_background_custom">Custom image</string>
     <string name="appearance_component_opacity">Component opacity</string>
     <string name="appearance_component_opacity_help">Lower opacity reveals more of the background through cards and bars.</string>
+    <string name="appearance_background_overlay_opacity">Background overlay opacity</string>
 </resources>

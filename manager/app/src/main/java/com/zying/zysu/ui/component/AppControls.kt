@@ -40,6 +40,7 @@ import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
 import com.itos.coui.theme.LocalCouiTextStyle
 import com.itos.coui.topappbar.TopAppBarButton
+import com.zying.zysu.ui.theme.LocalAppBackground
 import com.zying.zysu.ui.theme.ZysuColors
 import com.zying.zysu.ui.theme.ZysuType
 
@@ -137,7 +138,14 @@ fun FloatingAction(
     content: @Composable () -> Unit,
 ) {
     if (Build.VERSION.SDK_INT >= 34 && LocalFloatingActions.current) {
-        Fab(modifier = modifier, onClick = onClick, contentColor = ink, content = content)
+        Fab(
+            modifier = modifier,
+            onClick = onClick,
+            contentColor = ink,
+            // Keep the wallpaper beneath the transparent page visible around the FAB.
+            foregroundComposition = LocalAppBackground.current.file != null,
+            content = content,
+        )
     } else {
         ActionButton(onClick = onClick, modifier = modifier.sizeIn(minWidth = 56.dp, minHeight = 56.dp), fill = color, ink = ink) { content() }
     }

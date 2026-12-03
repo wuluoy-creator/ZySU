@@ -20,7 +20,13 @@ import com.itos.coui.theme.CouiTheme
 import java.io.File
 
 @Immutable
-internal data class AppBackground(val file: File? = null, val componentOpacity: Float = 1f)
+internal data class AppBackground(
+    val file: File? = null,
+    val componentOpacity: Float = 1f,
+    val overlayOpacity: Float? = null,
+) {
+    fun resolvedOverlayOpacity(dark: Boolean): Float = overlayOpacity ?: if (dark) 0.76f else 0.70f
+}
 
 internal val LocalAppBackground = staticCompositionLocalOf { AppBackground() }
 internal val LocalPageBackground = staticCompositionLocalOf { Color.Unspecified }
@@ -32,35 +38,49 @@ internal fun appPageBackground(): Color = LocalPageBackground.current.let {
 
 internal object AppBackgroundPreferences {
     private const val OPACITY_KEY = "component_opacity"
+    private const val OVERLAY_OPACITY_KEY = "overlay_opacity"
     private val images = ArtworkFiles("app_background", "app-background")
 
     fun imagePreferences(context: Context) = images.preferences(context)
     fun appearance(context: Context): SharedPreferences = context.getSharedPreferences("theme_prefs", Context.MODE_PRIVATE)
 
     fun read(context: Context): AppBackground {
-        val file = images.file(context) ?: return AppBackground()
-        return AppBackground(file, validOpacity(appearance(context).all[OPACITY_KEY] as? Float ?: 1f))
+        val imageValues = imagePreferences(context).all
+        val file = images.file(context, imageValues) ?: return AppBackground()
+        return AppBackground(
+            file = file,
+            componentOpacity = validOpacity(appearance(context).all[OPACITY_KEY] as? Float) ?: 1f,
+            overlayOpacity = validOpacity(imageValues[OVERLAY_OPACITY_KEY] as? Float),
+        )
     }
 
     suspend fun import(context: Context, uri: Uri): ArtworkImportResult {
-        // Clear any opacity left by an older version after removing its wallpaper.
-        if (images.file(context) == null) resetOpacity(context)
+        // With no active wallpaper, discard any opacity values left by an earlier image.
+        if (images.file(context) == null) {
+            resetComponentOpacity(context)
+            imagePreferences(context).edit { remove(OVERLAY_OPACITY_KEY) }
+        }
         return images.import(context, uri)
     }
 
     suspend fun remove(context: Context): Boolean {
         if (!images.clear(context)) return false
-        resetOpacity(context)
+        resetComponentOpacity(context)
         return true
     }
 
     fun setComponentOpacity(context: Context, value: Float) {
-        if (images.file(context) != null) appearance(context).edit { putFloat(OPACITY_KEY, validOpacity(value)) }
+        if (images.file(context) != null) appearance(context).edit { putFloat(OPACITY_KEY, validOpacity(value) ?: 1f) }
     }
 
-    private fun resetOpacity(context: Context) = appearance(context).edit { remove(OPACITY_KEY) }
+    fun setOverlayOpacity(context: Context, value: Float) {
+        val opacity = validOpacity(value) ?: return
+        if (images.file(context) != null) imagePreferences(context).edit { putFloat(OVERLAY_OPACITY_KEY, opacity) }
+    }
 
-    private fun validOpacity(value: Float) = if (value.isFinite()) value.coerceIn(0f, 1f) else 1f
+    private fun resetComponentOpacity(context: Context) = appearance(context).edit { remove(OPACITY_KEY) }
+
+    private fun validOpacity(value: Float?): Float? = value?.takeIf { it.isFinite() }?.coerceIn(0f, 1f)
 }
 
 @Composable
@@ -84,7 +104,12 @@ internal fun rememberAppBackground(): AppBackground {
 
 /** A single wallpaper under the navigation scenes, also sampled by the dock. */
 @Composable
-internal fun AppBackgroundImage(file: File, background: Color, modifier: Modifier = Modifier) {
+internal fun AppBackgroundImage(
+    file: File,
+    background: Color,
+    overlayOpacity: Float,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val request = remember(context, file) {
         ImageRequest.Builder(context).data(file).size(2048).scale(Scale.FIT).crossfade(false).build()
@@ -92,6 +117,6 @@ internal fun AppBackgroundImage(file: File, background: Color, modifier: Modifie
     Box(modifier.background(background)) {
         AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize())
-        Box(Modifier.fillMaxSize().background(background.copy(alpha = if (CouiTheme.isDark) 0.76f else 0.70f)))
+        Box(Modifier.fillMaxSize().background(background.copy(alpha = overlayOpacity)))
     }
 }

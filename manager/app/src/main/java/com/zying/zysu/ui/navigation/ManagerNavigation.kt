@@ -64,7 +64,8 @@ internal fun ManagerNavDisplay(
     val backStack = navigator.backStack.toList()
     val tabs = ManagerNavigator.tabs
     val details = backStack.dropWhile { it in tabs }
-    val wallpaper = LocalAppBackground.current.file
+    val appBackground = LocalAppBackground.current
+    val wallpaper = appBackground.file
     val direction = LocalLayoutDirection.current
     val distance = with(LocalDensity.current) { 96.dp.roundToPx() }
     val motion by rememberUpdatedState(ManagerPageMotion(direction, distance, wallpaper != null))
@@ -120,7 +121,14 @@ internal fun ManagerNavDisplay(
         val pages = subcompose("pages") {
             val source = if (backdrop != null) Modifier.couiBackdrop(backdrop) else Modifier
             Box(Modifier.fillMaxSize().then(source)) {
-                if (wallpaper != null) AppBackgroundImage(wallpaper, background, Modifier.matchParentSize())
+                if (wallpaper != null) {
+                    AppBackgroundImage(
+                        file = wallpaper,
+                        background = background,
+                        overlayOpacity = appBackground.resolvedOverlayOpacity(CouiTheme.isDark),
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
                 CompositionLocalProvider(
                     LocalTabDockPadding provides dockPadding,
                     LocalPageBackground provides pageBackground,
