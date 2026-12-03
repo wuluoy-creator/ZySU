@@ -122,11 +122,15 @@ private fun FallbackTabDock(
                     animationSpec = tween(150),
                     label = "tab color",
                 )
+                val interaction = if (visible) {
+                    Modifier.couiButtonFeedback(interactionSource = source)
+                        .selectable(selected, source, null, role = Role.Tab, onClick = { onSelect(index) })
+                } else {
+                    Modifier
+                }
                 Column(
                     Modifier.weight(1f).heightIn(min = 56.dp).clip(CouiCapsuleShape)
-                        .couiButtonFeedback(interactionSource = source, enabled = visible)
-                        .selectable(selected, source, null, enabled = visible, role = Role.Tab, onClick = { onSelect(index) })
-                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                        .then(interaction).padding(horizontal = 4.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
