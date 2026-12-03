@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -139,7 +140,7 @@ class ManagerTabDockTest {
             }
             val home = compose.onNodeWithContentDescription(compose.activity.getString(R.string.home)).assertIsSelected()
             val settings = compose.onNodeWithContentDescription(compose.activity.getString(R.string.settings))
-            val dock = compose.onNodeWithTag("navigation-floating_drawer")
+            val dock = compose.onNodeWithTag("navigation-floating_drawer").assertWidthIsEqualTo(192.dp)
             val original = dock.visiblePlacement()
             assertTrue(home.visiblePlacement().second.width > settings.visiblePlacement().second.width)
             settings.performClick().assertIsSelected()

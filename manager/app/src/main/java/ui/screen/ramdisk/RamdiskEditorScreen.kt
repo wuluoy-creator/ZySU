@@ -773,7 +773,7 @@ fun RamdiskEditorScreen(
 
 @Composable
 private fun RamdiskBrowserFrame(content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(CouiTheme.colorScheme.background), content = content)
+    Box(Modifier.fillMaxSize().background(appPageBackground()), content = content)
 }
 
 @Composable

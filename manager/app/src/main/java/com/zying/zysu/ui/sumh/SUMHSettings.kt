@@ -325,38 +325,16 @@ private fun PartitionEditor(value: List<String>, enabled: Boolean, onSave: (List
 }
 @Composable
 private fun FileSystemChoice(value: String, enabled: Boolean, onSelect: (String) -> Unit) {
-    val options = listOf(
-        "auto" to R.string.sumh_fs_type_auto,
-        "ext4" to R.string.sumh_fs_type_ext4,
-        "erofs" to R.string.sumh_fs_type_erofs,
-        "tmpfs" to R.string.sumh_fs_type_tmpfs,
+    val labels = mapOf(
+        "auto" to stringResource(R.string.sumh_fs_type_auto),
+        "ext4" to stringResource(R.string.sumh_fs_type_ext4),
+        "erofs" to stringResource(R.string.sumh_fs_type_erofs),
+        "tmpfs" to stringResource(R.string.sumh_fs_type_tmpfs),
     )
+    val current = value.ifEmpty { "auto" }
     SUMHControlGroup {
-        AppText(
-            stringResource(R.string.sumh_fs_type_title),
-            style = ZysuType.body,
-        )
-        Spacer(Modifier.height(4.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            options.forEach { (option, title) ->
-                ChoicePill(
-                    selected = value == option,
-                    onClick = { onSelect(option) },
-                    enabled = enabled,
-                    label = { AppText(stringResource(title)) },
-                    leadingIcon = if (value == option) {
-                        { Glyph(
-                            AppGlyph.Check,
-                            null,
-                            Modifier.size(18.dp),
-                        ) }
-                    } else null,
-                )
-            }
-        }
+        ConfigChoiceField(stringResource(R.string.sumh_fs_type_title), labels[current] ?: current,
+            labels.toList(), enabled, onSelect)
     }
 }
 

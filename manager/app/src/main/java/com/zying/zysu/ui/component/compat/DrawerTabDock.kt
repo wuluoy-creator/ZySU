@@ -43,6 +43,7 @@ import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.theme.CouiTheme
 import com.zying.zysu.ui.component.AppText
 import com.zying.zysu.ui.component.Glyph
+import com.zying.zysu.ui.theme.LocalAppBackground
 import com.zying.zysu.ui.theme.ZysuColors
 import com.zying.zysu.ui.theme.ZysuType
 import kotlin.math.roundToInt
@@ -58,16 +59,17 @@ internal fun DrawerTabDock(
 ) {
     val colors = CouiTheme.colorScheme
     val visibility = rememberCouiScaleVisibility(visible)
+    val opacity = LocalAppBackground.current.componentOpacity
     val shell = if (backdrop != null && visibility.isPresent) {
         Modifier.drawCouiBackdrop(
             backdrop = backdrop,
             shape = { CouiCapsuleShape },
             effects = { blur(16.dp.toPx()) },
-            onDrawSurface = { drawRect(colors.surface.copy(alpha = 0.86f)) },
+            onDrawSurface = { drawRect(colors.surface.copy(alpha = colors.surface.alpha * 0.86f * opacity)) },
         )
-    } else Modifier.background(colors.surface, CouiCapsuleShape)
+    } else Modifier.background(colors.surface.copy(alpha = colors.surface.alpha * opacity), CouiCapsuleShape)
     BoxWithConstraints(
-        Modifier.widthIn(max = (items.size * 104).dp).fillMaxWidth()
+        Modifier.widthIn(max = (items.size * 48 + 96).dp).fillMaxWidth()
             .testTag("navigation-floating_drawer").couiScaleVisibility(visibility).then(shell)
             .border(1.dp, colors.outlineVariant, CouiCapsuleShape)
             .padding(6.dp),

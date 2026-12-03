@@ -419,7 +419,6 @@ fun FlashScreen(navigator: ManagerNavigator, flashIt: FlashIt) {
             }
         },
         snackbarHost = { ZysuSnackbar(controller = snackBarHost) },
-        containerColor = CouiTheme.colorScheme.background,
     ) { innerPadding ->
         KeyEventBlocker {
             it.key == Key.VolumeDown || it.key == Key.VolumeUp

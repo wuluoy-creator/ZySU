@@ -73,7 +73,7 @@ private fun HomeMainStatusCard(
         modifier = modifier.testTag("home-main-card").semantics {
             if (onInstall != null) onClick(label = install, action = null)
         },
-        color = card,
+        color = ZysuColors.cardSurface,
         shape = CouiPageDefaults.shape,
         onClick = onInstall,
     ) {

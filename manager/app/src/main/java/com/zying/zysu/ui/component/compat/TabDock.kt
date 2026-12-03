@@ -33,6 +33,7 @@ import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.motion.couiScaleVisibility
 import com.itos.coui.motion.rememberCouiScaleVisibility
+import com.itos.coui.navigation.CouiNavigationBarDefaults
 import com.itos.coui.navigation.CouiNavigationItem
 import com.itos.coui.navigation.NavigationBar
 import com.itos.coui.shape.CouiCapsuleShape
@@ -43,6 +44,7 @@ import com.zying.zysu.ui.component.AppText
 import com.zying.zysu.ui.component.Glyph
 import com.zying.zysu.ui.navigation.ManagerNavigator
 import com.zying.zysu.ui.navigation.ManagerRoute
+import com.zying.zysu.ui.theme.LocalAppBackground
 import com.zying.zysu.ui.theme.ZysuColors
 import com.zying.zysu.ui.theme.ZysuType
 
@@ -96,8 +98,14 @@ internal fun TabDock(
         if (style == NavigationBarStyle.FloatingDrawer) {
             DrawerTabDock(items, counts, selectedIndex, visible, backdrop, select)
         } else if (Build.VERSION.SDK_INT >= 34) {
+            val opacity = LocalAppBackground.current.componentOpacity
+            val material = CouiNavigationBarDefaults.material(CouiTheme.isDark)
             NavigationBar(
                 backdrop = checkNotNull(backdrop),
+                material = material.copy(
+                    firstColor = material.firstColor.copy(alpha = material.firstColor.alpha * opacity),
+                    secondColor = material.secondColor.copy(alpha = material.secondColor.alpha * opacity),
+                ),
                 items = items,
                 selectedIndex = selectedIndex,
                 visible = visible,
@@ -121,9 +129,10 @@ private fun FallbackTabDock(
     val colors = CouiTheme.colorScheme
     val visibility = rememberCouiScaleVisibility(visible)
     val semantics = if (visible) Modifier.selectableGroup() else Modifier.clearAndSetSemantics {}
+    val surface = colors.surface.copy(alpha = colors.surface.alpha * LocalAppBackground.current.componentOpacity)
     BoxWithConstraints(
         Modifier.widthIn(max = 460.dp).fillMaxWidth().couiScaleVisibility(visibility)
-            .clip(CouiCapsuleShape).background(colors.surface).then(semantics).padding(4.dp),
+            .clip(CouiCapsuleShape).background(surface).then(semantics).padding(4.dp),
     ) {
         val itemWidth = maxWidth / items.size
         val indicatorOffset = animateDpAsState(

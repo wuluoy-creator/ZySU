@@ -23,6 +23,8 @@ import com.itos.coui.theme.LocalCouiTextStyle
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.itos.coui.topappbar.TopAppBarSurface
 import com.zying.zysu.R
+import com.zying.zysu.ui.theme.LocalAppBackground
+import com.zying.zysu.ui.theme.appPageBackground
 import com.zying.zysu.ui.util.SnackbarController
 
 internal val LocalPageNotice = staticCompositionLocalOf<SnackbarController?> { null }
@@ -44,7 +46,7 @@ fun Page(
     bottomBar: @Composable () -> Unit = {},
     floatingActionButton: (@Composable () -> Unit)? = null,
     snackbarHost: (@Composable () -> Unit)? = null,
-    containerColor: Color = CouiTheme.colorScheme.background,
+    containerColor: Color = appPageBackground(),
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val dockPadding = LocalTabDockPadding.current
@@ -94,6 +96,7 @@ fun PageBar(
     TopAppBarSurface(
         modifier = modifier.fillMaxWidth(),
         gradientColor = colors.backgroundColor,
+        backgroundAlpha = LocalAppBackground.current.componentOpacity,
         gradientSpeed = 3f,
         useCouiBlur = Build.VERSION.SDK_INT >= 33,
     ) {

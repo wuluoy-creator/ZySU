@@ -305,7 +305,7 @@ private fun AuthorizationAppRow(
         modifier = Modifier.fillMaxWidth(),
         shape = CouiPageDefaults.shape,
         border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
-        color = if (selected) ZysuColors.accentWash else ZysuColors.opaqueCard,
+        color = if (selected) ZysuColors.accentWash else ZysuColors.cardSurface,
     ) {
         DetailRow(
             modifier = Modifier.clip(CouiPageDefaults.shape).combinedClickable(

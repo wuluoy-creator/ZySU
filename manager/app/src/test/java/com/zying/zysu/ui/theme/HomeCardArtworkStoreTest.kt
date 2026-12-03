@@ -47,4 +47,23 @@ class HomeCardArtworkStoreTest {
         assertFalse(stored.exists())
         assertTrue(source.exists())
     }
+
+    @Test fun globalImageAndOpacityAreSavedSeparatelyFromTheMainCard() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val source = File(context.cacheDir, "wallpaper.png")
+        val bitmap = Bitmap.createBitmap(16, 24, Bitmap.Config.ARGB_8888)
+        source.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        bitmap.recycle()
+
+        assertEquals(ArtworkImportResult.Success, AppBackgroundPreferences.images.import(context, Uri.fromFile(source)))
+        AppBackgroundPreferences.setComponentOpacity(context, 0.4f)
+        val background = AppBackgroundPreferences.read(context)
+        val saved = assertNotNull(background.file)
+        assertContentEquals(source.readBytes(), saved.readBytes())
+        assertEquals(0.4f, background.componentOpacity)
+        assertNull(HomeCardArtworkStore.read(context).file)
+        assertTrue(AppBackgroundPreferences.images.clear(context))
+        assertEquals(AppBackground(componentOpacity = 0.4f), AppBackgroundPreferences.read(context))
+        assertFalse(saved.exists())
+    }
 }

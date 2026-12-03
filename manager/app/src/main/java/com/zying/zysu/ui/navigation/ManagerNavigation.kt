@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -41,6 +43,9 @@ import com.zying.zysu.ui.component.compat.TabDock
 import com.zying.zysu.ui.component.compat.rememberNavigationBarStyle
 import com.zying.zysu.ui.screen.*
 import com.zying.zysu.ui.sumh.SUMHConfigScreen
+import com.zying.zysu.ui.theme.AppBackgroundImage
+import com.zying.zysu.ui.theme.LocalAppBackground
+import com.zying.zysu.ui.theme.LocalPageBackground
 import ui.screen.feature.FeatureControlScreen
 import ui.screen.moreSettings.MoreSettingsScreen
 import ui.screen.partition.PartitionManagerScreen
@@ -83,12 +88,15 @@ internal fun ManagerNavDisplay(
             retainedEntries.drop(tabs.size)
     }
     val style by rememberNavigationBarStyle()
+    val wallpaper = LocalAppBackground.current.file
+    val background = CouiTheme.colorScheme.background
+    val pageBackground = if (wallpaper == null) background else Color.Transparent
     // Record the scene viewport once for either dock style. The fallback has no blur source.
     val backdrop = if (style == NavigationBarStyle.FloatingDrawer || Build.VERSION.SDK_INT >= 34) {
         rememberCouiBackdrop()
     } else null
     SubcomposeLayout(
-        Modifier.fillMaxSize().background(CouiTheme.colorScheme.background)
+        Modifier.fillMaxSize().background(background)
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)),
     ) { constraints ->
         val dock = subcompose("dock") {
@@ -104,13 +112,20 @@ internal fun ManagerNavDisplay(
         }.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
         val dockPadding = PaddingValues(bottom = dock.height.toDp())
         val pages = subcompose("pages") {
-            CompositionLocalProvider(LocalTabDockPadding provides dockPadding) {
-                PredictiveBackNavDisplay(
-                    modifier = if (backdrop != null) Modifier.couiBackdrop(backdrop) else Modifier,
-                    entries = entries,
-                    preset = CouiBackPreset.AOSP,
-                    onBack = navigator::popBackStack,
-                )
+            val source = if (backdrop != null) Modifier.couiBackdrop(backdrop) else Modifier
+            Box(Modifier.fillMaxSize().then(source)) {
+                if (wallpaper != null) AppBackgroundImage(wallpaper, background, Modifier.matchParentSize())
+                CompositionLocalProvider(
+                    LocalTabDockPadding provides dockPadding,
+                    LocalPageBackground provides pageBackground,
+                ) {
+                    PredictiveBackNavDisplay(
+                        entries = entries,
+                        preset = CouiBackPreset.AOSP,
+                        backgroundColor = pageBackground,
+                        onBack = navigator::popBackStack,
+                    )
+                }
             }
         }.single().measure(constraints)
         layout(pages.width, pages.height) {

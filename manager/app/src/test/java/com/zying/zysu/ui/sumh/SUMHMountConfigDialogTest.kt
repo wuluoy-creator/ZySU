@@ -4,6 +4,7 @@ import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.zying.zysu.R
 import com.zying.zysu.ui.sumh.util.SUMHManager
 import com.zying.zysu.ui.sumh.util.SUMHManager.ModuleRule
+import com.zying.zysu.ui.sumh.util.SUMHUiAdapter
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -30,6 +32,24 @@ class SUMHMountConfigDialogTest {
     @After fun resetFontScale() { RuntimeEnvironment.setFontScale(1f) }
     private fun text(id: Int) = compose.activity.getString(id)
     private fun confirm() = compose.onNodeWithText(text(android.R.string.ok))
+
+    @Test fun storageFilesystemIsSelectedInTheMountSettingsDialog() {
+        val config = mutableStateOf(SUMHUiAdapter.SUMHPConfig(fsType = ""))
+        compose.setContent { CouiTheme {
+            SettingsTab(config.value, SUMHUiAdapter.SUMHStatus.AVAILABLE, null,
+                controlsEnabled = true, runtimeApplyPending = false, onRetryApply = {},
+                onConfigChanged = { config.value = it }, section = SUMHSection.Mount)
+        } }
+        compose.onNodeWithText(text(R.string.sumh_fs_type_title)).performScrollTo().performClick()
+        fun choice(id: Int) = compose.onNode(hasText(text(id)) and hasAnyAncestor(isDialog()))
+        choice(R.string.sumh_fs_type_auto).assertIsSelected()
+        choice(R.string.sumh_fs_type_ext4).assertIsDisplayed()
+        choice(R.string.sumh_fs_type_tmpfs).assertIsDisplayed()
+        choice(R.string.sumh_fs_type_erofs).performClick()
+        compose.onNode(isDialog()).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.sumh_fs_type_erofs)).assertIsDisplayed()
+        compose.runOnIdle { assertEquals("erofs", config.value.fsType) }
+    }
 
     @Test fun onlyMountModeIsEditableAndLegacyRulesStayOutsideTheDialog() {
         val initial = SUMHManager.ModuleInfo("module", "auto", listOf(ModuleRule("/system/legacy", "hide")))

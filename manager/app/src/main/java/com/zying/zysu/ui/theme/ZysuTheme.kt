@@ -12,6 +12,7 @@ import androidx.core.view.WindowCompat
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.rememberCouiTextStyle
 import com.itos.coui.theme.CouiColor
+import com.itos.coui.theme.CouiPresets
 import com.itos.coui.theme.CouiTheme
 
 internal enum class ThemeMode { System, Light, Dark }
@@ -39,6 +40,8 @@ internal object ThemePreference {
     }
 }
 
+private val LocalOpaqueCard = staticCompositionLocalOf<Color?> { null }
+
 @Composable
 fun ZysuTheme(content: @Composable () -> Unit) {
     val window = LocalActivity.current?.window
@@ -55,8 +58,34 @@ fun ZysuTheme(content: @Composable () -> Unit) {
             }
         }
     }
-    ProvideFontAppearance {
-        CouiTheme(darkTheme = dark, typography = rememberAppTypography(), content = content)
+    val palette = rememberThemePalette()
+    val artwork = rememberAppBackground()
+    val base = remember(palette, dark) { palette.colors(dark) }
+    val colors = remember(base, artwork.file != null, artwork.componentOpacity, dark, palette.palette) {
+        val fallback = if (dark) CouiPresets.Dark else CouiPresets.Light
+        base.copy(
+            background = base.background.compositeOver(fallback.background),
+            card = base.card.copy(alpha = base.card.alpha * artwork.componentOpacity),
+            container = base.container.copy(alpha = base.container.alpha * artwork.componentOpacity),
+            onSurfaceVariant = if (artwork.file != null && palette.palette != ThemePalette.Custom) {
+                base.onSurfaceVariant.copy(alpha = maxOf(base.onSurfaceVariant.alpha, 0.72f))
+            } else base.onSurfaceVariant,
+        )
+    }
+    CompositionLocalProvider(
+        LocalThemePalette provides palette,
+        LocalAppBackground provides artwork,
+        LocalOpaqueCard provides base.card.compositeOver(colors.background),
+    ) {
+        ProvideFontAppearance {
+            CouiTheme(
+                darkTheme = dark,
+                colorScheme = colors,
+                typography = rememberAppTypography(),
+                materialTint = if (palette.palette == ThemePalette.Default) Color.Transparent else colors.accentOnSurface,
+                content = content,
+            )
+        }
     }
 }
 
@@ -65,7 +94,9 @@ internal object ZysuColors {
     val danger: Color @Composable get() = if (CouiTheme.isDark) CouiColor.Night.RED else CouiColor.Day.RED
     val success: Color @Composable get() = if (CouiTheme.isDark) CouiColor.Night.GREEN else CouiColor.Day.GREEN
     val opaqueCard: Color
-        @Composable get() = CouiTheme.colorScheme.let { it.card.compositeOver(it.background) }
+        @Composable get() = LocalOpaqueCard.current ?: CouiTheme.colorScheme.let { it.card.compositeOver(it.background) }
+    val cardSurface: Color
+        @Composable get() = opaqueCard.copy(alpha = LocalAppBackground.current.componentOpacity)
     val accentWash: Color @Composable get() = wash(CouiTheme.colorScheme.accent)
     val dangerWash: Color @Composable get() = wash(danger)
     val successWash: Color @Composable get() = wash(success)
@@ -73,6 +104,7 @@ internal object ZysuColors {
     @Composable
     private fun wash(color: Color): Color {
         return color.copy(alpha = 0.12f).compositeOver(opaqueCard)
+            .copy(alpha = LocalAppBackground.current.componentOpacity)
     }
 }
 

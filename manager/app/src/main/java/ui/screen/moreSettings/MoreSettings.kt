@@ -42,8 +42,10 @@ import com.zying.zysu.ui.util.withRootShell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.screen.moreSettings.component.AppBackgroundSetting
 import ui.screen.moreSettings.component.FontAppearanceSetting
 import ui.screen.moreSettings.component.HomeCardArtworkSetting
+import ui.screen.moreSettings.component.ThemePaletteSetting
 import ui.screen.moreSettings.util.LocaleHelper
 import kotlin.math.roundToInt
 
@@ -125,6 +127,10 @@ private fun AppearanceSettings() {
     val system = stringResource(R.string.language_system_default)
     PageGroup {
         PreferenceLink(stringResource(R.string.theme_mode), themes[themeMode.ordinal], CouiIcons.Outlined.DarkLight) { themeDialog = true }
+        Divider()
+        ThemePaletteSetting()
+        Divider()
+        AppBackgroundSetting()
         Divider()
         PreferenceLink(stringResource(R.string.settings_language), locale?.getDisplayName(locale) ?: system, CouiIcons.Outlined.Translate) {
             if (LocaleHelper.useSystemLanguageSettings) LocaleHelper.launchSystemLanguageSettings(context) else languageDialog = true

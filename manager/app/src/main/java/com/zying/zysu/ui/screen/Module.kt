@@ -1203,7 +1203,7 @@ fun ModuleItem(
 
     Panel(
         modifier = Modifier.fillMaxWidth(),
-        color = ZysuColors.opaqueCard,
+        color = ZysuColors.cardSurface,
         contentColor = CouiTheme.colorScheme.onSurface,
         shape = CouiPageDefaults.shape,
         border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
