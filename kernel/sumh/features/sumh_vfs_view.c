@@ -536,7 +536,8 @@ static SUMH_NOCFI int sumh_view_statfs(const struct path *path,
 		changed = true;
 	}
 	up_read(sumh_namespace_sem);
-	/* A policy update invalidates the walk, even after following a mount. */
+	/* A policy update invalidates the walk, even after following a mount.
+	 */
 	if (ret == -EAGAIN) {
 		ret = 0;
 		goto out_paths;

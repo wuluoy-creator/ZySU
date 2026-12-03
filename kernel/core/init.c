@@ -183,8 +183,8 @@ static int __init kernelsu_init(void)
 		ksu_load_allow_list();
 
 		/*
-		 * Since 5f9cada, ksud_execve_key defaults to enabled and is only
-		 * turned off on the first Zygote exec. In late-load mode
+		 * Since 5f9cada, ksud_execve_key defaults to enabled and is
+		 * only turned off on the first Zygote exec. In late-load mode
 		 * ksu_ksud_init() is skipped, leaving the hook active; the next
 		 * Zygote restart (e.g. `ksud soft-reboot`) matches first_zygote
 		 * and triggers on_post_fs_data(), scheduling the uninitialized
