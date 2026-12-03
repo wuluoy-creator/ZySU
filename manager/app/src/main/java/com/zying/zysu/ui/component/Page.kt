@@ -8,7 +8,15 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.LayerOutsets
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -93,8 +101,32 @@ fun PageBar(
     accessories: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val colors = CouiTopAppBarDefaults.colors()
+    val bottomExtension = CouiTopAppBarDefaults.bottomExtension
     TopAppBarSurface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth()
+            .graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
+                outsets = LayerOutsets(bottom = bottomExtension)
+            }
+            .drawWithCache {
+                val extensionPx = bottomExtension.roundToPx().toFloat()
+                val fade = Brush.verticalGradient(
+                    colors = listOf(Color.Black, Color.Transparent),
+                    startY = size.height,
+                    endY = size.height + extensionPx,
+                )
+                onDrawWithContent {
+                    drawContent()
+                    // Fade the sampled backdrop through the drawing-only extension.
+                    drawRect(
+                        brush = fade,
+                        topLeft = Offset(0f, size.height),
+                        size = Size(size.width, extensionPx),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+            },
+        bottomExtension = bottomExtension,
         gradientColor = colors.backgroundColor,
         backgroundAlpha = LocalAppBackground.current.componentOpacity,
         gradientSpeed = 3f,
