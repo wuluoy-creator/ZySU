@@ -115,7 +115,7 @@ fun AuthorizationAppSheet(
             ) {
                 Column {
                     ToggleRow(
-                        icon = AppGlyph.Security,
+                        icon = AppGlyph.FolderDelete,
                         title = stringResource(R.string.auth_app_umount_modules),
                         summary = stringResource(
                             if (!canUmountModules) R.string.auth_app_umount_unavailable

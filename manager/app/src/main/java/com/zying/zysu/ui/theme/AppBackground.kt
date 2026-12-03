@@ -2,6 +2,7 @@ package com.zying.zysu.ui.theme
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,18 +31,34 @@ internal fun appPageBackground(): Color = LocalPageBackground.current.let {
 }
 
 internal object AppBackgroundPreferences {
-    val images = ArtworkFiles("app_background", "app-background")
+    private const val OPACITY_KEY = "component_opacity"
+    private val images = ArtworkFiles("app_background", "app-background")
 
+    fun imagePreferences(context: Context) = images.preferences(context)
     fun appearance(context: Context): SharedPreferences = context.getSharedPreferences("theme_prefs", Context.MODE_PRIVATE)
 
-    fun read(context: Context) = AppBackground(
-        file = images.file(context),
-        componentOpacity = validOpacity(appearance(context).all["component_opacity"] as? Float ?: 1f),
-    )
+    fun read(context: Context): AppBackground {
+        val file = images.file(context) ?: return AppBackground()
+        return AppBackground(file, validOpacity(appearance(context).all[OPACITY_KEY] as? Float ?: 1f))
+    }
+
+    suspend fun import(context: Context, uri: Uri): ArtworkImportResult {
+        // Clear any opacity left by an older version after removing its wallpaper.
+        if (images.file(context) == null) resetOpacity(context)
+        return images.import(context, uri)
+    }
+
+    suspend fun remove(context: Context): Boolean {
+        if (!images.clear(context)) return false
+        resetOpacity(context)
+        return true
+    }
 
     fun setComponentOpacity(context: Context, value: Float) {
-        appearance(context).edit { putFloat("component_opacity", validOpacity(value)) }
+        if (images.file(context) != null) appearance(context).edit { putFloat(OPACITY_KEY, validOpacity(value)) }
     }
+
+    private fun resetOpacity(context: Context) = appearance(context).edit { remove(OPACITY_KEY) }
 
     private fun validOpacity(value: Float) = if (value.isFinite()) value.coerceIn(0f, 1f) else 1f
 }
@@ -49,7 +66,7 @@ internal object AppBackgroundPreferences {
 @Composable
 internal fun rememberAppBackground(): AppBackground {
     val context = LocalContext.current.applicationContext
-    val images = remember(context) { AppBackgroundPreferences.images.preferences(context) }
+    val images = remember(context) { AppBackgroundPreferences.imagePreferences(context) }
     val appearance = remember(context) { AppBackgroundPreferences.appearance(context) }
     var background by remember(context) { mutableStateOf(AppBackgroundPreferences.read(context)) }
     DisposableEffect(images, appearance) {

@@ -804,7 +804,7 @@ private fun RamdiskImageActions(
             )
         } else {
             Glyph(
-                AppGlyph.Save,
+                AppGlyph.Build,
                 contentDescription = stringResource(R.string.ramdisk_editor_rebuild_image),
             )
         }

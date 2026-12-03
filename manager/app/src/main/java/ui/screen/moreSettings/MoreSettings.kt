@@ -120,7 +120,8 @@ private fun AppearanceSettings() {
     val navigationTitle = stringResource(R.string.nav_style_title)
     val systemDpi = LocalConfiguration.current.densityDpi
     val currentDpi = remember(prefs, systemDpi) { prefs.getInt("app_dpi", systemDpi) }
-    var dpi by rememberSaveable(currentDpi) { mutableIntStateOf(currentDpi) }
+    var dpiProgress by rememberSaveable(currentDpi) { mutableFloatStateOf(currentDpi.toFloat().coerceIn(160f, 640f)) }
+    val dpi = dpiProgress.roundToInt()
     val themeMode = ThemePreference.mode()
     val themes = listOf(stringResource(R.string.theme_follow_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark))
     val locale = LocaleHelper.getCurrentAppLocale(context)
@@ -138,7 +139,7 @@ private fun AppearanceSettings() {
         Divider()
         HomeCardArtworkSetting()
         Divider()
-        PreferenceLink(navigationTitle, navigationLabels[navigationStyle.ordinal], AppGlyph.ViewList) { navigationDialog = true }
+        PreferenceLink(navigationTitle, navigationLabels[navigationStyle.ordinal], AppGlyph.BottomBar) { navigationDialog = true }
     }
     FontAppearanceSetting()
     val dpiLabel = stringResource(R.string.app_dpi_title)
@@ -147,8 +148,8 @@ private fun AppearanceSettings() {
             AppText("$dpi dpi", style = ZysuType.heading)
             Slider(
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = dpiLabel },
-                value = dpi.toFloat().coerceIn(160f, 640f),
-                onValueChange = { dpi = it.roundToInt() },
+                value = dpiProgress,
+                onValueChange = { dpiProgress = it },
                 valueRange = 160f..640f,
             )
             ActionButton(enabled = dpi != currentDpi, onClick = { dpiDialog = true }) { AppText(stringResource(R.string.dpi_apply_settings)) }

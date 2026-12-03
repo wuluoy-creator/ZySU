@@ -409,7 +409,7 @@ fun FlashScreen(navigator: ManagerNavigator, flashIt: FlashIt) {
                             )
                         } else {
                             Glyph(
-                                if (offerReboot) AppGlyph.Refresh else AppGlyph.Close,
+                                if (offerReboot) AppGlyph.PowerSettingsNew else AppGlyph.Close,
                                 contentDescription = actionLabel,
                             )
                         }

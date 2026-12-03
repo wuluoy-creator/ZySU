@@ -29,7 +29,6 @@ import com.zying.zysu.BuildConfig
 import com.zying.zysu.R
 import com.zying.zysu.integrity.KsudIntegrityStatus
 import com.zying.zysu.ui.component.*
-import com.zying.zysu.ui.component.compat.AppGlyph
 import com.zying.zysu.ui.screen.home.HomeFact
 import com.zying.zysu.ui.screen.home.HomeStatusCards
 import com.zying.zysu.ui.screen.home.HomeStatusPresentation
@@ -73,7 +72,7 @@ internal fun HomeCardArtworkSetting() {
     val title = stringResource(R.string.home_card_artwork_title)
     Item(
         onClick = { error = null; expanded = true },
-        icon = { Glyph(AppGlyph.Palette, null) },
+        icon = { Glyph(CouiIcons.Outlined.Album, null) },
         title = { AppText(title, style = ZysuType.heading) },
         summary = { AppText(stringResource(R.string.home_card_artwork_summary), style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant) },
         trailing = { Glyph(CouiIcons.Outlined.Next, null) },

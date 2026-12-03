@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -151,8 +152,10 @@ class PageLayoutTest {
             assertEquals(initialDpScale, dpScale)
             assertTrue(card.alpha == 1f && card.luminance() < 0.1f)
         }
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.app_dpi_title))
+        val dpiSlider = compose.onNodeWithContentDescription(compose.activity.getString(R.string.app_dpi_title))
             .performScrollTo().assertWidthIsAtLeast(300.dp)
+        dpiSlider.performSemanticsAction(SemanticsActions.SetProgress) { it(320.5f) }
+        assertEquals(320.5f, dpiSlider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current)
         compose.runOnIdle { category.value = PreferenceCategory.Display }
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.settings_module_description_max_lines))
             .performScrollTo().assertWidthIsAtLeast(300.dp)

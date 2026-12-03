@@ -45,7 +45,7 @@ internal fun AppBackgroundSetting() {
             busy = true
             error = null
             try {
-                error = when (AppBackgroundPreferences.images.import(context, uri)) {
+                error = when (AppBackgroundPreferences.import(context, uri)) {
                     ArtworkImportResult.Success -> null
                     ArtworkImportResult.TooLarge -> R.string.home_card_artwork_too_large
                     ArtworkImportResult.InvalidImage -> R.string.home_card_artwork_invalid
@@ -103,7 +103,7 @@ internal fun AppBackgroundSetting() {
                     value = opacity,
                     onValueChange = { opacity = it },
                     onValueChangeFinished = { AppBackgroundPreferences.setComponentOpacity(context, opacity) },
-                    enabled = !busy,
+                    enabled = !busy && background.file != null,
                 )
                 AppText(stringResource(R.string.appearance_component_opacity_help), style = ZysuType.supporting,
                     color = CouiTheme.colorScheme.onSurfaceVariant)
@@ -126,7 +126,7 @@ internal fun AppBackgroundSetting() {
                                 scope.launch {
                                     busy = true
                                     try {
-                                        error = if (AppBackgroundPreferences.images.clear(context)) null else R.string.home_card_artwork_error
+                                        error = if (AppBackgroundPreferences.remove(context)) null else R.string.home_card_artwork_error
                                     } finally {
                                         busy = false
                                     }

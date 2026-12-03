@@ -170,7 +170,7 @@ fun FeatureControlContent(
             PageGroup {
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_SELINUX_HIDE,
-                    icon = AppGlyph.Security,
+                    icon = AppGlyph.VisibilityOff,
                     title = stringResource(R.string.settings_selinux_hide),
                     summary = stringResource(R.string.settings_selinux_hide_summary),
                     runtimeSummary = selinuxHideRuntimeSummary,
@@ -190,7 +190,7 @@ fun FeatureControlContent(
 
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_WEBVIEW_ZYGOTE_UMOUNT,
-                    icon = AppGlyph.Language,
+                    icon = AppGlyph.WebAsset,
                     title = stringResource(R.string.settings_webview_zygote_umount),
                     summary = stringResource(R.string.settings_webview_zygote_umount_summary),
                     state = webViewZygoteUmount,
@@ -208,7 +208,7 @@ fun FeatureControlContent(
 
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_SHELL_SU_ADB_ONLY,
-                    icon = AppGlyph.Security,
+                    icon = AppGlyph.Terminal,
                     title = stringResource(R.string.settings_shell_su_adb_only),
                     summary = stringResource(R.string.settings_shell_su_adb_only_summary),
                     state = shellSuAdbOnly,
@@ -225,7 +225,7 @@ fun FeatureControlContent(
 
                 FeatureSwitchItem(
                     featureId = Natives.FEATURE_ADB_ROOT,
-                    icon = AppGlyph.DeveloperMode,
+                    icon = AppGlyph.Usb,
                     title = stringResource(R.string.settings_adb_root),
                     summary = stringResource(R.string.settings_adb_root_summary),
                     state = adbRoot,

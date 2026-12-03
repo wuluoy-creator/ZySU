@@ -30,6 +30,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -1206,7 +1207,7 @@ fun ModuleItem(
         color = ZysuColors.cardSurface,
         contentColor = CouiTheme.colorScheme.onSurface,
         shape = CouiPageDefaults.shape,
-        border = androidx.compose.foundation.BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
     ) {
         val textDecoration = if (!module.remove) null else TextDecoration.LineThrough
         val viewModel = viewModel<ModuleViewModel>()
@@ -1387,7 +1388,7 @@ fun ModuleItem(
                         ModuleActionButton(
                             enabled = !module.remove && localEnabled,
                             onClick = { onClick(module) },
-                            imageVector = AppGlyph.Wysiwyg,
+                            imageVector = AppGlyph.WebAsset,
                             contentDescription = "WebUI",
                         )
                     }
@@ -1406,7 +1407,7 @@ fun ModuleItem(
                         ModuleActionButton(
                             enabled = !module.remove && localEnabled,
                             onClick = onMountConfig,
-                            imageVector = AppGlyph.Folder,
+                            imageVector = AppGlyph.Layers,
                             contentDescription = stringResource(R.string.sumh_mount_config),
                             iconOnly = true,
                         )
@@ -1439,12 +1440,13 @@ fun ModuleItem(
 @Composable
 private fun ModuleTag(
     text: String,
-    containerColor: Color = CouiTheme.colorScheme.surface,
-    contentColor: Color = CouiTheme.colorScheme.onSurfaceVariant,
+    containerColor: Color = ZysuColors.accentWash,
+    contentColor: Color = CouiTheme.colorScheme.onSurface,
 ) {
     SurfaceBox(
         shape = CouiShape(8.dp),
         color = containerColor,
+        border = BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
         contentColor = contentColor,
     ) {
         AppText(text, style = ZysuType.caption,

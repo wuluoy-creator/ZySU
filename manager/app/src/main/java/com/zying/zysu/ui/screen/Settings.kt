@@ -138,7 +138,7 @@ private fun SettingsWorkspaceIndex(
                 onClick = { onCategory(SettingsWorkspaceCategory.Appearance) },
             )
             SettingItem(
-                icon = AppGlyph.ViewList,
+                icon = AppGlyph.Display,
                 title = stringResource(R.string.settings_category_display),
                 summary = stringResource(R.string.settings_category_display_summary),
 
@@ -155,13 +155,13 @@ private fun SettingsWorkspaceIndex(
             )
             KsuIsValid {
                 SettingItem(
-                    icon = AppGlyph.Folder,
+                    icon = AppGlyph.Layers,
                     title = stringResource(R.string.settings_category_mount_isolation),
                     summary = stringResource(R.string.settings_category_mount_isolation_summary),
                     onClick = { navigator.navigate(ManagerRoute.MountIsolation) },
                 )
                 SettingItem(
-                    icon = AppGlyph.Security,
+                    icon = AppGlyph.Memory,
                     title = stringResource(R.string.settings_category_kernel),
                     summary = stringResource(R.string.settings_category_kernel_summary),
                     onClick = { navigator.navigate(ManagerRoute.KernelPolicy) },
@@ -196,7 +196,7 @@ fun AuthorizationSettingsContent(
         KsuIsValid {
             PageGroup(title = stringResource(R.string.settings_authorization_defaults)) {
                 SettingItem(
-                    icon = AppGlyph.Fence,
+                    icon = AppGlyph.Description,
                     title = stringResource(R.string.settings_profile_template),
                     summary = stringResource(R.string.settings_profile_template_summary),
 

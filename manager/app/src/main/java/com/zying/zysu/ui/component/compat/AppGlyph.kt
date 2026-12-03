@@ -50,6 +50,9 @@ internal object AppGlyph {
     val Block: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_ban)
 
+    val BottomBar: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.lucide_panel_bottom)
+
     val BugReport: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_bug)
 
@@ -71,6 +74,9 @@ internal object AppGlyph {
     val Close: ImageVector
         @Composable get() = CouiIcons.Outlined.Close
 
+    val CloudLink: ImageVector
+        @Composable get() = CouiIcons.Outlined.CloudLink
+
     val Code: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_code)
 
@@ -91,6 +97,9 @@ internal object AppGlyph {
 
     val DeveloperMode: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_code_xml)
+
+    val Display: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.lucide_monitor)
 
     val Done: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_check)
@@ -136,6 +145,9 @@ internal object AppGlyph {
 
     val GetApp: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_download)
+
+    val HardDrive: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.lucide_hard_drive)
 
     val Help: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_circle_help)
@@ -192,7 +204,7 @@ internal object AppGlyph {
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_external_link)
 
     val Palette: ImageVector
-        @Composable get() = CouiIcons.Outlined.DarkLight
+        @Composable get() = ImageVector.vectorResource(R.drawable.lucide_palette)
 
     val PlayArrow: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_play)
@@ -262,6 +274,9 @@ internal object AppGlyph {
 
     val Upload: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_upload)
+
+    val Usb: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.lucide_usb)
 
     val ViewList: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.lucide_list)

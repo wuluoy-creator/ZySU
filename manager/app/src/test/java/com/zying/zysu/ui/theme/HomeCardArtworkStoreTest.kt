@@ -55,15 +55,18 @@ class HomeCardArtworkStoreTest {
         source.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         bitmap.recycle()
 
-        assertEquals(ArtworkImportResult.Success, AppBackgroundPreferences.images.import(context, Uri.fromFile(source)))
+        assertEquals(ArtworkImportResult.Success, AppBackgroundPreferences.import(context, Uri.fromFile(source)))
         AppBackgroundPreferences.setComponentOpacity(context, 0.4f)
         val background = AppBackgroundPreferences.read(context)
         val saved = assertNotNull(background.file)
         assertContentEquals(source.readBytes(), saved.readBytes())
         assertEquals(0.4f, background.componentOpacity)
         assertNull(HomeCardArtworkStore.read(context).file)
-        assertTrue(AppBackgroundPreferences.images.clear(context))
-        assertEquals(AppBackground(componentOpacity = 0.4f), AppBackgroundPreferences.read(context))
+        assertTrue(AppBackgroundPreferences.remove(context))
+        assertEquals(AppBackground(), AppBackgroundPreferences.read(context))
         assertFalse(saved.exists())
+
+        assertEquals(ArtworkImportResult.Success, AppBackgroundPreferences.import(context, Uri.fromFile(source)))
+        assertEquals(1f, AppBackgroundPreferences.read(context).componentOpacity)
     }
 }

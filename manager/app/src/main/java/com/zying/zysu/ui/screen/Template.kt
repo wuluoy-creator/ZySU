@@ -158,7 +158,7 @@ private fun TemplateItem(
                     navigator.navigate(ManagerRoute.TemplateEditor(template, !template.local))
                 },
             container = Color.Transparent,
-            leadingContent = { GlyphTile(AppGlyph.Security) },
+            leadingContent = { GlyphTile(AppGlyph.Description) },
             trailingContent = { Glyph(
                 AppGlyph.NavigateNext,
                 null,

@@ -1160,7 +1160,7 @@ private fun PartitionSelectionCard(
                     label = { AppText(stringResource(R.string.partition_select_boot_set)) },
                     leadingIcon = {
                         Glyph(
-                            AppGlyph.Storage,
+                            AppGlyph.Layers,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -1298,7 +1298,7 @@ private fun PartitionCard(
                     enabled = enabled && !partition.excludeFromBatch,
                 )
             } else {
-                GlyphTile(AppGlyph.Storage)
+                GlyphTile(if (partition.isLogical) AppGlyph.Layers else AppGlyph.HardDrive)
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -1354,11 +1354,7 @@ private fun PartitionCard(
                 )
             }
             Glyph(
-                imageVector = if (partition.isLogical) {
-                    AppGlyph.Layers
-                } else {
-                    AppGlyph.Storage
-                },
+                imageVector = AppGlyph.NavigateNext,
                 contentDescription = null,
                 tint = if (isSelected) {
                     CouiTheme.colorScheme.accent
@@ -1456,7 +1452,7 @@ private fun PartitionActionDialog(
         onDismissRequest = onDismiss,
         leading = {
             Glyph(
-                if (partition.isLogical) AppGlyph.Layers else AppGlyph.Storage,
+                if (partition.isLogical) AppGlyph.Layers else AppGlyph.HardDrive,
                 contentDescription = null,
             )
         },
@@ -1527,7 +1523,7 @@ private fun PartitionActionDialog(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Glyph(
-                        AppGlyph.Upload,
+                        AppGlyph.Download,
                         contentDescription = null,
                     )
                     Spacer(Modifier.width(8.dp))
@@ -1571,7 +1567,7 @@ private fun PartitionActionDialog(
                     ink = ZysuColors.danger,
                 ) {
                     Glyph(
-                        AppGlyph.Download,
+                        AppGlyph.Upload,
                         contentDescription = null,
                     )
                     Spacer(Modifier.width(8.dp))

@@ -445,7 +445,7 @@ fun InstallScreen(
                         hasCustomSelected = true
                         partitionSelectionIndex = index
                     },
-                    icon = AppGlyph.Build,
+                    icon = AppGlyph.HardDrive,
                 )
             }
         }
@@ -473,7 +473,7 @@ fun InstallScreen(
                             )
                         }
                     },
-                    icon = AppGlyph.Build,
+                    icon = AppGlyph.HardDrive,
                 )
             }
         }
@@ -502,7 +502,7 @@ fun InstallScreen(
                     },
                     leadingContent = {
                         Glyph(
-                            AppGlyph.Download,
+                            AppGlyph.Folder,
                             contentDescription = null,
                         )
                     },
@@ -660,7 +660,7 @@ fun InstallScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Glyph(
-                                AppGlyph.DeveloperMode,
+                                AppGlyph.Tune,
                                 contentDescription = null,
                                 tint = CouiTheme.colorScheme.accentOnSurface,
                             )
@@ -855,7 +855,7 @@ fun InstallScreen(
                             },
                             leadingContent = {
                                 Glyph(
-                                    AppGlyph.Folder,
+                                    AppGlyph.HardDrive,
                                     contentDescription = null,
                                 )
                             },
@@ -1066,7 +1066,7 @@ private fun SelectInstallMethod(
                 DetailRow(
                     leadingContent = {
                         Glyph(
-                            AppGlyph.AutoAwesome,
+                            AppGlyph.Memory,
                             contentDescription = null,
                             tint = CouiTheme.colorScheme.accent,
                         )

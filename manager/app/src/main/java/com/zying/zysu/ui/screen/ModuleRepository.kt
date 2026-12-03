@@ -202,7 +202,7 @@ internal fun ModuleRepositoryPage(navigator: ManagerNavigator) {
                         Glyph(AppGlyph.Refresh, stringResource(R.string.refresh))
                     }
                     RepositoryIconButton(onClick = { navigator.navigate(ManagerRoute.RepositorySources) }) {
-                        Glyph(AppGlyph.Storage, stringResource(R.string.repository_sources))
+                        Glyph(AppGlyph.CloudLink, stringResource(R.string.repository_sources))
                     }
                 },
                 accessories = {
@@ -1286,7 +1286,7 @@ private fun RepositoryNotice(title: String, message: String, error: Boolean) {
 private fun RepositoryLinkButton(label: String, url: String, open: (String) -> Unit) {
     RepositoryOutlinedButton(onClick = { open(url) }) {
         Glyph(
-            AppGlyph.Source,
+            AppGlyph.OpenInNew,
             null,
         )
         Spacer(Modifier.width(6.dp))

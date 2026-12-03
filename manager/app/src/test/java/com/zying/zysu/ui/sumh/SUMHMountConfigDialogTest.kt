@@ -59,6 +59,10 @@ class SUMHMountConfigDialogTest {
             SUMHMountConfigDialog("module", "Module", initial, true, "auto", {}, { saved = true },
                 onSave = { id, mode -> requested = id to mode })
         } }
+        val viewport = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
+        val heading = compose.onNodeWithText(text(R.string.sumh_mount_config)).fetchSemanticsNode().boundsInRoot
+        val action = confirm().fetchSemanticsNode().boundsInRoot
+        assertEquals(viewport.center.y, (heading.top + action.bottom) / 2, viewport.height / 10)
         compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
         compose.onNodeWithText("/system/legacy").assertDoesNotExist()
         confirm().assertIsNotEnabled()

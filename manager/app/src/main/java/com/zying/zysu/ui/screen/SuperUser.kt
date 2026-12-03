@@ -170,7 +170,7 @@ internal fun SuperUserPage(navigator: ManagerNavigator) {
                     onQueryChange = { viewModel.search = it },
                     hint = stringResource(R.string.authorization_search_hint),
                     actions = {
-                        AuthorizationShortcut(AppGlyph.Tune, stringResource(R.string.nav_policies), enabled = !busy) {
+                        AuthorizationShortcut(AppGlyph.AdminPanelSettings, stringResource(R.string.nav_policies), enabled = !busy) {
                             navigator.navigate(ManagerRoute.AuthorizationPolicies)
                         }
                         AuthorizationShortcut(AppGlyph.History, stringResource(R.string.nav_records), enabled = !busy) {

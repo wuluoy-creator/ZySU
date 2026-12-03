@@ -27,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
@@ -61,6 +64,10 @@ internal fun ManagerNavDisplay(
     val backStack = navigator.backStack.toList()
     val tabs = ManagerNavigator.tabs
     val details = backStack.dropWhile { it in tabs }
+    val wallpaper = LocalAppBackground.current.file
+    val direction = LocalLayoutDirection.current
+    val distance = with(LocalDensity.current) { 96.dp.roundToPx() }
+    val motion by rememberUpdatedState(ManagerPageMotion(direction, distance, wallpaper != null))
     // Keep tab state and ViewModels when switching tabs. Nav3 still uses the actual
     // back stack below for rendering and back gestures, and popped details are cleared.
     val retainedEntries = rememberDecoratedNavEntries(
@@ -71,7 +78,7 @@ internal fun ManagerNavDisplay(
         ),
         entryProvider = remember(navigator) {
             { route: ManagerRoute ->
-                NavEntry(route) {
+                NavEntry(route, metadata = managerPageTransitions(tabs.indexOf(route)) { motion }) {
                     val tabDockPadding = if (it in ManagerNavigator.tabs) LocalTabDockPadding.current else null
                     CompositionLocalProvider(
                         LocalTabDockPadding provides tabDockPadding,
@@ -88,7 +95,6 @@ internal fun ManagerNavDisplay(
             retainedEntries.drop(tabs.size)
     }
     val style by rememberNavigationBarStyle()
-    val wallpaper = LocalAppBackground.current.file
     val background = CouiTheme.colorScheme.background
     val pageBackground = if (wallpaper == null) background else Color.Transparent
     // Record the scene viewport once for either dock style. The fallback has no blur source.
