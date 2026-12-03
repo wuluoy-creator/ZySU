@@ -262,8 +262,8 @@ bool mount_overlayfs(LayerSelection selected, const std::string& lowest,
     static std::atomic<unsigned long> staging_sequence{0};
     while (layers.size() > kMaxOverlayLayers) {
         const std::size_t split = layers.size() - (kMaxOverlayLayers - 1);
-        std::vector<std::string> tail(layers.begin() + static_cast<std::ptrdiff_t>(split),
-                                      layers.end());
+        const std::vector<std::string> tail(layers.begin() + static_cast<std::ptrdiff_t>(split),
+                                            layers.end());
         layers.resize(split);
         const std::string staging =
             staging_root + "/staging_" +

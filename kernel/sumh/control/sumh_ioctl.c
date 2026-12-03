@@ -910,8 +910,7 @@ static SUMH_NOCFI int sumh_dispatch_cmd(unsigned int cmd, void __user *arg)
 		if (required < SUMH_LIST_RULES_MAX + 1)
 			required += 1;
 		if (required > buf_size) {
-			if (written &&
-			    copy_to_user(list_arg.buf, kbuf, written)) {
+			if (copy_to_user(list_arg.buf, kbuf, written)) {
 				kvfree(kbuf);
 				return -EFAULT;
 			}
@@ -924,12 +923,12 @@ static SUMH_NOCFI int sumh_dispatch_cmd(unsigned int cmd, void __user *arg)
 			return -EOVERFLOW;
 		}
 
-		list_arg.size = written;
-		if (copy_to_user(arg, &list_arg, sizeof(list_arg))) {
+		if (copy_to_user(list_arg.buf, kbuf, written)) {
 			kvfree(kbuf);
 			return -EFAULT;
 		}
-		if (written && copy_to_user(list_arg.buf, kbuf, written)) {
+		list_arg.size = written;
+		if (copy_to_user(arg, &list_arg, sizeof(list_arg))) {
 			kvfree(kbuf);
 			return -EFAULT;
 		}

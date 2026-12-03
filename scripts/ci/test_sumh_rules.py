@@ -20,6 +20,8 @@ def rules_source():
     preamble = r"""
 #define ENOMEM 12
 #define EFAULT 14
+#define EINVAL 22
+#define EOVERFLOW 75
 #define GFP_KERNEL 0
 #define SUMH_IOC_LIST_RULES 1
 #define SUMH_PROTOCOL_VERSION 3
@@ -28,7 +30,20 @@ def rules_source():
 #define SUMH_FEATURE_STATFS_SPOOF 4
 #define SUMH_MOUNT_HIDE_MODE_AGGRESSIVE 1
 #define READ_ONCE(value) (value)
-#define CAPACITY (64 * 1024)
+#define CAPACITY (1024 * 1024)
+#define SUMH_LIST_RULES_MAX (1024U * 1024)
+/* Mirror of the production dump-line helper: the buffer copy is clamped,
+ * while required accumulates the full would-have-written length. */
+#define SUMH_LIST_LINE(fmt, ...)                                               \
+    do {                                                                       \
+        size_t sumh_need = snprintf(NULL, 0, fmt, ##__VA_ARGS__);              \
+        written += scnprintf(kbuf + written, buf_size - written, fmt,          \
+                             ##__VA_ARGS__);                                    \
+        if (sumh_need > (SUMH_LIST_RULES_MAX + 1) - required)                  \
+            required = SUMH_LIST_RULES_MAX + 1;                                \
+        else                                                                   \
+            required += sumh_need;                                             \
+    } while (0)
 struct sumh_syscall_list_arg { char *buf; size_t size; };
 struct sumh_entry { const char *src, *target; int type; };
 struct sumh_hide_entry { const char *path; };
@@ -141,6 +156,38 @@ static int scnprintf(char *out, size_t n, const char *format, ...) {
     if (n) out[written] = 0;
     return written;
 }
+/* Production calls snprintf(NULL, 0, ...) to learn the untruncated length. */
+static int snprintf(char *out, size_t n, const char *format, ...) {
+    __builtin_va_list args;
+    size_t written = 0;
+    (void)out;
+    (void)n;
+    if (rcu_depth != 1) bad_context++;
+    __builtin_va_start(args, format);
+    while (*format) {
+        char digit[2];
+        const char *text;
+        size_t count;
+        if (*format != '%') {
+            text = format++; count = 1;
+        } else {
+            format++;
+            if (*format == 's') {
+                text = __builtin_va_arg(args, const char *); count = strlen(text);
+            } else if (*format == 'd') {
+                int value = __builtin_va_arg(args, int);
+                if (value < 0 || value > 9) bad_context++;
+                digit[0] = '0' + value; text = digit; count = 1;
+            } else {
+                bad_context++; break;
+            }
+            format++;
+        }
+        written += count;
+    }
+    __builtin_va_end(args);
+    return (int)written;
+}
 static void reset(size_t size) {
     request.buf = output; request.size = size;
     memset(output, 'Y', sizeof(output));
@@ -197,12 +244,19 @@ int main(void) {
     reset(CAPACITY + 1);
     CHECK(list_rules(SUMH_IOC_LIST_RULES, &request) == 0);
     CHECK(allocated_size == CAPACITY && request.size == length && frees == 1 && clean());
-    for (size_t size = 0; size <= 8; size++) {
+    /* A zero-size buffer cannot hold any table and is rejected outright. */
+    reset(0);
+    CHECK(list_rules(SUMH_IOC_LIST_RULES, &request) == -EINVAL);
+    CHECK(!contiguous_attempts && !copy_calls && !frees && clean());
+    /* Small buffers signal -EOVERFLOW with the full required size (NUL
+     * included) and copy the clamped prefix instead of silently handing out
+     * a truncated rule table. */
+    for (size_t size = 1; size <= 8; size++) {
         reset(size);
-        CHECK(list_rules(SUMH_IOC_LIST_RULES, &request) == 0);
-        CHECK(request.size == (size ? size - 1 : 0));
-        CHECK(copied_size == request.size && output[request.size] == 'Y');
-        CHECK(!strncmp(output, expected, request.size) && frees == 1 && clean());
+        CHECK(list_rules(SUMH_IOC_LIST_RULES, &request) == -EOVERFLOW);
+        CHECK(request.size == length + 1);
+        CHECK(copied_size == size - 1 && output[copied_size] == 'Y');
+        CHECK(!strncmp(output, expected, copied_size) && frees == 1 && clean());
     }
     /* Built-in protections still report active with an empty rule set and
      * no optional features enabled, including after a rule cleanup. */

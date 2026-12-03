@@ -363,12 +363,12 @@ bool read_mount_table(std::vector<SumhMount>& mounts) {
         size_t end = 0;
         std::string fields[5];
         int count = 0;
-        for (int field = 0; field < 5; ++field) {
+        for (auto& entry : fields) {
             begin = line.find_first_not_of(" \t", end);
             if (begin == std::string::npos)
                 break;
             end = line.find_first_of(" \t", begin);
-            fields[field] = line.substr(begin, end - begin);
+            entry = line.substr(begin, end - begin);
             ++count;
             if (end == std::string::npos)
                 break;
@@ -467,15 +467,27 @@ bool verify_applied_rules(const ModuleMountPlan& batch, const std::string& dump,
         error = std::string("kernel did not confirm ") + kind + " rule for " + path;
         return false;
     };
+    // "kind target source[ ]" — the add dump carries a trailing type token,
+    // merge does not.
+    const auto rule_prefix = [](const char* kind, const std::string& target,
+                                const std::string& source, bool spaced) {
+        std::string prefix = kind;
+        prefix += target;
+        prefix += ' ';
+        prefix += source;
+        if (spaced)
+            prefix += ' ';
+        return prefix;
+    };
     for (const auto& [path, source] : expected_adds) {
         const std::string normalized = kernel_rule_path(path, *mounts);
-        if (normalized != path && has_prefix("add " + normalized + " " + source + " "))
+        if (normalized != path && has_prefix(rule_prefix("add ", normalized, source, true)))
             continue;
-        if (!has_prefix("add " + path + " " + source + " "))
+        if (!has_prefix(rule_prefix("add ", path, source, true)))
             return fail("add", path);
     }
     for (const auto& [path, source] : expected_merges) {
-        if (!has_exact("merge " + path + " " + source))
+        if (!has_exact(rule_prefix("merge ", path, source, false)))
             return fail("merge", path);
     }
     for (const auto& path : expected_hides) {
