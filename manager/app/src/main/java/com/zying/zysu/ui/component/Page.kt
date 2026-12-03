@@ -22,7 +22,7 @@ import com.zying.zysu.ui.util.SnackbarController
 
 internal val LocalPageNotice = staticCompositionLocalOf<SnackbarController?> { null }
 internal val LocalPageTopBar = staticCompositionLocalOf { false }
-internal val LocalPageDock = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
+internal val LocalTabDockPadding = staticCompositionLocalOf<PaddingValues?> { null }
 internal val LocalDestinationVisible = staticCompositionLocalOf { true }
 
 @Composable
@@ -35,7 +35,7 @@ fun Page(
     containerColor: Color = CouiTheme.colorScheme.background,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val dock = LocalPageDock.current
+    val dockPadding = LocalTabDockPadding.current
     val notice = LocalPageNotice.current
     val active = LocalDestinationVisible.current
     val gutter = 24.dp
@@ -45,7 +45,9 @@ fun Page(
         bottomBar = {
             Column {
                 bottomBar()
-                dock?.invoke()
+                if (dockPadding != null) {
+                    Spacer(Modifier.height(dockPadding.calculateBottomPadding()))
+                }
             }
         },
         containerColor = containerColor,

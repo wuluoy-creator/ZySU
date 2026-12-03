@@ -1,6 +1,12 @@
 package com.zying.zysu.ui.component.compat
 
 import android.os.Build
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -13,14 +19,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.icons.CouiIcons
+import com.itos.coui.motion.couiScaleVisibility
+import com.itos.coui.motion.rememberCouiScaleVisibility
 import com.itos.coui.navigation.CouiNavigationItem
 import com.itos.coui.navigation.NavigationBar
 import com.itos.coui.shape.CouiCapsuleShape
@@ -35,7 +44,12 @@ import com.zying.zysu.ui.theme.ZysuColors
 import com.zying.zysu.ui.theme.ZysuType
 
 @Composable
-internal fun TabDock(navigator: ManagerNavigator, route: ManagerRoute, hideCounts: Boolean, interactive: Boolean) {
+internal fun TabDock(
+    route: ManagerRoute,
+    hideCounts: Boolean,
+    visible: Boolean,
+    onSelect: (ManagerRoute) -> Unit,
+) {
     val data = AppData.DataRefreshManager
     val fullFeatured by data.isFullFeatured.collectAsState()
     val grants by data.superuserCount.collectAsState()
@@ -58,35 +72,80 @@ internal fun TabDock(navigator: ManagerNavigator, route: ManagerRoute, hideCount
     }
     val selectedIndex = routes.indexOf(route)
     if (selectedIndex < 0) return
-    val select: (Int) -> Unit = { index -> if (interactive && index != selectedIndex) navigator.navigate(routes[index]) }
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center) {
+    val select: (Int) -> Unit = { index ->
+        if (visible && index != selectedIndex) onSelect(routes[index])
+    }
+    Box(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         if (Build.VERSION.SDK_INT >= 34) {
-            NavigationBar(items = items, selectedIndex = selectedIndex, onSelection = select)
+            NavigationBar(items = items, selectedIndex = selectedIndex, visible = visible, onSelection = select)
         } else {
-            StaticTabDock(items, selectedIndex, interactive, select)
+            FallbackTabDock(items, selectedIndex, visible, select)
         }
     }
 }
 
 @Composable
-private fun StaticTabDock(items: List<CouiNavigationItem>, index: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
+private fun FallbackTabDock(
+    items: List<CouiNavigationItem>,
+    selectedIndex: Int,
+    visible: Boolean,
+    onSelect: (Int) -> Unit,
+) {
     val colors = CouiTheme.colorScheme
-    Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().clip(CouiCapsuleShape).background(colors.surface)
-        .selectableGroup().padding(4.dp)) {
-        items.forEachIndexed { i, item ->
-            val selected = i == index
-            val source = remember { MutableInteractionSource() }
-            val ink = if (selected) colors.accentOnSurface else colors.onSurface
-            Column(Modifier.weight(1f).heightIn(min = 56.dp).clip(CouiCapsuleShape)
-                .background(if (selected) ZysuColors.accentWash else colors.surface)
-                .couiButtonFeedback(interactionSource = source, enabled = enabled)
-                .selectable(selected, source, null, enabled = enabled, role = Role.Tab, onClick = { onSelect(i) })
-                .padding(horizontal = 4.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-            ) {
-                Glyph(if (selected) item.selectedIcon else item.icon, null, tint = ink)
-                AppText(item.title, style = ZysuType.caption, color = ink, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+    val visibility = rememberCouiScaleVisibility(visible)
+    val semantics = if (visible) Modifier.selectableGroup() else Modifier.clearAndSetSemantics {}
+    BoxWithConstraints(
+        Modifier.widthIn(max = 460.dp).fillMaxWidth().couiScaleVisibility(visibility)
+            .clip(CouiCapsuleShape).background(colors.surface).then(semantics).padding(4.dp),
+    ) {
+        val itemWidth = maxWidth / items.size
+        val indicatorOffset = animateDpAsState(
+            targetValue = itemWidth * selectedIndex,
+            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            label = "tab indicator offset",
+        )
+        Box(Modifier.matchParentSize()) {
+            Box(
+                Modifier.offset { IntOffset(indicatorOffset.value.roundToPx(), 0) }
+                    .width(itemWidth).fillMaxHeight().background(ZysuColors.accentWash, CouiCapsuleShape),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            items.forEachIndexed { index, item ->
+                val selected = index == selectedIndex
+                val source = remember { MutableInteractionSource() }
+                val ink by animateColorAsState(
+                    targetValue = if (selected) colors.accentOnSurface else colors.onSurface,
+                    animationSpec = tween(150),
+                    label = "tab color",
+                )
+                Column(
+                    Modifier.weight(1f).heightIn(min = 56.dp).clip(CouiCapsuleShape)
+                        .couiButtonFeedback(interactionSource = source, enabled = visible)
+                        .selectable(selected, source, null, enabled = visible, role = Role.Tab, onClick = { onSelect(index) })
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Crossfade(
+                        targetState = if (selected) item.selectedIcon else item.icon,
+                        animationSpec = tween(150),
+                        label = "tab icon",
+                    ) { icon ->
+                        Glyph(icon, null, tint = ink)
+                    }
+                    AppText(
+                        item.title,
+                        style = ZysuType.caption,
+                        color = ink,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
