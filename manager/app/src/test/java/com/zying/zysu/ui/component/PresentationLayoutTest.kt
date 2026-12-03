@@ -1,7 +1,5 @@
 package com.zying.zysu.ui.component
 
-import com.zying.zysu.ui.component.AppText
-import com.zying.zysu.ui.component.SurfaceBox
 import com.itos.coui.theme.CouiTheme
 import android.app.Application
 import android.graphics.Bitmap
@@ -17,9 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
-import com.zying.zysu.R
-import com.zying.zysu.ui.screen.WorkspaceTabs
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +25,7 @@ import java.io.File
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class, sdk = [35], qualifiers = "w375dp-h900dp-mdpi")
+@Config(application = Application::class, sdk = [33], qualifiers = "w375dp-h900dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PresentationLayoutTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -49,15 +44,18 @@ class PresentationLayoutTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 CouiTheme(darkTheme = dark) {
-                    SurfaceBox(Modifier.fillMaxSize()) {
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            AppText("ZySU")
+                    Page(topBar = {
+                        PageBar(
+                            title = { PageTitle("ZySU") },
+                            accessories = {
+                                PageTabs(listOf("Mount", "Isolation settings", "Active rules", "Kstat", "Maps"), 0, {})
+                            },
+                        )
+                    }) { padding ->
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
                             ListOverview("Installed modules", "12 total · 9 enabled · 2 pending restart",
                                 listOf("All", "Enabled", "Disabled", "Pending restart"), selection.intValue,
                                 { selection.intValue = it })
-
-                            WorkspaceTabs(listOf("Mount", "Isolation settings", "Active rules", "Kstat", "Maps"), 0, {})
                         }
                     }
                 }
