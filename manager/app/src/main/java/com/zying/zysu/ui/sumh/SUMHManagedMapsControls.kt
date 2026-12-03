@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.zying.zysu.R
 import com.zying.zysu.ui.sumh.util.SUMHFeatureSupport
 import com.zying.zysu.ui.sumh.util.SUMHMapsPathError
@@ -75,9 +74,8 @@ internal fun ManagedMapsControls(
     removeTarget?.let { selected ->
         val rule = rules.firstOrNull { it.targetPath == selected }
         if (rule != null) ModalPanel(
+            centered = true,
             onDismissRequest = { removeTarget = null },
-            modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
-            properties = DialogProperties(usePlatformDefaultWidth = false),
             heading = { AppText(stringResource(R.string.sumh_maps_path_remove)) },
             body = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -228,9 +226,8 @@ private fun MapsPathRuleImport(
     }
 
     ModalPanel(
+        centered = true,
         onDismissRequest = onDismiss,
-        modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
         heading = { AppText(stringResource(R.string.sumh_maps_import_title)) },
         body = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -362,9 +359,8 @@ private fun MapsPathRuleEditor(
         onRulesChanged(requireNotNull(candidate))
     }
     ModalPanel(
+        centered = true,
         onDismissRequest = onDismiss,
-        modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
         heading = { AppText(stringResource(if (originalTarget == null) R.string.sumh_maps_path_add else R.string.sumh_maps_path_edit)) },
         body = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

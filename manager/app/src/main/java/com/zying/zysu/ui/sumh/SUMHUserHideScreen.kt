@@ -34,7 +34,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
@@ -434,6 +433,7 @@ internal fun UserHideRulesScreen(
     }
     remove?.let { paths ->
         ModalPanel(
+            centered = true,
             onDismissRequest = { remove = null },
             heading = { AppText(stringResource(R.string.sumh_user_rules_remove_count, paths.size)) },
             body = { LazyColumn(Modifier.heightIn(max = 320.dp)) { items(paths) { AppText(it, Modifier.padding(vertical = 4.dp), fontFamily = FontFamily.Monospace) } } },
@@ -449,6 +449,7 @@ internal fun UserHideRulesScreen(
         )
     }
     if (details && result != null) ModalPanel(
+        centered = true,
         onDismissRequest = { details = false },
         heading = { AppText(stringResource(R.string.sumh_user_rules_result, result.completedCount, result.failedCount)) },
         body = { LazyColumn(Modifier.heightIn(max = 400.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -571,10 +572,8 @@ internal fun UserHideRuleEditor(
     val preview = remember(draft, existing, retryPaths) { previewSUMHHideImport(draft, existing - retryPaths) }
     val pathError = remember(draft) { validateSUMHHidePath(draft) }
     ModalPanel(
+        centered = true,
         onDismissRequest = { if (!busy) onDismiss() },
-        // Bound the editor by the available window instead of the platform's wrap-content width.
-        modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
         heading = { AppText(stringResource(if (original != null) R.string.sumh_rules_edit else if (bulk) R.string.sumh_rules_import else R.string.sumh_user_hide_add)) },
         body = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FormField(

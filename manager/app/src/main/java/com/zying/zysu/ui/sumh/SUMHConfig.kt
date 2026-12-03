@@ -1,6 +1,8 @@
 package com.zying.zysu.ui.sumh
 
 import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.menu.couiMenuAnchor
+import com.itos.coui.menu.rememberCouiMenuAnchor
 import com.itos.coui.layout.Divider
 import com.itos.coui.theme.LocalCouiContentColor
 import com.itos.coui.theme.CouiTheme
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -320,10 +322,11 @@ internal fun LogsTab(
     Column(Modifier.fillMaxSize().padding(vertical = 16.dp)) {
         SUMHLogActions {
             Box(Modifier.weight(1f)) {
+                val sourceAnchor = rememberCouiMenuAnchor()
                 ActionButton(
                     variant = ActionVariant.Tonal,
                     onClick = { sourceExpanded = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().couiMenuAnchor(sourceAnchor),
                 ) {
                     AppText(
                         stringResource(if (showKernelLog) R.string.sumh_logs_kernel else R.string.sumh_logs_daemon),
@@ -338,6 +341,7 @@ internal fun LogsTab(
                 ActionMenu(
                     expanded = sourceExpanded,
                     onDismissRequest = { sourceExpanded = false },
+                    anchor = sourceAnchor,
                 ) {
                     listOf(false, true).forEach { kernel ->
                         add(CouiMenuItem(
@@ -358,7 +362,11 @@ internal fun LogsTab(
             }
 
             Box {
-                GlyphButton(onClick = { filterExpanded = true }) {
+                val filterAnchor = rememberCouiMenuAnchor()
+                GlyphButton(
+                    onClick = { filterExpanded = true },
+                    modifier = Modifier.couiMenuAnchor(filterAnchor),
+                ) {
                     Glyph(
                         AppGlyph.MoreVert,
                         contentDescription = stringResource(R.string.sumh_logs_actions),
@@ -368,6 +376,7 @@ internal fun LogsTab(
                 ActionMenu(
                     expanded = filterExpanded,
                     onDismissRequest = { filterExpanded = false },
+                    anchor = filterAnchor,
                     modifier = Modifier.widthIn(min = 180.dp),
                 ) {
                     add(CouiMenuItem(
@@ -389,54 +398,34 @@ internal fun LogsTab(
                         enabled = !showKernelLog,
                         icon = AppGlyph.Delete,
                     ))
-                    Divider()
-                    Column(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        AppText(
-                            stringResource(R.string.sumh_logs_filter),
-                            style = ZysuType.heading,
-                            color = CouiTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        ChoicePill(
-                            selected = selectedLogLevels.isEmpty(),
-                            onClick = {
-                                selectedLogLevels = emptySet()
-                                filterExpanded = false
-                            },
-                            label = { AppText(stringResource(R.string.sumh_logs_filter_all)) },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        Divider(modifier = Modifier.padding(vertical = 4.dp))
-                        FlowRow(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
+                    add(CouiMenuItem(
+                        value = {},
+                        text = stringResource(R.string.sumh_logs_filter),
+                        dividerBefore = true,
+                        children = buildList {
+                            add(CouiMenuItem(
+                                value = {
+                                    selectedLogLevels = emptySet()
+                                    filterExpanded = false
+                                },
+                                text = stringResource(R.string.sumh_logs_filter_all),
+                                checked = selectedLogLevels.isEmpty(),
+                            ))
                             LogLevel.entries.forEach { level ->
-                                ChoicePill(
-                                    selected = level in selectedLogLevels,
-                                    onClick = {
+                                add(CouiMenuItem(
+                                    value = {
                                         selectedLogLevels = if (level in selectedLogLevels) {
                                             selectedLogLevels - level
                                         } else {
                                             selectedLogLevels + level
                                         }
                                     },
-                                    label = { AppText(stringResource(level.displayNameRes)) },
-                                    leadingIcon = {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(8.dp)
-                                                .background(level.color, shape = CircleShape)
-                                        )
-                                    },
-                                )
+                                    text = stringResource(level.displayNameRes),
+                                    checked = level in selectedLogLevels,
+                                ))
                             }
-                        }
-                    }
+                        },
+                    ))
                 }
             }
         }
@@ -471,7 +460,7 @@ internal fun LogsTab(
                         .graphicsLayer {
                             alpha = (scrollState.value / fadeHeight.toPx()).coerceIn(0f, 1f)
                         }
-                        .background(consoleColor),
+                        .background(Brush.verticalGradient(listOf(consoleColor, consoleColor.copy(alpha = 0f)))),
                 )
 
                 ZysuSnackbar(

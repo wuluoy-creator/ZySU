@@ -1,7 +1,6 @@
 package com.zying.zysu.ui.component
 
 import android.os.Build
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,7 +18,9 @@ import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Scaffold
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
-import com.itos.coui.topappbar.TopAppBar
+import com.itos.coui.theme.LocalCouiTextStyle
+import com.itos.coui.topappbar.CouiTopAppBarDefaults
+import com.itos.coui.topappbar.TopAppBarSurface
 import com.zying.zysu.R
 import com.zying.zysu.ui.util.SnackbarController
 
@@ -89,26 +90,45 @@ fun PageBar(
     search: (@Composable () -> Unit)? = null,
     accessories: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    Column(modifier.pageFrame()) {
-        TopAppBar(
-            title = title,
-            navigationIcon = { CompositionLocalProvider(LocalToolbarActions provides true, content = navigationIcon) },
-            actions = { CompositionLocalProvider(LocalToolbarActions provides true) { actions() } },
-            useCouiBlur = Build.VERSION.SDK_INT >= 33,
-        )
-        if (search != null) {
-            // COUI SearchBar includes the same horizontal margin as the page body.
-            Box(Modifier.fillMaxWidth().background(CouiTheme.colorScheme.background).padding(vertical = 8.dp)) {
-                search()
+    val colors = CouiTopAppBarDefaults.colors()
+    TopAppBarSurface(
+        modifier = modifier.fillMaxWidth(),
+        gradientColor = colors.backgroundColor,
+        gradientSpeed = 3f,
+        useCouiBlur = Build.VERSION.SDK_INT >= 33,
+    ) {
+        Column(Modifier.pageFrame()) {
+            Row(
+                Modifier.fillMaxWidth().windowInsetsPadding(CouiTopAppBarDefaults.windowInsets)
+                    .height(CouiTopAppBarDefaults.height).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CompositionLocalProvider(LocalToolbarActions provides true) {
+                    Box {
+                        CompositionLocalProvider(LocalCouiContentColor provides colors.navigationIconColor, content = navigationIcon)
+                    }
+                    Box(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                        CompositionLocalProvider(
+                            LocalCouiContentColor provides colors.titleColor,
+                            LocalCouiTextStyle provides CouiTopAppBarDefaults.titleTextStyle(),
+                            content = title,
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CompositionLocalProvider(LocalCouiContentColor provides colors.actionIconColor) { actions() }
+                    }
+                }
             }
-        }
-        if (accessories != null) {
-            Column(
-                Modifier.fillMaxWidth().background(CouiTheme.colorScheme.background)
-                    .padding(top = if (search == null) 8.dp else 0.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = accessories,
-            )
+            if (search != null) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { search() }
+            }
+            if (accessories != null) {
+                Column(
+                    Modifier.fillMaxWidth().padding(top = if (search == null) 8.dp else 0.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    content = accessories,
+                )
+            }
         }
     }
 }

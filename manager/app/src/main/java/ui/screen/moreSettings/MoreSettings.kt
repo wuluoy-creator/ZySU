@@ -36,6 +36,7 @@ import com.zying.zysu.ui.util.withRootShell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.screen.moreSettings.component.HomeCardArtworkSetting
 import ui.screen.moreSettings.util.LocaleHelper
 import kotlin.math.roundToInt
 
@@ -117,6 +118,8 @@ private fun AppearanceSettings() {
         PreferenceLink(stringResource(R.string.settings_language), locale?.getDisplayName(locale) ?: system, CouiIcons.Outlined.Translate) {
             if (LocaleHelper.useSystemLanguageSettings) LocaleHelper.launchSystemLanguageSettings(context) else languageDialog = true
         }
+        Divider()
+        HomeCardArtworkSetting()
     }
     PageGroup(title = stringResource(R.string.app_dpi_title), footer = stringResource(R.string.app_dpi_summary)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

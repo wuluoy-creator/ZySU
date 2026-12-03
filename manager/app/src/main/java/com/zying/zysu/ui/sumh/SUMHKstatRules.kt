@@ -17,7 +17,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.zying.zysu.R
 import com.zying.zysu.ui.sumh.util.SUMHFeatureSupport
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as Controller
@@ -157,9 +156,8 @@ internal fun KstatRulesSettings(
     detailTarget?.let { target ->
         val rule = config.kstatRules.firstOrNull { it.targetPath == target }
         if (rule != null) ModalPanel(
+            centered = true,
             onDismissRequest = { detailTarget = null },
-            modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
-            properties = DialogProperties(usePlatformDefaultWidth = false),
             heading = { AppText(stringResource(R.string.sumh_kstat_details)) },
             body = {
                 SelectionContainer {
@@ -188,6 +186,7 @@ internal fun KstatRulesSettings(
     }
     deletingTarget?.let { target ->
         ModalPanel(
+            centered = true,
             onDismissRequest = { deletingTarget = null },
             heading = { AppText(stringResource(R.string.sumh_kstat_remove)) },
             body = { AppText(target, fontFamily = FontFamily.Monospace) },
@@ -233,9 +232,8 @@ private fun KstatRuleEditor(
     }
 
     ModalPanel(
+        centered = true,
         onDismissRequest = onDismiss,
-        modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
         heading = { AppText(stringResource(if (originalTarget == null) R.string.sumh_kstat_add else R.string.sumh_kstat_edit)) },
         body = {
             Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()),

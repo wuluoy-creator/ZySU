@@ -84,6 +84,7 @@ internal fun SuPathSetting(
     if (showDialog) {
         val valid = isValidSuPath(input)
         ModalPanel(
+            centered = true,
             onDismissRequest = { if (!saving) showDialog = false },
             heading = { AppText(title) },
             body = {

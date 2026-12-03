@@ -2,4 +2,5 @@
 <resources>
     <string name="service_card_version">版本号</string>
     <string name="service_card_protocol">协议版本</string>
+    <string name="service_card_details">%1$s 详情</string>
 </resources>

@@ -1,0 +1,50 @@
+package com.zying.zysu.ui.theme
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class HomeCardArtworkStoreTest {
+    @Test fun preservesOriginalImageAndFramingUntilTheUserRemovesIt() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val source = File(context.cacheDir, "home-artwork.png")
+        val bitmap = Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888)
+        bitmap.setPixel(20, 15, Color.RED)
+        source.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        bitmap.recycle()
+
+        assertEquals(ArtworkImportResult.Success, HomeCardArtworkStore.import(context, Uri.fromFile(source)))
+        val frame = HomeCardArtworkTransform(2f, 0.25f, -0.3f)
+        HomeCardArtworkStore.setTransform(context, frame)
+        HomeCardArtworkStore.setCrop(context, false)
+        HomeCardArtworkStore.setOverlayOpacity(context, 0f)
+        val artwork = HomeCardArtworkStore.read(context)
+        val stored = assertNotNull(artwork.file)
+        assertContentEquals(source.readBytes(), stored.readBytes())
+        assertEquals(frame, artwork.transform)
+        assertFalse(artwork.crop)
+        assertEquals(0f, artwork.overlayOpacity)
+        assertTrue(HomeCardArtworkStore.clear(context))
+        assertNull(HomeCardArtworkStore.read(context).file)
+        assertFalse(stored.exists())
+        assertTrue(source.exists())
+    }
+}

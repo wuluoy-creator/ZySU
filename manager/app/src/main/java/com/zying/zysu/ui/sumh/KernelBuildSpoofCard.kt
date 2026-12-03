@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.zying.zysu.R
 import com.zying.zysu.ui.sumh.util.KERNEL_BUILD_EARLY_STAGE
 import com.zying.zysu.ui.sumh.util.KernelBuildState
@@ -153,8 +152,7 @@ private fun KernelBuildSpoofDialog(
     }
 
     ModalPanel(
-        modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp).fillMaxWidth(),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        centered = true,
         onDismissRequest = onDismiss,
         heading = { AppText(stringResource(R.string.sumh_kernel_build_spoof)) },
         body = {

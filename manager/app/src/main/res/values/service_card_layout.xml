@@ -2,4 +2,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="service_card_version">Version</string>
     <string name="service_card_protocol">Protocol</string>
+    <string name="service_card_details">%1$s details</string>
 </resources>

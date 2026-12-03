@@ -54,7 +54,6 @@ import com.zying.zysu.data.repository.RepositoryModule
 import com.zying.zysu.data.repository.RepositoryModuleVersion
 import com.zying.zysu.data.repository.RepositorySource
 import com.zying.zysu.data.repository.displayName
-import com.zying.zysu.ui.component.HomeCardIcon
 import com.zying.zysu.ui.component.DownloadProgressDialog
 import com.zying.zysu.ui.util.download
 import com.zying.zysu.ui.util.DownloadHandle
@@ -301,7 +300,7 @@ private fun RepositoryModuleCard(
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HomeCardIcon(AppGlyph.Inventory2, containerColor = ZysuColors.accentWash)
+                GlyphTile(AppGlyph.Inventory2)
                 Column(Modifier.weight(1f)) {
                     AppText(
                         module.name,

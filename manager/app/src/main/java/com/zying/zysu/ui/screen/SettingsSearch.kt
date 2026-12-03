@@ -50,7 +50,7 @@ internal fun SettingsSearchResults(query: String, contentPadding: PaddingValues,
     val entries = listOf(
         SettingsSearchEntry(SettingsSearchTarget.Appearance, R.string.settings_category_appearance,
             R.string.settings_category_appearance_summary, AppGlyph.Palette,
-            listOf(R.string.theme_mode, R.string.app_dpi_title, R.string.settings_language)),
+            listOf(R.string.theme_mode, R.string.app_dpi_title, R.string.settings_language, R.string.home_card_artwork_title)),
         SettingsSearchEntry(SettingsSearchTarget.Display, R.string.settings_category_display,
             R.string.settings_category_display_summary, AppGlyph.ViewList,
             listOf(R.string.settings_module_description_max_lines, R.string.show_more_module_info,

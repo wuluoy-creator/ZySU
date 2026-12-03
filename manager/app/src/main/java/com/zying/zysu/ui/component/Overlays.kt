@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog as ComposeDialog
 import androidx.compose.ui.window.DialogProperties
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogDefaults
@@ -42,7 +43,7 @@ fun ManagerDialog(
     }
 }
 
-/** A COUI sheet for composite editors, with a pinned action area. */
+/** A composite editor with a bounded body and pinned actions. */
 @Composable
 fun ModalPanel(
     onDismissRequest: () -> Unit,
@@ -55,16 +56,13 @@ fun ModalPanel(
     visible: Boolean = true,
     properties: DialogProperties = DialogProperties(),
     panelColor: Color = CouiTheme.colorScheme.surface,
+    centered: Boolean = false,
 ) {
-    AppSheet(
-        onDismissRequest = { if (properties.dismissOnBackPress || properties.dismissOnClickOutside) onDismissRequest() },
-        modifier = modifier,
-        visible = visible,
-        outsideDismiss = properties.dismissOnClickOutside,
-        draggable = properties.dismissOnClickOutside,
-        surface = panelColor,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val content: @Composable () -> Unit = {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = if (centered) 20.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             if (heading != null || leading != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     leading?.invoke()
@@ -82,6 +80,25 @@ fun ModalPanel(
                 primaryActions()
             }
         }
+    }
+    if (centered) {
+        if (visible) ComposeDialog(onDismissRequest = onDismissRequest, properties = properties) {
+            SurfaceBox(
+                modifier = modifier.widthIn(max = 560.dp).fillMaxWidth(),
+                color = panelColor,
+                shape = CouiDialogDefaults.shape,
+                content = content,
+            )
+        }
+    } else {
+        AppSheet(
+            onDismissRequest = { if (properties.dismissOnBackPress || properties.dismissOnClickOutside) onDismissRequest() },
+            modifier = modifier,
+            visible = visible,
+            outsideDismiss = properties.dismissOnClickOutside,
+            draggable = properties.dismissOnClickOutside,
+            surface = panelColor,
+        ) { content() }
     }
 }
 

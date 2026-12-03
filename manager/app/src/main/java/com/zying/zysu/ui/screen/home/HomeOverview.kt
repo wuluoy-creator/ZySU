@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -15,7 +14,7 @@ import com.itos.coui.layout.Item
 import com.itos.coui.theme.CouiTheme
 import com.zying.zysu.R
 import com.zying.zysu.ui.component.*
-import com.zying.zysu.ui.theme.ZysuColors
+import com.zying.zysu.ui.theme.rememberHomeCardArtwork
 import com.zying.zysu.ui.theme.ZysuType
 
 
@@ -31,38 +30,18 @@ internal fun HomeOverview(
     var detail by remember { mutableStateOf<HomeFact?>(null) }
     val status = state.status
     val palette = CouiTheme.colorScheme
-    val statusColor = if (status.installed && !status.safeMode) ZysuColors.success else ZysuColors.danger
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Panel(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Glyph(CouiIcons.Filled.ShieldCheck, null, Modifier.size(32.dp), tint = statusColor)
-            AppText(status.title, style = ZysuType.pageTitle)
-            status.version?.let { version ->
-                Item(contentPadding = PaddingValues(vertical = 4.dp), onClick = { detail = version },
-                    title = { AppText(version.value, style = ZysuType.supporting) },
-                    trailing = { Glyph(CouiIcons.Outlined.Next, null, tint = palette.onSurfaceVariant) })
-            }
-            if (status.badges.isNotEmpty()) {
-                AppText(status.badges.joinToString(" · "), color = palette.onSurfaceVariant, style = ZysuType.caption)
-            }
-            if (!status.installed || status.needsAuthentication) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!status.installed) ActionButton(onClick = onInstall) { AppText(stringResource(R.string.install)) }
-                    if (status.needsAuthentication) ActionButton(onClick = onAuthenticate, variant = ActionVariant.Tonal) {
-                        AppText(stringResource(R.string.superkey_auth_title))
-                    }
-                }
-            }
-        }
-        val fontScale = LocalDensity.current.fontScale
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth >= 600.dp && fontScale < 1.3f) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    daemon(Modifier.weight(1f)); kernel(Modifier.weight(1f))
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    daemon(Modifier.fillMaxWidth()); kernel(Modifier.fillMaxWidth())
-                }
+        HomeStatusCards(
+            status = status,
+            artwork = rememberHomeCardArtwork(),
+            onInstall = onInstall,
+            onVersionDetails = status.version?.let { version -> { detail = version } },
+            daemon = daemon,
+            kernel = kernel,
+        )
+        if (status.needsAuthentication) {
+            ActionButton(onClick = onAuthenticate, variant = ActionVariant.Tonal) {
+                AppText(stringResource(R.string.superkey_auth_title))
             }
         }
         warnings()

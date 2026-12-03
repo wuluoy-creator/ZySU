@@ -220,7 +220,11 @@ fun DiagnosticsScreen(navigator: ManagerNavigator) {
                     )
                 }
             }
-            1 -> KsuIsValid { SUMHWorkspace(SUMHSection.Logs, pagePadding = padding, logSearch = logSearch) }
+            1 -> KsuIsValid {
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    SUMHWorkspace(SUMHSection.Logs, logSearch = logSearch)
+                }
+            }
             else -> MoreSettingsContent(PreferenceCategory.WebUI, contentPadding = padding)
         }
         }

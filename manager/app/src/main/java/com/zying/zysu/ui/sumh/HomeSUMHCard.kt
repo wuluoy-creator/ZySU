@@ -1,30 +1,21 @@
 package com.zying.zysu.ui.sumh
 
 import com.itos.coui.layout.Divider
-import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.theme.CouiTheme
 import com.zying.zysu.ui.component.compat.AppGlyph
 import com.zying.zysu.ui.theme.*
 import com.zying.zysu.ui.component.*
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.zying.zysu.R
-import com.zying.zysu.ui.component.HomeServiceCardContent
-import com.zying.zysu.ui.component.HomeServiceStatusRow
-import com.zying.zysu.ui.component.HomeServiceValueRow
-import com.zying.zysu.ui.component.HomeCompactServiceContent
-import com.zying.zysu.ui.component.LocalCompactHomeServices
 import com.zying.zysu.ui.screen.home.compactHomeValue
 import com.zying.zysu.ui.sumh.util.SUMHUiAdapter as Controller
 import kotlinx.coroutines.CancellationException
@@ -149,46 +140,39 @@ internal fun SUMHStatusSummaryCard(
     var showFailureDetails by rememberSaveable(failureDetails) { mutableStateOf(false) }
     var showProtocolDetails by rememberSaveable(protocolDescription) { mutableStateOf(false) }
     val canRefresh = refreshEnabled && !loading && unavailableReason == null
-    val cardColors = colors.card
-    val compact = LocalCompactHomeServices.current && !includeRuntimeDetails
-
-    Panel(
-        onClick = onRefresh,
+    HomeServiceCard(
+        title = "SUMH",
+        icon = AppGlyph.Memory,
+        tag = "sumh",
+        label = stringResource(R.string.service_card_protocol),
+        value = protocol?.let { compactHomeValue(it, 24) } ?: "—",
+        status = statusText,
+        statusColor = statusColor,
+        actionLabel = refreshLabel,
+        detailsLabel = homeServiceDetailsLabel("SUMH"),
         enabled = canRefresh,
-        modifier = modifier.heightIn(min = if (compact) 100.dp else 136.dp)
-
-            .semantics {
-                onClick(label = refreshLabel, action = null)
-                stateDescription = statusText
-            },
-        shape = CouiPageDefaults.shape,
-        color = cardColors,
+        onClick = onRefresh,
+        onDetails = { showProtocolDetails = true },
+        statusIcon = {
+            if (loading) {
+                ActivityIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            } else Glyph(
+                when {
+                    unavailableReason != null -> AppGlyph.Lock
+                    hasWarning -> AppGlyph.Warning
+                    available && systemInfo?.viewsEnabled == true -> AppGlyph.Visibility
+                    available && systemInfo?.viewsEnabled == false -> AppGlyph.VisibilityOff
+                    available -> AppGlyph.Layers
+                    else -> AppGlyph.HelpOutline
+                },
+                null,
+                Modifier.size(16.dp),
+                tint = statusColor,
+            )
+        },
+        modifier = modifier,
     ) {
-        val label = stringResource(R.string.service_card_protocol)
-        val displayProtocol = protocol?.let { compactHomeValue(it, 24) } ?: "—"
-        val statusContent: @Composable () -> Unit = {
-            HomeServiceStatusRow(statusText, statusColor, "sumh") {
-                if (loading) {
-                    ActivityIndicator(
-                        Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else Glyph(
-                    when {
-                        unavailableReason != null -> AppGlyph.Lock
-                        hasWarning -> AppGlyph.Warning
-                        available && systemInfo?.viewsEnabled == true -> AppGlyph.Visibility
-                        available && systemInfo?.viewsEnabled == false -> AppGlyph.VisibilityOff
-                        available -> AppGlyph.Layers
-                        else -> AppGlyph.HelpOutline
-                    },
-                    null,
-                    Modifier.size(16.dp),
-                    tint = statusColor,
-                )
-            }
-        }
-        val supportingContent: @Composable ColumnScope.() -> Unit = {
+        if (includeRuntimeDetails) {
             if (!loading && unavailableReason == null && failureDetails != null) {
                 Column {
                     ActionButton(
@@ -213,48 +197,24 @@ internal fun SUMHStatusSummaryCard(
                     }
                 }
             }
-            if (includeRuntimeDetails && !loading && loadError == null &&
-                unavailableReason == null && systemInfo != null
-            ) {
+            if (!loading && loadError == null && unavailableReason == null && systemInfo != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Divider(color = colors.outlineVariant)
                     SUMHRuntimeDetails(systemInfo, includeKernel)
                 }
             }
         }
-        if (compact) {
-            HomeCompactServiceContent(
-                title = "SUMH", description = titleDescription, icon = AppGlyph.Memory,
-                enabled = canRefresh, tag = "sumh", label = label, value = displayProtocol,
-                valueDescription = protocolDescription, onDetails = { showProtocolDetails = true },
-                status = statusContent, supporting = supportingContent,
-            )
-        } else {
-            HomeServiceCardContent(
-                title = "SUMH", description = titleDescription, icon = AppGlyph.Memory,
-                enabled = canRefresh, tag = "sumh",
-                value = {
-                    HomeServiceValueRow(label, displayProtocol, protocolDescription, "sumh") { showProtocolDetails = true }
-                },
-                status = statusContent, supporting = supportingContent,
-            )
-        }
     }
     if (showProtocolDetails) {
-        ModalPanel(
+        ManagerDialog(
+            title = titleDescription,
             onDismissRequest = { showProtocolDetails = false },
-            heading = { AppText(titleDescription) },
-            body = {
-                SelectionContainer {
-                    AppText(listOfNotNull(protocolDescription, failureDetails, unavailableReason).distinct().joinToString("\n\n"),
-                        Modifier.verticalScroll(rememberScrollState()))
-                }
-            },
-            primaryActions = { ActionButton(
-                variant = ActionVariant.Quiet,
-                onClick = { showProtocolDetails = false },
-            ) { AppText(stringResource(android.R.string.ok)) } },
-        )
+            primary = CouiDialogAction(stringResource(android.R.string.ok), { showProtocolDetails = false }),
+        ) {
+            SelectionContainer {
+                AppText(listOfNotNull(protocolDescription, failureDetails, unavailableReason).distinct().joinToString("\n\n"))
+            }
+        }
     }
 }
 
