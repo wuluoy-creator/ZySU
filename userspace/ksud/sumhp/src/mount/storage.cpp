@@ -1,4 +1,5 @@
 #include "mount/storage.hpp"
+#include "core/restorecon.hpp"
 #include "core/runtime.hpp"
 #include "sumhp/embedded.hpp"
 #include "utils.hpp"
@@ -325,6 +326,9 @@ Handle setup(const Config& config) {
             mlog("storage: erofs image missing (" + erofs_img + "); build it at install time");
             return h;
         }
+        // Loop workers read backing images in kernel context; without the
+        // unconstrained ksu_file label the mount dies on read denials.
+        (void)ksud::lsetfilecon(erofs_img, ksud::KSU_CON);
         if (!run_tool({"mount", "-t", "erofs", "-o", "loop,ro", erofs_img, h.content_dir})) {
             mlog("storage: mount erofs image failed", logging::Level::Error);
             return h;
@@ -397,6 +401,10 @@ Handle setup(const Config& config) {
         mlog("storage: " + metadata_error, logging::Level::Error);
         return h;
     }
+    // Loop workers read the backing image in kernel context; without the
+    // unconstrained ksu_file label the mount dies on read denials (the
+    // image inherits adb_data_file from the parent directory otherwise).
+    (void)ksud::lsetfilecon(img, ksud::KSU_CON);
     if (!run_tool({"mount", "-t", "ext4", "-o", "loop,rw,noatime", img, h.content_dir})) {
         mlog("storage: mount ext4 image failed", logging::Level::Error);
         return h;
