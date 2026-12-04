@@ -772,13 +772,13 @@ static SUMH_NOCFI int sumh_view_statx(int dfd, struct filename *filename,
 	if (flags & AT_EMPTY_PATH) {
 		struct fd fd = fdget_raw(dfd);
 
-		if (!fd_file(fd)) {
+		if (!fd.file) {
 			/* The native call already succeeded; keep its result
 			 * rather than contradicting it. */
 			fdput(fd);
 			goto out;
 		}
-		resolved = fd_file(fd)->f_path;
+		resolved = fd.file->f_path;
 		path_get(&resolved);
 		fdput(fd);
 	} else {

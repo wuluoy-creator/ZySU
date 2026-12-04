@@ -922,7 +922,7 @@ typedef unsigned int u32;
 #define LOOKUP_FOLLOW 1
 #define LOOKUP_AUTOMOUNT 2
 struct filename { const char *name; };
-struct fd { struct file *f; };
+struct fd { struct file *file; };
 struct sumh_view_guard { int unused; };
 struct mount { void *mnt_ns; struct mount *parent; bool hidden; int refs; int mnt_id; };
 struct path { struct mount *mnt; void *dentry; };
@@ -983,7 +983,6 @@ static struct fd fdget_raw(int dfd) {
     return (struct fd){ fd_path.dentry ? &opened_file : NULL };
 }
 static void fdput(struct fd fd) { (void)fd; }
-static struct file *fd_file(struct fd fd) { return fd.f; }
 static void path_get(struct path *p) { p->mnt->refs++; }
 static void path_put(struct path *p) {
     if (--p->mnt->refs < 1) bad_lifetime++;
