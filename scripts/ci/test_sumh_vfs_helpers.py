@@ -995,6 +995,142 @@ int main(void) {
     ingress = ingress.replace("unsigned long", "__UINTPTR_TYPE__")
     return COMMON + preamble + wrapper + ingress + body
 
+
+
+def projected_mnt_id_source():
+    preamble = r"""
+typedef unsigned int u32;
+typedef unsigned long long u64;
+#define EINVAL 22
+#define ENOMEM 12
+#define EAGAIN 11
+#define EOPNOTSUPP 95
+#define SEQ_SKIP 1
+#define GFP_KERNEL 0
+#define SUMH_VIEW_LINE_MAX 128
+#define SUMH_VIEW_MAX_DEPTH 8
+#define READ_ONCE(v) (v)
+#define CONFIG_ARM64
+struct sumh_view_guard { int unused; };
+struct mount { void *mnt_ns; struct mount *parent; bool hidden; int refs; int mnt_id; };
+struct path { struct mount *mnt; void *dentry; };
+struct fs_struct { struct path root; };
+struct nsproxy { void *mnt_ns; };
+struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
+struct file { void *f_cred; };
+struct seq_file { struct file *file; size_t size; void *buf, *private; };
+struct proc_mounts { void *ns; struct path root; };
+static struct task_struct task, *current = &task;
+static struct fs_struct fs;
+static struct nsproxy ns;
+static struct mount visible, hidden, nested;
+static int *sumh_namespace_sem, lock_depth, allocs, frees;
+static int alloc_fail, lock_fail, classify_error;
+static int atomic_context, irq_context, bad_lifetime;
+static int mount_view_target = 1, sumh_getattr_ready = 1;
+static bool sumh_policy_current_is_mount_view_target(void) { return mount_view_target; }
+static void *current_cred(void) { return NULL; }
+static int in_atomic(void) { return atomic_context; }
+static int irqs_disabled(void) { return irq_context; }
+static struct mount *real_mount(struct mount *m) { return m; }
+static char allocation[SUMH_VIEW_LINE_MAX];
+static void *kvmalloc(size_t n, int flags) {
+    (void)n; (void)flags; allocs++; return alloc_fail ? NULL : allocation;
+}
+static void kvfree(void *p) { if (p != allocation) bad_lifetime++; frees++; }
+static void path_get(struct path *p) { p->mnt->refs++; }
+static void path_put(struct path *p) {
+    if (--p->mnt->refs < 1) bad_lifetime++;
+}
+static void get_fs_root(struct fs_struct *f, struct path *p) {
+    *p = f->root; path_get(p);
+}
+static bool down_read_trylock(int *sem) {
+    (void)sem; if (lock_fail) return false; lock_depth++; return true;
+}
+static void up_read(int *sem) { (void)sem; lock_depth--; }
+static int sumh_view_mount_hidden(struct seq_file *s, const struct path *p,
+                                  const struct path *r, bool *is_hidden) {
+    (void)s; (void)r;
+    if (lock_depth != 1 || p->mnt->refs < 2) bad_lifetime++;
+    *is_hidden = p->mnt->hidden;
+    return p->mnt == &visible ? classify_error : 0;
+}
+static bool sumh_view_follow_up(struct path *p) {
+    if (lock_depth != 1) bad_lifetime++;
+    if (!p->mnt->parent) return false;
+    struct mount *parent = p->mnt->parent;
+    path_put(p); p->mnt = parent; p->dentry = parent; path_get(p);
+    return true;
+}
+static void reset(void) {
+    ns.mnt_ns = &ns;
+    visible = (struct mount){ &ns, NULL, false, 1, 700 };
+    hidden = (struct mount){ &ns, &visible, true, 1, 800 };
+    nested = (struct mount){ &ns, &hidden, true, 1, 900 };
+    fs.root = (struct path){ &visible, &visible };
+    task = (struct task_struct){ &fs, &ns, &task };
+    lock_depth = allocs = frees = bad_lifetime = 0;
+    alloc_fail = lock_fail = classify_error = 0;
+    atomic_context = irq_context = 0;
+    mount_view_target = 1;
+    sumh_getattr_ready = 1;
+}
+static bool clean(void) {
+    return !lock_depth && !bad_lifetime &&
+        visible.refs == 1 && hidden.refs == 1 && nested.refs == 1;
+}
+"""
+    wrapper = function("kernel/sumh/features/sumh_vfs_view.c",
+                       "int sumh_view_projected_mnt_id(")
+    body = r"""
+int main(void) {
+    struct path path;
+    u64 mnt_id = 0;
+
+    /* A hidden mount projects to its visible ancestor. */
+    reset(); path = (struct path){ &hidden, &hidden };
+    CHECK(sumh_view_projected_mnt_id(&path, &mnt_id) == 0);
+    CHECK(mnt_id == 700 && clean());
+    CHECK(allocs == 1 && frees == 1);
+
+    /* Binds inside a skeleton cross both hidden layers. */
+    reset(); path = (struct path){ &nested, &nested };
+    CHECK(sumh_view_projected_mnt_id(&path, &mnt_id) == 0);
+    CHECK(mnt_id == 700 && clean());
+
+    /* A visible mount keeps its own ID. */
+    reset(); path = (struct path){ &visible, &visible };
+    CHECK(sumh_view_projected_mnt_id(&path, &mnt_id) == 0);
+    CHECK(mnt_id == 700 && clean());
+
+    /* Non-target readers are rejected without touching anything. */
+    reset(); mount_view_target = 0;
+    path = (struct path){ &hidden, &hidden };
+    CHECK(sumh_view_projected_mnt_id(&path, &mnt_id) == -EINVAL);
+    CHECK(!allocs && clean());
+    mount_view_target = 1;
+
+    /* Degraded contexts and failed walks keep -EOPNOTSUPP / -EAGAIN. */
+    reset(); sumh_getattr_ready = 0;
+    CHECK(sumh_view_projected_mnt_id(&path, &mnt_id) == -EOPNOTSUPP && clean());
+    sumh_getattr_ready = 1;
+    reset(); atomic_context = 1;
+    CHECK(sumh_view_projected_mnt_id(&path, &mnt_id) == -EOPNOTSUPP && clean());
+    reset(); alloc_fail = 1;
+    CHECK(sumh_view_projected_mnt_id(&path, &mnt_id) == -ENOMEM && !frees && clean());
+    reset(); lock_fail = 1;
+    CHECK(sumh_view_projected_mnt_id(&path, &mnt_id) == -EOPNOTSUPP);
+    CHECK(allocs == frees && clean());
+    reset(); classify_error = -EAGAIN;
+    CHECK(sumh_view_projected_mnt_id(&path, &mnt_id) == -EAGAIN);
+    CHECK(allocs == frees && clean());
+    return 0;
+}
+"""
+    return COMMON + preamble + wrapper + body
+
+
 def statx_source():
     preamble = r"""
 typedef unsigned int u32;
@@ -1484,5 +1620,6 @@ if __name__ == "__main__":
     run_test(compiler, "statfs", statfs_source())
     run_test(compiler, "getattr", getattr_source())
     run_test(compiler, "statx-path", statx_path_source())
+    run_test(compiler, "projected-mnt-id", projected_mnt_id_source())
     run_test(compiler, "statx", statx_source())
     run_test(compiler, "directory", directory_source())

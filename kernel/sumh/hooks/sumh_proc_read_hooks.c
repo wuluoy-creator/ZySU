@@ -34,6 +34,7 @@
 #include "sumh_path_policy.h"
 #include "sumh_proc_read_hooks.h"
 #include "sumh_fake_mountinfo.h"
+#include "sumh_vfs_view.h"
 #include "sumh_vnode.h"
 #include "feature/kernel_umount.h"
 #include "policy/allowlist.h"
@@ -51,6 +52,7 @@ enum sumh_proc_proxy_kind {
 	SUMH_PROC_PROXY_MOUNTSTATS,
 	SUMH_PROC_PROXY_MAPS,
 	SUMH_PROC_PROXY_MOUNTINFO_GROUPS,
+	SUMH_PROC_PROXY_FDINFO,
 };
 
 /*
@@ -107,6 +109,9 @@ struct sumh_mount_file_proxy {
 	bool mountinfo_checked;
 	int mountinfo_error;
 	struct sumh_mi_snapshot *mountinfo_snapshot;
+	/* /proc/self/fdinfo/<fd>: the descriptor whose mount ID line is
+	 * projected to the visible ancestor mount. */
+	int fdinfo_fd;
 };
 
 static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,
@@ -119,6 +124,11 @@ static int sumh_filter_mountstats_lines(struct sumh_mount_file_proxy *proxy,
 					size_t dst_size, size_t *written,
 					bool *changed, bool *valid,
 					enum sumh_policy_scope scope);
+static int sumh_filter_fdinfo_lines(struct sumh_mount_file_proxy *proxy,
+				    const char *src, size_t len, char *dst,
+				    size_t dst_size, size_t *written,
+				    bool *changed, bool *valid,
+				    enum sumh_policy_scope scope);
 
 static LIST_HEAD(sumh_proxy_list);
 static DEFINE_SPINLOCK(sumh_proxy_list_lock);
@@ -144,6 +154,27 @@ static SUMH_NOCFI int sumh_mount_proxy_release(struct inode *inode,
 /* The opened /proc/<pid>/maps dentry's parent is the pid directory. During
  * path resolution "self" and "thread-self" are already expanded to the
  * numeric directory, so the parent name is normally the task pid string. */
+static pid_t sumh_proc_dir_vnr(const struct dentry *dir)
+{
+	const unsigned char *name;
+	unsigned int len, i;
+	pid_t pid;
+
+	if (!dir)
+		return -1;
+	name = (const unsigned char *)dir->d_name.name;
+	len = dir->d_name.len;
+	if (!len || len > 10)
+		return -1;
+	pid = 0;
+	for (i = 0; i < len; i++) {
+		if (name[i] < '0' || name[i] > '9')
+			return -1;
+		pid = pid * 10 + (name[i] - '0');
+	}
+	return pid;
+}
+
 static pid_t sumh_proc_file_tgid(struct file *file)
 {
 	struct dentry *parent;
@@ -200,6 +231,25 @@ sumh_proc_proxy_kind_for_file(struct file *file,
 		return name->len == 9	? SUMH_PROC_PROXY_MOUNTINFO
 		       : name->len == 6 ? SUMH_PROC_PROXY_MOUNTS
 					: SUMH_PROC_PROXY_MOUNTSTATS;
+	/* /proc/self/fdinfo/<fd> publishes the open file's mount ID; project it
+	 * for view readers so the "opened path" oracle cannot contradict
+	 * the filtered mount table. The grandparent task directory names the
+	 * reader (self/thread-self resolve to numeric dirs). */
+	if (sumh_policy_current_is_mount_view_target() &&
+	    sumh_fake_mi_active()) {
+		struct dentry *parent =
+		    READ_ONCE(file->f_path.dentry->d_parent);
+		struct dentry *grand =
+		    parent ? READ_ONCE(parent->d_parent) : NULL;
+		const struct qstr *pname = parent ? &parent->d_name : NULL;
+		pid_t vnr = sumh_proc_dir_vnr(grand);
+
+		if (pname && pname->len == 6 &&
+		    !memcmp(pname->name, "fdinfo", 6) &&
+		    (vnr == task_tgid_vnr(current) ||
+		     vnr == task_pid_vnr(current)))
+			return SUMH_PROC_PROXY_FDINFO;
+	}
 	if (ksu_is_unshare_mnt_enabled() && name->len == 9 &&
 	    !memcmp(name->name, "mountinfo", 9) &&
 	    sumh_policy_uid_should_umount(__kuid_val(task_uid(current))))
@@ -291,7 +341,8 @@ static bool sumh_mount_proxy_filter_active(struct sumh_mount_file_proxy *proxy)
 		      ksu_is_unshare_mnt_enabled())) ||
 		    (scope != SUMH_POLICY_SCOPE_SPOOF &&
 		     sumh_policy_current_is_mount_view_target());
-	if (proxy->kind == SUMH_PROC_PROXY_MOUNTSTATS)
+	if (proxy->kind == SUMH_PROC_PROXY_MOUNTSTATS ||
+	    proxy->kind == SUMH_PROC_PROXY_FDINFO)
 		active = scope != SUMH_POLICY_SCOPE_SPOOF &&
 			 sumh_policy_current_is_mount_view_target();
 	if (active)
@@ -475,7 +526,8 @@ static ssize_t sumh_mount_proxy_stream_fill(struct sumh_mount_file_proxy *proxy,
 
 		if (complete_len > 0) {
 			if (proxy->kind == SUMH_PROC_PROXY_MAPS ||
-			    proxy->kind == SUMH_PROC_PROXY_MOUNTSTATS) {
+			    proxy->kind == SUMH_PROC_PROXY_MOUNTSTATS ||
+			    proxy->kind == SUMH_PROC_PROXY_FDINFO) {
 				if (proxy->kind == SUMH_PROC_PROXY_MOUNTSTATS) {
 					/* Filter against the same filtered
 					 * mount table the mountinfo/mounts
@@ -506,8 +558,18 @@ static ssize_t sumh_mount_proxy_stream_fill(struct sumh_mount_file_proxy *proxy,
 							->stream_filtered_capacity,
 						    &new_len, &maps_changed,
 						    &maps_valid, proxy->scope);
-					else
+					else if (proxy->kind ==
+						 SUMH_PROC_PROXY_MOUNTSTATS)
 						ret = sumh_filter_mountstats_lines(
+						    proxy, proxy->stream_raw,
+						    complete_len,
+						    proxy->stream_filtered,
+						    proxy
+							->stream_filtered_capacity,
+						    &new_len, &maps_changed,
+						    &maps_valid, proxy->scope);
+					else
+						ret = sumh_filter_fdinfo_lines(
 						    proxy, proxy->stream_raw,
 						    complete_len,
 						    proxy->stream_filtered,
@@ -1066,7 +1128,8 @@ static int sumh_mount_proxy_install_file(struct file *file,
 		return -ESHUTDOWN;
 	if ((kind == SUMH_PROC_PROXY_MOUNTINFO ||
 	     kind == SUMH_PROC_PROXY_MOUNTS ||
-	     kind == SUMH_PROC_PROXY_MOUNTSTATS) &&
+	     kind == SUMH_PROC_PROXY_MOUNTSTATS ||
+	     kind == SUMH_PROC_PROXY_FDINFO) &&
 	    !sumh_policy_current_is_mount_view_target())
 		return -EINVAL;
 	if (kind == SUMH_PROC_PROXY_MAPS && scope != SUMH_POLICY_SCOPE_VIEW &&
@@ -1085,6 +1148,15 @@ static int sumh_mount_proxy_install_file(struct file *file,
 	 * processes. Borrowing another task's table breaks mount-ID lookups.
 	 */
 	proxy->scope = scope;
+	proxy->fdinfo_fd = -1;
+	if (kind == SUMH_PROC_PROXY_FDINFO) {
+		/* The fdinfo dentry names the descriptor it describes. */
+		proxy->fdinfo_fd = (int)sumh_proc_dir_vnr(file->f_path.dentry);
+		if (proxy->fdinfo_fd < 0) {
+			kfree(proxy);
+			return -EINVAL;
+		}
+	}
 	if (kind == SUMH_PROC_PROXY_MAPS) {
 		pid_t maps_pid = sumh_proc_file_tgid(file);
 
@@ -1374,6 +1446,78 @@ static int sumh_filter_mountstats_lines(struct sumh_mount_file_proxy *proxy,
 		in += line_len;
 	}
 	proxy->mountstats_drop = dropping;
+	*written = out;
+	return 0;
+}
+
+/* fdinfo prints one "mnt_id:\t<id>" line per descriptor; replace the id
+ * with the visible ancestor mount's one so the opened-path oracle cannot
+ * observe the hidden mount. Any projection failure keeps the native line. */
+static int sumh_filter_fdinfo_lines(struct sumh_mount_file_proxy *proxy,
+				    const char *src, size_t len, char *dst,
+				    size_t dst_size, size_t *written,
+				    bool *changed, bool *valid,
+				    enum sumh_policy_scope scope)
+{
+	static const char mnt_prefix[] = "mnt_id:\t";
+	size_t in = 0, out = 0;
+
+	(void)scope;
+	*changed = false;
+	*valid = true;
+	while (in < len) {
+		const char *newline = memchr(src + in, '\n', len - in);
+		size_t line_len =
+		    (newline ? (size_t)(newline - (src + in)) : len - in) + 1;
+		size_t copy = newline ? line_len : line_len - 1;
+
+		if (line_len > sizeof(mnt_prefix) - 1 &&
+		    !memcmp(src + in, mnt_prefix, sizeof(mnt_prefix) - 1)) {
+			struct file *target = NULL;
+			u64 projected = 0;
+			bool replaced = false;
+
+			if (proxy->fdinfo_fd >= 0)
+				target = fget(proxy->fdinfo_fd);
+			if (target) {
+				if (!sumh_view_projected_mnt_id(&target->f_path,
+								&projected) &&
+				    projected) {
+					char number[24];
+					int n = scnprintf(
+					    number, sizeof(number), "%llu",
+					    (unsigned long long)projected);
+					size_t keep = sizeof(mnt_prefix) - 1;
+
+					if (out + keep + n + 1 > dst_size) {
+						fput(target);
+						return -ENOSPC;
+					}
+					memcpy(dst + out, mnt_prefix, keep);
+					memcpy(dst + out + keep, number, n);
+					dst[out + keep + n] = '\n';
+					out += keep + n + 1;
+					replaced = true;
+					*changed = true;
+				}
+				fput(target);
+			}
+			if (replaced) {
+				if (!newline)
+					break;
+				in += line_len;
+				continue;
+			}
+		}
+
+		if (out + copy > dst_size)
+			return -ENOSPC;
+		memcpy(dst + out, src + in, copy);
+		out += copy;
+		if (!newline)
+			break;
+		in += line_len;
+	}
 	*written = out;
 	return 0;
 }

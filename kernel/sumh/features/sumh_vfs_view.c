@@ -854,6 +854,66 @@ bool sumh_statx_view_available(void)
 	return READ_ONCE(sumh_view_statx_ready);
 }
 
+/* Project a mount-view reader's path to the visible ancestor mount the
+ * filtered mountinfo view attributes it to, and publish that mount's ID.
+ * Used by the fdinfo proxy: /proc/self/fdinfo/<fd> prints the mount ID of
+ * the open file's own mount, which leaks hidden mounts that the filtered
+ * mount table no longer lists. */
+int sumh_view_projected_mnt_id(const struct path *path, u64 *mnt_id_out)
+{
+	struct path root, projected;
+	struct file file = {.f_cred = current_cred()};
+	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
+	struct proc_mounts view = {};
+	bool hidden = false;
+	int ret, depth;
+
+	if (!path || !path->mnt || !mnt_id_out ||
+	    !sumh_policy_current_is_mount_view_target())
+		return -EINVAL;
+	if (in_atomic() || irqs_disabled() || !current->fs ||
+	    !current->nsproxy || !READ_ONCE(sumh_getattr_ready))
+		return -EOPNOTSUPP;
+	seq.buf = kvmalloc(seq.size, GFP_KERNEL);
+	if (!seq.buf)
+		return -ENOMEM;
+	get_fs_root(current->fs, &root);
+	projected = *path;
+	path_get(&projected);
+	view.ns = current->nsproxy->mnt_ns;
+	view.root = root;
+	seq.private = &view;
+	/* Keep the native mount ID when the namespace lock is busy. */
+	if (!down_read_trylock(sumh_namespace_sem))
+		goto out_paths;
+	for (depth = 0; depth < SUMH_VIEW_MAX_DEPTH; depth++) {
+		if (real_mount(projected.mnt)->mnt_ns != view.ns)
+			break;
+		ret = sumh_view_mount_hidden(&seq, &projected, &root, &hidden);
+		if (ret == SEQ_SKIP) {
+			ret = 0;
+			break;
+		}
+		if (ret || !hidden)
+			break;
+		if (!sumh_view_follow_up(&projected))
+			break;
+	}
+	up_read(sumh_namespace_sem);
+	if (ret == -EAGAIN || depth == SUMH_VIEW_MAX_DEPTH)
+		goto out_paths;
+	*mnt_id_out = real_mount(projected.mnt)->mnt_id;
+	path_put(&projected);
+	path_put(&root);
+	kvfree(seq.buf);
+	return 0;
+out_paths:
+	path_put(&projected);
+	path_put(&root);
+	kvfree(seq.buf);
+	return ret == -EAGAIN ? -EAGAIN : -EOPNOTSUPP;
+}
+
 static int sumh_view_register(struct kprobe *probe, const char *name)
 {
 	probe->symbol_name = name;

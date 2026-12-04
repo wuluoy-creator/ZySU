@@ -93,7 +93,7 @@ def policy_source():
 #define sumh_log(...) ((void)0)
 enum sumh_policy_scope { SUMH_POLICY_SCOPE_NONE, SUMH_POLICY_SCOPE_VIEW, SUMH_POLICY_SCOPE_SPOOF };
 enum sumh_proc_proxy_kind { SUMH_PROC_PROXY_NONE, SUMH_PROC_PROXY_MOUNTINFO, SUMH_PROC_PROXY_MOUNTS, SUMH_PROC_PROXY_MOUNTSTATS,
-                           SUMH_PROC_PROXY_MAPS, SUMH_PROC_PROXY_MOUNTINFO_GROUPS };
+                           SUMH_PROC_PROXY_MAPS, SUMH_PROC_PROXY_MOUNTINFO_GROUPS, SUMH_PROC_PROXY_FDINFO };
 struct task_struct { uid_t uid; } task;
 static struct task_struct *current = &task;
 struct super_block { unsigned long s_magic; };
@@ -101,6 +101,21 @@ struct inode { struct super_block *i_sb; };
 struct qstr { const char *name; unsigned int len; };
 struct dentry { struct qstr d_name; struct dentry *d_parent; };
 struct path { struct dentry *dentry; };
+static pid_t sumh_proc_dir_vnr(const struct dentry *dir) {
+    const unsigned char *name;
+    unsigned int len, i;
+    pid_t pid;
+    if (!dir) return -1;
+    name = (const unsigned char *)dir->d_name.name;
+    len = dir->d_name.len;
+    if (!len || len > 10) return -1;
+    pid = 0;
+    for (i = 0; i < len; i++) {
+        if (name[i] < '0' || name[i] > '9') return -1;
+        pid = pid * 10 + (name[i] - '0');
+    }
+    return pid;
+}
 struct file_operations {
     void *owner;
     void (*read)(void), (*read_iter)(void), (*splice_read)(void), (*llseek)(void);
@@ -117,6 +132,7 @@ struct sumh_mount_file_proxy {
     bool stream_failed;
     int orig_f_mode, node, state, filter_invalidated, stream_lock;
     long stream_orig_pos, stream_user_pos, stream_generation;
+    int fdinfo_fd;
 };
 static int sumh_enabled = 1, sumh_feature_enabled_mask, resolving, allowed, umount_app;
 static int unshare_mnt, webview_umount;
@@ -1160,6 +1176,153 @@ int main(void) {
     return COMMON + PRIMITIVES + preamble + bodies + body
 
 
+
+
+def fdinfo_source():
+    preamble = r"""
+#define ENOSPC 28
+typedef unsigned long long u64;
+enum sumh_policy_scope { SUMH_POLICY_SCOPE_NONE, SUMH_POLICY_SCOPE_VIEW, SUMH_POLICY_SCOPE_SPOOF };
+struct path { void *mnt; void *dentry; };
+struct file { struct path f_path; };
+struct sumh_mount_file_proxy { int unused; int fdinfo_fd; };
+static struct file target_file;
+static int fd_present = 1, projected_fail;
+static u64 projected_value = 777;
+static int sumh_view_projected_mnt_id(const struct path *path, u64 *out) {
+    (void)path;
+    if (projected_fail) return -22;
+    *out = projected_value;
+    return 0;
+}
+static struct file *fget(int fd) {
+    (void)fd;
+    return fd_present ? &target_file : (struct file *)0;
+}
+static void fput(struct file *f) { (void)f; }
+static int scnprintf(char *buf, size_t size, const char *fmt, ...) {
+    __builtin_va_list ap;
+    unsigned long long value;
+    int n = 0;
+    __builtin_va_start(ap, fmt);
+    while (*fmt) {
+        if (fmt[0] == '%' && fmt[1] == 'l' && fmt[2] == 'l' && fmt[3] == 'u') {
+            char tmp[24];
+            int i = 0;
+            value = __builtin_va_arg(ap, unsigned long long);
+            do { tmp[i++] = (char)('0' + value % 10); value /= 10; } while (value);
+            while (i > 0 && n < (int)size - 1) buf[n++] = tmp[--i];
+            fmt += 4;
+        } else {
+            if (n < (int)size - 1) buf[n++] = *fmt;
+            fmt++;
+        }
+    }
+    __builtin_va_end(ap);
+    if (size) buf[n] = 0;
+    return n;
+}
+"""
+    bodies = extract("kernel/sumh/hooks/sumh_proc_read_hooks.c",
+                     "sumh_filter_fdinfo_lines")
+    body = r"""
+static struct sumh_mount_file_proxy proxy;
+static char output[2048];
+static size_t run(const char *src, size_t len, const char *expect,
+                  int expect_ret, bool expect_changed) {
+    size_t written;
+    bool changed = false, valid = false;
+    memset(output, 0x5a, sizeof(output));
+    memset(&proxy, 0, sizeof(proxy));
+    proxy.fdinfo_fd = 3;
+    int ret = sumh_filter_fdinfo_lines(&proxy, src, len, output,
+                                       sizeof(output), &written, &changed,
+                                       &valid, SUMH_POLICY_SCOPE_VIEW);
+    CHECK(ret == expect_ret);
+    if (!expect_ret) {
+        CHECK(valid && written == strlen(expect) &&
+              !memcmp(output, expect, written));
+        CHECK(output[written] == 0x5a);
+    }
+    CHECK(changed == expect_changed);
+    return written;
+}
+int main(void) {
+    /* Non-mnt_id lines pass through untouched. */
+    const char plain[] =
+        "pos:\t0\n"
+        "flags:\t0100002\n"
+        "ino:\t42\n";
+    run(plain, sizeof(plain) - 1, plain, 0, false);
+
+    /* The mnt_id line is republished with the visible ancestor mount. */
+    const char fdinfo[] =
+        "pos:\t0\n"
+        "flags:\t0100002\n"
+        "mnt_id:\t19600\n"
+        "ino:\t42\n";
+    const char projected[] =
+        "pos:\t0\n"
+        "flags:\t0100002\n"
+        "mnt_id:\t777\n"
+        "ino:\t42\n";
+    run(fdinfo, sizeof(fdinfo) - 1, projected, 0, true);
+
+    /* A missing descriptor keeps the native line. */
+    fd_present = 0;
+    run(fdinfo, sizeof(fdinfo) - 1, fdinfo, 0, false);
+    fd_present = 1;
+
+    /* A failed projection keeps the native line too. */
+    projected_fail = 1;
+    run(fdinfo, sizeof(fdinfo) - 1, fdinfo, 0, false);
+    projected_fail = 0;
+
+    /* Larger projections grow the line (99 -> 123456). */
+    projected_value = 123456;
+    {
+        const char expect[] =
+            "pos:\t0\n"
+            "mnt_id:\t123456\n";
+        const char src[] = "pos:\t0\nmnt_id:\t99\n";
+        run(src, sizeof(src) - 1, expect, 0, true);
+    }
+    projected_value = 777;
+
+    /* ENOSPC surfaces instead of truncating. */
+    {
+        size_t written = 0;
+        bool changed = false, valid = false;
+        memset(output, 0x5a, sizeof(output));
+        memset(&proxy, 0, sizeof(proxy));
+        proxy.fdinfo_fd = 3;
+        CHECK(sumh_filter_fdinfo_lines(&proxy, fdinfo, sizeof(fdinfo) - 1,
+                                       output, 24, &written, &changed, &valid,
+                                       SUMH_POLICY_SCOPE_VIEW) == -ENOSPC);
+    }
+
+    /* A trailing partial line without newline still projects. */
+    {
+        size_t written = 0;
+        bool changed = false, valid = false;
+        const char tail[] = "mnt_id:\t99";
+        memset(output, 0x5a, sizeof(output));
+        memset(&proxy, 0, sizeof(proxy));
+        proxy.fdinfo_fd = 3;
+        CHECK(!sumh_filter_fdinfo_lines(&proxy, tail, sizeof(tail) - 1,
+                                        output, sizeof(output), &written,
+                                        &changed, &valid,
+                                        SUMH_POLICY_SCOPE_VIEW));
+        CHECK(valid && changed && written == strlen("mnt_id:\t777\n"));
+        CHECK(!memcmp(output, "mnt_id:\t777\n", written));
+        CHECK(output[written] == 0x5a);
+    }
+    return 0;
+}
+"""
+    return COMMON + PRIMITIVES + preamble + bodies + body
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cc", default=os.environ.get("CC") or shutil.which("clang") or shutil.which("cc"))
@@ -1172,3 +1335,4 @@ if __name__ == "__main__":
     run_test(compiler, "namespace-local anchors, private snapshots and retries", local_snapshot_source())
     run_test(compiler, "mount proxy partial reads, rewind, poll and snapshot errors", proxy_read_source())
     run_test(compiler, "mountstats entry filter hides dev debugfs and tracefs", mountstats_source())
+    run_test(compiler, "fdinfo mount ID lines project to the visible ancestor", fdinfo_source())
