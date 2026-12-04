@@ -302,7 +302,15 @@ static int ksu_umount_scan_mountinfo(struct file *f, bool *signature_mismatch)
 			ret = -EINVAL;
 			goto out;
 		}
-		if (!module_mount)
+		/* Scene-style root backends mount debugfs/tracefs at randomized
+		 * paths below /dev; stock user builds never have them. Detach
+		 * them together with module mounts so the real (unshared)
+		 * namespace cannot leak root tooling through the kernel mount
+		 * table either. */
+		bool dev_pseudo_fs = (!strcmp(fstype, "debugfs") ||
+				      !strcmp(fstype, "tracefs")) &&
+				     !strncmp(target, "/dev/", 5);
+		if (!module_mount && !dev_pseudo_fs)
 			continue;
 		if (nt == KSU_UMOUNT_MAX_TARGETS) {
 			ret = -E2BIG;

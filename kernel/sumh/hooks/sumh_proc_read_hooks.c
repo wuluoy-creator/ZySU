@@ -48,6 +48,7 @@ enum sumh_proc_proxy_kind {
 	SUMH_PROC_PROXY_NONE = 0,
 	SUMH_PROC_PROXY_MOUNTINFO,
 	SUMH_PROC_PROXY_MOUNTS,
+	SUMH_PROC_PROXY_MOUNTSTATS,
 	SUMH_PROC_PROXY_MAPS,
 	SUMH_PROC_PROXY_MOUNTINFO_GROUPS,
 };
@@ -82,6 +83,9 @@ struct sumh_mount_file_proxy {
 	 * namespace and matches the target only for self reads. */
 	bool maps_reconcile;
 	pid_t maps_install_tgid;
+	/* mountstats entries span header plus stat lines; remember whether
+	 * the current entry is being dropped across stream-fill rounds. */
+	bool mountstats_drop;
 	fmode_t orig_f_mode;
 	struct list_head node;
 	atomic_t state;
@@ -110,6 +114,11 @@ static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,
 				  size_t dst_size, size_t *written,
 				  bool *changed, bool *valid,
 				  enum sumh_policy_scope scope);
+static int sumh_filter_mountstats_lines(struct sumh_mount_file_proxy *proxy,
+					const char *src, size_t len, char *dst,
+					size_t dst_size, size_t *written,
+					bool *changed, bool *valid,
+					enum sumh_policy_scope scope);
 
 static LIST_HEAD(sumh_proxy_list);
 static DEFINE_SPINLOCK(sumh_proxy_list_lock);
@@ -183,9 +192,11 @@ sumh_proc_proxy_kind_for_file(struct file *file,
 	if (sumh_policy_current_is_mount_view_target() &&
 	    sumh_fake_mi_active() &&
 	    ((name->len == 9 && !memcmp(name->name, "mountinfo", 9)) ||
-	     (name->len == 6 && !memcmp(name->name, "mounts", 6))))
-		return name->len == 9 ? SUMH_PROC_PROXY_MOUNTINFO
-				      : SUMH_PROC_PROXY_MOUNTS;
+	     (name->len == 6 && !memcmp(name->name, "mounts", 6)) ||
+	     (name->len == 10 && !memcmp(name->name, "mountstats", 10))))
+		return name->len == 9	? SUMH_PROC_PROXY_MOUNTINFO
+		       : name->len == 6 ? SUMH_PROC_PROXY_MOUNTS
+					: SUMH_PROC_PROXY_MOUNTSTATS;
 	if (ksu_is_unshare_mnt_enabled() && name->len == 9 &&
 	    !memcmp(name->name, "mountinfo", 9) &&
 	    sumh_policy_uid_should_umount(__kuid_val(task_uid(current))))
@@ -277,6 +288,9 @@ static bool sumh_mount_proxy_filter_active(struct sumh_mount_file_proxy *proxy)
 		      ksu_is_unshare_mnt_enabled())) ||
 		    (scope != SUMH_POLICY_SCOPE_SPOOF &&
 		     sumh_policy_current_is_mount_view_target());
+	if (proxy->kind == SUMH_PROC_PROXY_MOUNTSTATS)
+		active = scope != SUMH_POLICY_SCOPE_SPOOF &&
+			 sumh_policy_current_is_mount_view_target();
 	if (active)
 		return true;
 
@@ -457,23 +471,42 @@ static ssize_t sumh_mount_proxy_stream_fill(struct sumh_mount_file_proxy *proxy,
 			complete_len--;
 
 		if (complete_len > 0) {
-			if (proxy->kind == SUMH_PROC_PROXY_MAPS) {
+			if (proxy->kind == SUMH_PROC_PROXY_MAPS ||
+			    proxy->kind == SUMH_PROC_PROXY_MOUNTSTATS) {
 				ret = sumh_mount_proxy_stream_alloc_filtered(
 				    proxy);
 				if (ret)
 					return ret;
 				for (;;) {
+					bool saved_drop =
+					    proxy->mountstats_drop;
+
 					maps_changed = false;
 					maps_valid = true;
-					ret = sumh_filter_maps_lines(
-					    proxy, proxy->stream_raw,
-					    complete_len,
-					    proxy->stream_filtered,
-					    proxy->stream_filtered_capacity,
-					    &new_len, &maps_changed,
-					    &maps_valid, proxy->scope);
+					if (proxy->kind == SUMH_PROC_PROXY_MAPS)
+						ret = sumh_filter_maps_lines(
+						    proxy, proxy->stream_raw,
+						    complete_len,
+						    proxy->stream_filtered,
+						    proxy
+							->stream_filtered_capacity,
+						    &new_len, &maps_changed,
+						    &maps_valid, proxy->scope);
+					else
+						ret = sumh_filter_mountstats_lines(
+						    proxy, proxy->stream_raw,
+						    complete_len,
+						    proxy->stream_filtered,
+						    proxy
+							->stream_filtered_capacity,
+						    &new_len, &maps_changed,
+						    &maps_valid, proxy->scope);
 					if (ret != -ENOSPC)
 						break;
+					/* The retry re-reads the same input;
+					 * restore the entry-drop state so the
+					 * second pass filters identically. */
+					proxy->mountstats_drop = saved_drop;
 					ret =
 					    sumh_mount_proxy_stream_grow_filtered(
 						proxy);
@@ -483,7 +516,8 @@ static ssize_t sumh_mount_proxy_stream_fill(struct sumh_mount_file_proxy *proxy,
 				if (ret < 0 || !maps_valid)
 					return ret < 0 ? ret : -EIO;
 			} else {
-				/* Only maps use the buffered filtering path. */
+				/* Only maps/mountstats use the buffered
+				 * filtering path. */
 				return -EIO;
 			}
 
@@ -893,7 +927,8 @@ static SUMH_NOCFI loff_t sumh_mount_proxy_llseek(struct file *file,
 	    container_of(file->f_op, struct sumh_mount_file_proxy, proxy_fops);
 	loff_t ret;
 
-	if (proxy->kind == SUMH_PROC_PROXY_MAPS)
+	if (proxy->kind == SUMH_PROC_PROXY_MAPS ||
+	    proxy->kind == SUMH_PROC_PROXY_MOUNTSTATS)
 		return -ESPIPE;
 	if (whence != SEEK_SET && whence != SEEK_CUR && whence != SEEK_END)
 		return -EINVAL;
@@ -1016,7 +1051,8 @@ static int sumh_mount_proxy_install_file(struct file *file,
 	    atomic_read(&sumh_proxy_shutdown))
 		return -ESHUTDOWN;
 	if ((kind == SUMH_PROC_PROXY_MOUNTINFO ||
-	     kind == SUMH_PROC_PROXY_MOUNTS) &&
+	     kind == SUMH_PROC_PROXY_MOUNTS ||
+	     kind == SUMH_PROC_PROXY_MOUNTSTATS) &&
 	    !sumh_policy_current_is_mount_view_target())
 		return -EINVAL;
 	if (kind == SUMH_PROC_PROXY_MAPS && scope != SUMH_POLICY_SCOPE_VIEW &&
@@ -1102,7 +1138,7 @@ static int sumh_mount_proxy_install_file(struct file *file,
 	}
 	list_add(&proxy->node, &sumh_proxy_list);
 	atomic_inc(&sumh_proxy_live);
-	if (kind == SUMH_PROC_PROXY_MAPS)
+	if (kind == SUMH_PROC_PROXY_MAPS || kind == SUMH_PROC_PROXY_MOUNTSTATS)
 		WRITE_ONCE(file->f_mode,
 			   proxy->orig_f_mode & ~(FMODE_LSEEK | FMODE_PREAD));
 	WRITE_ONCE(file->f_op, new_fops);
@@ -1203,7 +1239,6 @@ static struct sumh_maps_rule_entry *sumh_maps_find_rule(unsigned long ino,
 	}
 	return best;
 }
-
 static bool sumh_maps_line_looks_like_header(const char *line, size_t line_len)
 {
 	size_t i = 0;
@@ -1211,6 +1246,82 @@ static bool sumh_maps_line_looks_like_header(const char *line, size_t line_len)
 	while (i < line_len && isxdigit(line[i]))
 		i++;
 	return i > 0 && i < line_len && line[i] == '-';
+}
+
+/* mountstats entries look like:
+ *   device <devname> mounted on <mountpoint> with fstype <fstype>
+ *       <per-filesystem stat lines>
+ * Drop whole entries for debugfs/tracefs mounts below /dev. Those are the
+ * root-tool mounts the mountinfo view already hides; mountstats would
+ * otherwise leak their presence to the same readers. */
+static int sumh_filter_mountstats_lines(struct sumh_mount_file_proxy *proxy,
+					const char *src, size_t len, char *dst,
+					size_t dst_size, size_t *written,
+					bool *changed, bool *valid,
+					enum sumh_policy_scope scope)
+{
+	static const char device_prefix[] = "device ";
+	static const char mounted_on[] = " mounted on ";
+	static const char with_fstype[] = " with fstype ";
+	size_t in = 0, out = 0;
+	bool dropping = proxy->mountstats_drop;
+
+	(void)scope;
+	*changed = false;
+	*valid = true;
+	while (in < len) {
+		const char *newline = memchr(src + in, '\n', len - in);
+		size_t line_len =
+		    (newline ? (size_t)(newline - (src + in)) : len - in) + 1;
+		size_t copy = newline ? line_len : line_len - 1;
+		bool is_header =
+		    line_len - 1 >= sizeof(device_prefix) - 1 &&
+		    !memcmp(src + in, device_prefix, sizeof(device_prefix) - 1);
+
+		if (is_header) {
+			const char *line = src + in;
+			size_t body = line_len - 1;
+			const char *mount = strnstr(line, mounted_on, body);
+
+			dropping = false;
+			if (mount) {
+				const char *path =
+				    mount + sizeof(mounted_on) - 1;
+				const char *fstype =
+				    strnstr(path, with_fstype,
+					    body - (size_t)(path - line));
+				size_t path_len =
+				    fstype ? (size_t)(fstype - path)
+					   : body - (size_t)(path - line);
+				const char *fs =
+				    fstype ? fstype + sizeof(with_fstype) - 1
+					   : NULL;
+				size_t fs_len =
+				    fs ? body - (size_t)(fs - line) : 0;
+
+				dropping = path_len >= 5 &&
+					   !memcmp(path, "/dev/", 5) && fs &&
+					   fs_len >= 7 &&
+					   (!memcmp(fs, "debugfs", 7) ||
+					    !memcmp(fs, "tracefs", 7));
+			}
+		}
+
+		if (!dropping) {
+			if (out + copy > dst_size)
+				return -ENOSPC;
+			memcpy(dst + out, src + in, copy);
+			out += copy;
+		} else {
+			*changed = true;
+		}
+		if (!newline)
+			break;
+		in += line_len;
+	}
+	proxy->mountstats_drop = dropping;
+	*written = out;
+	return 0;
 }
 
 static int sumh_filter_maps_lines(const struct sumh_mount_file_proxy *proxy,

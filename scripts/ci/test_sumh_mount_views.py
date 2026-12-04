@@ -92,7 +92,7 @@ def policy_source():
 #define atomic_inc(p) (++*(p))
 #define sumh_log(...) ((void)0)
 enum sumh_policy_scope { SUMH_POLICY_SCOPE_NONE, SUMH_POLICY_SCOPE_VIEW, SUMH_POLICY_SCOPE_SPOOF };
-enum sumh_proc_proxy_kind { SUMH_PROC_PROXY_NONE, SUMH_PROC_PROXY_MOUNTINFO, SUMH_PROC_PROXY_MOUNTS,
+enum sumh_proc_proxy_kind { SUMH_PROC_PROXY_NONE, SUMH_PROC_PROXY_MOUNTINFO, SUMH_PROC_PROXY_MOUNTS, SUMH_PROC_PROXY_MOUNTSTATS,
                            SUMH_PROC_PROXY_MAPS, SUMH_PROC_PROXY_MOUNTINFO_GROUPS };
 struct task_struct { uid_t uid; } task;
 static struct task_struct *current = &task;
@@ -256,11 +256,13 @@ int main(void) {
     CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_MOUNTINFO);
     select_name(&file, "mounts");
     CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_MOUNTS);
+    select_name(&file, "mountstats");
+    CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_MOUNTSTATS);
     sb.s_magic = 0;
     CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_NONE);
     sb.s_magic = PROC_SUPER_MAGIC;
     CHECK(sumh_proc_proxy_kind_for_file(NULL, &scope) == SUMH_PROC_PROXY_NONE);
-    const char *other[] = {"mountstats", "mountinfo.bak", "maps_backup", "status", "mount"};
+    const char *other[] = {"mountinfo.bak", "maps_backup", "status", "mount"};
     for (size_t i = 0; i < ARRAY_SIZE(other); i++) {
         select_name(&file, other[i]);
         CHECK(sumh_proc_proxy_kind_for_file(&file, &scope) == SUMH_PROC_PROXY_NONE);
@@ -358,6 +360,20 @@ int main(void) {
     CHECK(sumh_mount_proxy_install_file(&file, kind, scope) == -EALREADY);
     CHECK(!lock_depth && sumh_proxy_live == 1);
     file.f_op = &original;
+    file.f_mode = FMODE_LSEEK | FMODE_PREAD;
+    /* mountstats uses the buffered entry filter: seek support is dropped
+     * like maps so the filtered stream stays the single data source. */
+    select_name(&file, "mountstats");
+    kind = sumh_proc_proxy_kind_for_file(&file, &scope);
+    CHECK(kind == SUMH_PROC_PROXY_MOUNTSTATS);
+    CHECK(sumh_mount_proxy_install_file(&file, kind, scope) == 0);
+    CHECK(allocated.scope == SUMH_POLICY_SCOPE_VIEW && !allocated.maps_reconcile);
+    CHECK(file.f_op == &allocated.proxy_fops && allocated.orig_fops == &original);
+    CHECK(file.f_mode == 0);
+    CHECK(file.f_op->read == sumh_mount_proxy_read && file.f_op->read_iter == sumh_mount_proxy_read_iter);
+    CHECK(file.f_op->splice_read == NULL);
+    file.f_op = &original;
+    file.f_mode = FMODE_LSEEK | FMODE_PREAD;
     task.uid = 99001;
     kind = sumh_proc_proxy_kind_for_file(&file, &scope);
     CHECK(sumh_mount_proxy_install_file(&file, kind, scope) == 0);
@@ -817,7 +833,7 @@ typedef unsigned long long u64;
 #define min_t(type, a, b) ((type)(a) < (type)(b) ? (type)(a) : (type)(b))
 #define container_of(p, t, m) ((t *)((char *)(p) - __builtin_offsetof(t, m)))
 enum sumh_proc_proxy_kind { SUMH_PROC_PROXY_NONE, SUMH_PROC_PROXY_MOUNTINFO,
-    SUMH_PROC_PROXY_MOUNTS, SUMH_PROC_PROXY_MAPS, SUMH_PROC_PROXY_MOUNTINFO_GROUPS };
+    SUMH_PROC_PROXY_MOUNTS, SUMH_PROC_PROXY_MOUNTSTATS, SUMH_PROC_PROXY_MAPS, SUMH_PROC_PROXY_MOUNTINFO_GROUPS };
 struct file;
 struct poll_table_struct { int unused; };
 struct file_operations {
@@ -982,6 +998,129 @@ int main(void) {
     return COMMON + PRIMITIVES + preamble + bodies + body
 
 
+def mountstats_source():
+    preamble = r"""
+#define ENOSPC 28
+enum sumh_policy_scope { SUMH_POLICY_SCOPE_NONE, SUMH_POLICY_SCOPE_VIEW, SUMH_POLICY_SCOPE_SPOOF };
+struct sumh_mount_file_proxy { int unused; bool mountstats_drop; };
+"""
+    bodies = extract("kernel/sumh/hooks/sumh_proc_read_hooks.c",
+                     "sumh_filter_mountstats_lines")
+    body = r"""
+static struct sumh_mount_file_proxy proxy;
+static char output[2048];
+static size_t run(const char *src, size_t len, const char *expect,
+                  int expect_ret, bool expect_changed, bool expect_drop) {
+    size_t written;
+    bool changed = false, valid = false;
+    memset(output, 0x5a, sizeof(output));
+    memset(&proxy, 0, sizeof(proxy));
+    int ret = sumh_filter_mountstats_lines(&proxy, src, len, output,
+                                           sizeof(output), &written, &changed,
+                                           &valid, SUMH_POLICY_SCOPE_VIEW);
+    CHECK(ret == expect_ret);
+    if (!expect_ret) {
+        CHECK(valid && written == strlen(expect) &&
+              !memcmp(output, expect, written));
+        CHECK(output[written] == 0x5a);
+    }
+    CHECK(changed == expect_changed);
+    CHECK(proxy.mountstats_drop == expect_drop);
+    return written;
+}
+int main(void) {
+    const char clean[] =
+        "device rootfs mounted on / with fstype rootfs\n"
+        "\tstats: 1 2 3\n"
+        "device /dev/block/dm-0 mounted on /system with fstype ext4\n"
+        "\tstats: 4 5 6\n";
+    run(clean, sizeof(clean) - 1, clean, 0, false, false);
+
+    /* Debugfs and tracefs below /dev disappear with their stat lines. */
+    const char mixed[] =
+        "device debugfs mounted on /dev/xwluqenj/ksugizp_ with fstype debugfs\n"
+        "\tstats: 7 8 9\n"
+        "device tracefs mounted on /dev/another/ktrace with fstype tracefs\n"
+        "\tstats: 10 11 12\n"
+        "device debugfs mounted on /sys/kernel/debug with fstype debugfs\n"
+        "\tstats: 13 14 15\n"
+        "device tmpfs mounted on /dev/shm with fstype tmpfs\n"
+        "\tstats: 16 17 18\n";
+    const char kept[] =
+        "device debugfs mounted on /sys/kernel/debug with fstype debugfs\n"
+        "\tstats: 13 14 15\n"
+        "device tmpfs mounted on /dev/shm with fstype tmpfs\n"
+        "\tstats: 16 17 18\n";
+    run(mixed, sizeof(mixed) - 1, kept, 0, true, false);
+
+    /* The entry state survives a stream fill that ends mid-entry. */
+    memset(&proxy, 0, sizeof(proxy));
+    {
+        size_t written = 0;
+        bool changed = false, valid = false;
+        size_t half = strlen("device debugfs mounted on /dev/xwluqenj/ksugizp_ with fstype debugfs\n");
+        memset(output, 0x5a, sizeof(output));
+        CHECK(!sumh_filter_mountstats_lines(&proxy, mixed, half, output,
+                                            sizeof(output), &written,
+                                            &changed, &valid,
+                                            SUMH_POLICY_SCOPE_VIEW));
+        CHECK(valid && !written && changed && proxy.mountstats_drop);
+        CHECK(!sumh_filter_mountstats_lines(&proxy, mixed + half,
+                                            sizeof(mixed) - 1 - half,
+                                            output + written,
+                                            sizeof(output) - written,
+                                            &written, &changed, &valid,
+                                            SUMH_POLICY_SCOPE_VIEW));
+        CHECK(valid && changed && !proxy.mountstats_drop);
+        CHECK(written == strlen(kept) && !memcmp(output, kept, written));
+        CHECK(output[written] == 0x5a);
+    }
+
+    /* ENOSPC retries re-process the same chunk: the caller restores the
+     * entry state before growing, so the second pass filters identically. */
+    memset(&proxy, 0, sizeof(proxy));
+    {
+        bool saved_drop = proxy.mountstats_drop;
+        size_t written = 0;
+        bool changed = false, valid = false;
+        int ret = sumh_filter_mountstats_lines(&proxy, mixed, sizeof(mixed) - 1,
+                                               output, 16, &written, &changed,
+                                               &valid, SUMH_POLICY_SCOPE_VIEW);
+        CHECK(ret == -ENOSPC);
+        proxy.mountstats_drop = saved_drop;
+        memset(output, 0x5a, sizeof(output));
+        ret = sumh_filter_mountstats_lines(&proxy, mixed, sizeof(mixed) - 1,
+                                           output, sizeof(output), &written,
+                                           &changed, &valid,
+                                           SUMH_POLICY_SCOPE_VIEW);
+        CHECK(!ret && valid && written == strlen(kept) &&
+              !memcmp(output, kept, written));
+        CHECK(changed && !proxy.mountstats_drop);
+    }
+
+    /* A final entry without a trailing newline still parses and drops. */
+    memset(&proxy, 0, sizeof(proxy));
+    {
+        size_t written = 0;
+        bool changed = false, valid = false;
+        const char tail[] =
+            "device debugfs mounted on /dev/tail/debug with fstype debugfs\n"
+            "\tstats: 19 20 21\n"
+            "device tracefs mounted on /dev/tail/ktrace with fstype tracefs";
+        memset(output, 0x5a, sizeof(output));
+        CHECK(!sumh_filter_mountstats_lines(&proxy, tail, sizeof(tail) - 1,
+                                            output, sizeof(output), &written,
+                                            &changed, &valid,
+                                            SUMH_POLICY_SCOPE_VIEW));
+        CHECK(valid && !written && changed && proxy.mountstats_drop);
+        CHECK(output[0] == 0x5a);
+    }
+    return 0;
+}
+"""
+    return COMMON + PRIMITIVES + preamble + bodies + body
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cc", default=os.environ.get("CC") or shutil.which("clang") or shutil.which("cc"))
@@ -993,3 +1132,4 @@ if __name__ == "__main__":
     run_test(compiler, "native paired mount snapshots and mirrored descendants", snapshot_source())
     run_test(compiler, "namespace-local anchors, private snapshots and retries", local_snapshot_source())
     run_test(compiler, "mount proxy partial reads, rewind, poll and snapshot errors", proxy_read_source())
+    run_test(compiler, "mountstats entry filter hides dev debugfs and tracefs", mountstats_source())
