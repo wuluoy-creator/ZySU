@@ -473,6 +473,17 @@ static ssize_t sumh_mount_proxy_stream_fill(struct sumh_mount_file_proxy *proxy,
 		if (complete_len > 0) {
 			if (proxy->kind == SUMH_PROC_PROXY_MAPS ||
 			    proxy->kind == SUMH_PROC_PROXY_MOUNTSTATS) {
+				if (proxy->kind == SUMH_PROC_PROXY_MOUNTSTATS) {
+					/* Filter against the same filtered
+					 * mount table the mountinfo/mounts
+					 * exits serve, so the three views can
+					 * never disagree about a mount. */
+					ret =
+					    sumh_mount_proxy_prepare_mountinfo(
+						proxy, file);
+					if (ret)
+						return ret;
+				}
 				ret = sumh_mount_proxy_stream_alloc_filtered(
 				    proxy);
 				if (ret)
@@ -1247,13 +1258,61 @@ static bool sumh_maps_line_looks_like_header(const char *line, size_t line_len)
 		i++;
 	return i > 0 && i < line_len && line[i] == '-';
 }
-
 /* mountstats entries look like:
  *   device <devname> mounted on <mountpoint> with fstype <fstype>
  *       <per-filesystem stat lines>
- * Drop whole entries for debugfs/tracefs mounts below /dev. Those are the
- * root-tool mounts the mountinfo view already hides; mountstats would
- * otherwise leak their presence to the same readers. */
+ * Keep only entries whose mountpoint is present in the filtered mountinfo
+ * snapshot. The mountinfo/mounts exits hide module mounts, /dev pseudo-fs
+ * mounts and their children there; mirroring that decision here keeps the
+ * three mount-table exits mutually consistent. */
+static bool sumh_proc_mi_target(const char *line, size_t len,
+				const char **target, size_t *target_len)
+{
+	unsigned int i;
+
+	for (i = 0; i <= 4; i++) {
+		const char *space = memchr(line, ' ', len);
+		size_t end = space ? (size_t)(space - line) : len;
+
+		if (end == 0)
+			return false;
+		if (i == 4) {
+			*target = line;
+			*target_len = end;
+			return true;
+		}
+		if (!space)
+			return false;
+		line = space + 1;
+		len -= end + 1;
+	}
+	return false;
+}
+
+static bool sumh_mi_snapshot_has_target(const struct sumh_mi_snapshot *snapshot,
+					const char *path, size_t path_len)
+{
+	size_t line = 0;
+
+	if (!snapshot || !snapshot->data)
+		return false;
+	while (line < snapshot->len) {
+		const char *newline =
+		    memchr(snapshot->data + line, '\n', snapshot->len - line);
+		size_t end = newline ? (size_t)(newline - snapshot->data)
+				     : snapshot->len;
+		const char *target;
+		size_t target_len;
+
+		if (sumh_proc_mi_target(snapshot->data + line, end - line,
+					&target, &target_len) &&
+		    target_len == path_len && !memcmp(target, path, path_len))
+			return true;
+		line = newline ? end + 1 : snapshot->len;
+	}
+	return false;
+}
+
 static int sumh_filter_mountstats_lines(struct sumh_mount_file_proxy *proxy,
 					const char *src, size_t len, char *dst,
 					size_t dst_size, size_t *written,
@@ -1283,7 +1342,7 @@ static int sumh_filter_mountstats_lines(struct sumh_mount_file_proxy *proxy,
 			size_t body = line_len - 1;
 			const char *mount = strnstr(line, mounted_on, body);
 
-			dropping = false;
+			dropping = true;
 			if (mount) {
 				const char *path =
 				    mount + sizeof(mounted_on) - 1;
@@ -1293,17 +1352,9 @@ static int sumh_filter_mountstats_lines(struct sumh_mount_file_proxy *proxy,
 				size_t path_len =
 				    fstype ? (size_t)(fstype - path)
 					   : body - (size_t)(path - line);
-				const char *fs =
-				    fstype ? fstype + sizeof(with_fstype) - 1
-					   : NULL;
-				size_t fs_len =
-				    fs ? body - (size_t)(fs - line) : 0;
 
-				dropping = path_len >= 5 &&
-					   !memcmp(path, "/dev/", 5) && fs &&
-					   fs_len >= 7 &&
-					   (!memcmp(fs, "debugfs", 7) ||
-					    !memcmp(fs, "tracefs", 7));
+				dropping = !sumh_mi_snapshot_has_target(
+				    proxy->mountinfo_snapshot, path, path_len);
 			}
 		}
 

@@ -1002,19 +1002,35 @@ def mountstats_source():
     preamble = r"""
 #define ENOSPC 28
 enum sumh_policy_scope { SUMH_POLICY_SCOPE_NONE, SUMH_POLICY_SCOPE_VIEW, SUMH_POLICY_SCOPE_SPOOF };
-struct sumh_mount_file_proxy { int unused; bool mountstats_drop; };
+struct sumh_mi_snapshot { char *data; size_t len; };
+struct sumh_mount_file_proxy { int unused; bool mountstats_drop; struct sumh_mi_snapshot *mountinfo_snapshot; };
 """
     bodies = extract("kernel/sumh/hooks/sumh_proc_read_hooks.c",
-                     "sumh_filter_mountstats_lines")
+                     "sumh_proc_mi_target")
+    bodies += extract("kernel/sumh/hooks/sumh_proc_read_hooks.c",
+                      "sumh_mi_snapshot_has_target")
+    bodies += extract("kernel/sumh/hooks/sumh_proc_read_hooks.c",
+                      "sumh_filter_mountstats_lines")
     body = r"""
 static struct sumh_mount_file_proxy proxy;
 static char output[2048];
+static char snapshot_data[2048];
+static struct sumh_mi_snapshot snapshot;
+/* The filtered mountinfo view: module mounts and /dev debugfs are hidden. */
+static const char filtered_mi[] =
+    "20 20 8:1 / / ro - ext4 /dev/root ro\n"
+    "42 20 253:0 / /system ro - ext4 /dev/block/dm-0 ro\n"
+    "65 20 0:55 / /storage/emulated rw - fuse /dev/fuse rw\n"
+    "152 20 0:3 / /sys/kernel/debug rw - debugfs debugfs rw\n";
 static size_t run(const char *src, size_t len, const char *expect,
                   int expect_ret, bool expect_changed, bool expect_drop) {
     size_t written;
     bool changed = false, valid = false;
     memset(output, 0x5a, sizeof(output));
     memset(&proxy, 0, sizeof(proxy));
+    snapshot = (struct sumh_mi_snapshot){snapshot_data, strlen(filtered_mi)};
+    memcpy(snapshot_data, filtered_mi, snapshot.len + 1);
+    proxy.mountinfo_snapshot = &snapshot;
     int ret = sumh_filter_mountstats_lines(&proxy, src, len, output,
                                            sizeof(output), &written, &changed,
                                            &valid, SUMH_POLICY_SCOPE_VIEW);
@@ -1033,32 +1049,53 @@ int main(void) {
         "device rootfs mounted on / with fstype rootfs\n"
         "\tstats: 1 2 3\n"
         "device /dev/block/dm-0 mounted on /system with fstype ext4\n"
-        "\tstats: 4 5 6\n";
+        "\tstats: 4 5 6\n"
+        "device /dev/fuse mounted on /storage/emulated with fstype fuse\n"
+        "\tstats: 7 8 9\n";
     run(clean, sizeof(clean) - 1, clean, 0, false, false);
 
-    /* Debugfs and tracefs below /dev disappear with their stat lines. */
+    /* Entries absent from the filtered mountinfo (module mounts, /dev
+     * debugfs and their children) disappear with their stat lines, so
+     * mountstats and mountinfo/mounts always describe the same mounts. */
     const char mixed[] =
-        "device debugfs mounted on /dev/xwluqenj/ksugizp_ with fstype debugfs\n"
-        "\tstats: 7 8 9\n"
-        "device tracefs mounted on /dev/another/ktrace with fstype tracefs\n"
+        "device KSU mounted on /system/fonts with fstype tmpfs\n"
         "\tstats: 10 11 12\n"
-        "device debugfs mounted on /sys/kernel/debug with fstype debugfs\n"
+        "device debugfs mounted on /dev/xwluqenj/ksugizp_ with fstype debugfs\n"
         "\tstats: 13 14 15\n"
-        "device tmpfs mounted on /dev/shm with fstype tmpfs\n"
-        "\tstats: 16 17 18\n";
+        "device tracefs mounted on /dev/another/ktrace with fstype tracefs\n"
+        "\tstats: 16 17 18\n"
+        "device debugfs mounted on /sys/kernel/debug with fstype debugfs\n"
+        "\tstats: 19 20 21\n";
     const char kept[] =
         "device debugfs mounted on /sys/kernel/debug with fstype debugfs\n"
-        "\tstats: 13 14 15\n"
-        "device tmpfs mounted on /dev/shm with fstype tmpfs\n"
-        "\tstats: 16 17 18\n";
+        "\tstats: 19 20 21\n";
     run(mixed, sizeof(mixed) - 1, kept, 0, true, false);
 
-    /* The entry state survives a stream fill that ends mid-entry. */
+    /* Without a filtered snapshot every entry is withheld instead of
+     * leaking a view that would contradict the mountinfo exits. */
     memset(&proxy, 0, sizeof(proxy));
+    proxy.mountinfo_snapshot = NULL;
     {
         size_t written = 0;
         bool changed = false, valid = false;
-        size_t half = strlen("device debugfs mounted on /dev/xwluqenj/ksugizp_ with fstype debugfs\n");
+        memset(output, 0x5a, sizeof(output));
+        CHECK(!sumh_filter_mountstats_lines(&proxy, clean, sizeof(clean) - 1,
+                                            output, sizeof(output), &written,
+                                            &changed, &valid,
+                                            SUMH_POLICY_SCOPE_VIEW));
+        CHECK(valid && !written && changed && proxy.mountstats_drop);
+        CHECK(output[0] == 0x5a);
+    }
+
+    /* The entry state survives a stream fill that ends mid-entry. */
+    memset(&proxy, 0, sizeof(proxy));
+    snapshot = (struct sumh_mi_snapshot){snapshot_data, strlen(filtered_mi)};
+    memcpy(snapshot_data, filtered_mi, snapshot.len + 1);
+    proxy.mountinfo_snapshot = &snapshot;
+    {
+        size_t written = 0;
+        bool changed = false, valid = false;
+        size_t half = strlen("device KSU mounted on /system/fonts with fstype tmpfs\n");
         memset(output, 0x5a, sizeof(output));
         CHECK(!sumh_filter_mountstats_lines(&proxy, mixed, half, output,
                                             sizeof(output), &written,
@@ -1079,6 +1116,7 @@ int main(void) {
     /* ENOSPC retries re-process the same chunk: the caller restores the
      * entry state before growing, so the second pass filters identically. */
     memset(&proxy, 0, sizeof(proxy));
+    proxy.mountinfo_snapshot = &snapshot;
     {
         bool saved_drop = proxy.mountstats_drop;
         size_t written = 0;
@@ -1100,13 +1138,14 @@ int main(void) {
 
     /* A final entry without a trailing newline still parses and drops. */
     memset(&proxy, 0, sizeof(proxy));
+    proxy.mountinfo_snapshot = &snapshot;
     {
         size_t written = 0;
         bool changed = false, valid = false;
         const char tail[] =
-            "device debugfs mounted on /dev/tail/debug with fstype debugfs\n"
-            "\tstats: 19 20 21\n"
-            "device tracefs mounted on /dev/tail/ktrace with fstype tracefs";
+            "device KSU mounted on /system/fonts with fstype tmpfs\n"
+            "\tstats: 22 23 24\n"
+            "device debugfs mounted on /dev/tail/debug with fstype debugfs";
         memset(output, 0x5a, sizeof(output));
         CHECK(!sumh_filter_mountstats_lines(&proxy, tail, sizeof(tail) - 1,
                                             output, sizeof(output), &written,
