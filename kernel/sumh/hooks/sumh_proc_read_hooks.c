@@ -135,6 +135,9 @@ static bool sumh_view_proxy_held;
 static int sumh_mount_proxy_install_file(struct file *file,
 					 enum sumh_proc_proxy_kind kind,
 					 enum sumh_policy_scope scope);
+static int
+sumh_mount_proxy_prepare_mountinfo(struct sumh_mount_file_proxy *proxy,
+				   struct file *file);
 static SUMH_NOCFI int sumh_mount_proxy_release(struct inode *inode,
 					       struct file *file);
 
