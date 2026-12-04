@@ -890,7 +890,7 @@ bool sumh_view_mount_id_hidden(u64 mnt_id)
 	struct mnt_namespace *ns;
 	struct mount *mnt;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-	struct rb_node *node;
+	struct mount *node;
 #endif
 	struct path root, mpath;
 	struct file file = {.f_cred = current_cred()};
