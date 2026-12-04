@@ -450,7 +450,8 @@ static bool equal(const char *actual, size_t length, const char *expected) {
                                   "ksu_mount_is_module"))
     bodies += "".join(extract("kernel/sumh/features/sumh_fake_mountinfo.c", name)
                       for name in ("sumh_mi_line_target", "sumh_mi_pair_matches", "sumh_mi_line_size",
-                                   "sumh_mi_line_id", "sumh_mi_module_line", "sumh_mi_compare_rows",
+                                   "sumh_mi_line_id", "sumh_mi_dev_pseudo_fs", "sumh_mi_module_line",
+                                   "sumh_mi_compare_rows",
                                    "sumh_mi_find_row", "sumh_mi_filter_native"))
     body = r"""
 #define ROOT_MI "20 20 8:1 / / ro shared:400 - ext4 /dev/root ro\n"
@@ -530,6 +531,7 @@ int main(void) {
 
     /* Output pairs must refer to the same topology and have unique IDs. */
     int previous_allocs = allocations;
+    int previous_frees = frees;
     input(ROOT_MI SYSTEM_MI, ROOT_MO STORAGE_MO);
     CHECK(sumh_mi_filter_native(&snapshot) == -EINVAL && allocations == previous_allocs);
     CHECK(equal(snapshot.data, snapshot.len, ROOT_MI SYSTEM_MI));
@@ -552,6 +554,56 @@ int main(void) {
     CHECK(sumh_mi_filter_native(&snapshot) == 0);
     CHECK(equal(snapshot.data, snapshot.len, "22 1 8:1 / / ro - ext4 /dev/root ro"));
     CHECK(equal(snapshot.mounts, snapshot.mounts_len, "/dev/root / ext4 ro 0 0"));
+
+    /* Root tooling mounts debugfs/tracefs at randomized paths under /dev.
+     * Those rows must disappear from app views while the stock
+     * /sys/kernel/debug location and regular /dev pseudo mounts stay. */
+    registered_count = 0;
+    previous_allocs = allocations;
+    previous_frees = frees;
+    input(ROOT_MI SYSTEM_MI
+          "150 20 0:1 / /dev/xwluqenj/ksugizp_ rw - debugfs debugfs rw\n"
+          "151 20 0:2 / /dev/another/ktrace rw - tracefs tracefs rw\n"
+          "152 20 0:3 / /sys/kernel/debug rw - debugfs debugfs rw\n"
+          "153 20 0:4 / /dev/shm rw - tmpfs tmpfs rw\n"
+          STORAGE_MI,
+          ROOT_MO SYSTEM_MO
+          "debugfs /dev/xwluqenj/ksugizp_ debugfs rw 0 0\n"
+          "tracefs /dev/another/ktrace tracefs rw 0 0\n"
+          "debugfs /sys/kernel/debug debugfs rw 0 0\n"
+          "tmpfs /dev/shm tmpfs rw 0 0\n"
+          STORAGE_MO);
+    CHECK(sumh_mi_filter_native(&snapshot) == 0);
+    CHECK(equal(snapshot.data, snapshot.len,
+                ROOT_MI SYSTEM_MI
+                "152 20 0:3 / /sys/kernel/debug rw - debugfs debugfs rw\n"
+                "153 20 0:4 / /dev/shm rw - tmpfs tmpfs rw\n"
+                STORAGE_MI));
+    CHECK(equal(snapshot.mounts, snapshot.mounts_len,
+                ROOT_MO SYSTEM_MO
+                "debugfs /sys/kernel/debug debugfs rw 0 0\n"
+                "tmpfs /dev/shm tmpfs rw 0 0\n"
+                STORAGE_MO));
+    CHECK(!rcu_depth && allocations == previous_allocs + 1 &&
+          frees == previous_frees + 1);
+
+    /* A debugfs mount below a hidden /dev subtree disappears with its
+     * parent: the view stays a consistent tree for the reader. */
+    previous_allocs = allocations;
+    previous_frees = frees;
+    input(ROOT_MI SYSTEM_MI
+          "160 20 0:5 / /dev/xwluqenj/ksugizp_ rw - debugfs debugfs rw\n"
+          "161 160 0:6 /kprobes /dev/xwluqenj/ksugizp_/kprobes rw - debugfs debugfs rw\n"
+          STORAGE_MI,
+          ROOT_MO SYSTEM_MO
+          "debugfs /dev/xwluqenj/ksugizp_ debugfs rw 0 0\n"
+          "debugfs /dev/xwluqenj/ksugizp_/kprobes debugfs rw 0 0\n"
+          STORAGE_MO);
+    CHECK(sumh_mi_filter_native(&snapshot) == 0);
+    CHECK(equal(snapshot.data, snapshot.len, ROOT_MI SYSTEM_MI STORAGE_MI));
+    CHECK(equal(snapshot.mounts, snapshot.mounts_len, ROOT_MO SYSTEM_MO STORAGE_MO));
+    CHECK(!rcu_depth && allocations == previous_allocs + 1 &&
+          frees == previous_frees + 1);
     return 0;
 }
 """

@@ -411,6 +411,24 @@ static bool sumh_mi_private_path(const char *data, size_t len)
 }
 #endif
 
+/*
+ * Root tooling (Scene-style netns backends, tracing helpers and kernel
+ * module loaders) mounts debugfs/tracefs at randomized paths below /dev.
+ * Stock user builds never mount these filesystems there, so leaking the
+ * rows into an app mount view exposes root tooling to mount-table scans
+ * even though the mount itself is not a module mount. Hide them exactly
+ * like module mounts; the stock /sys/kernel/debug location stays visible.
+ */
+static bool sumh_mi_dev_pseudo_fs(const char *fstype, size_t fstype_len,
+				  const char *target, size_t target_len)
+{
+	if ((fstype_len == 7 && (!memcmp(fstype, "debugfs", 7) ||
+				 !memcmp(fstype, "tracefs", 7))) &&
+	    target_len >= 5 && !memcmp(target, "/dev/", 5))
+		return true;
+	return false;
+}
+
 static int sumh_mi_module_line(const char *line, size_t len, bool *hidden)
 {
 	const char *values[6], *separator;
@@ -441,6 +459,9 @@ static int sumh_mi_module_line(const char *line, size_t len, bool *hidden)
 		};
 
 		*hidden = ksu_mount_is_module(&mount);
+		if (!*hidden && sumh_mi_dev_pseudo_fs(values[3], sizes[3],
+						      values[2], sizes[2]))
+			*hidden = true;
 	}
 #else
 	*hidden = sumh_mi_private_path(values[1], sizes[1]) ||
@@ -462,6 +483,9 @@ static int sumh_mi_module_line(const char *line, size_t len, bool *hidden)
 			;
 		*hidden = sumh_mi_private_path(values[5] + i, end - i);
 	}
+	if (!*hidden &&
+	    sumh_mi_dev_pseudo_fs(values[3], sizes[3], values[2], sizes[2]))
+		*hidden = true;
 #endif
 	return 0;
 }
