@@ -499,7 +499,8 @@ typedef unsigned int u32;
 #define STATX_BASIC_STATS 1
 #define AT_STATX_SYNC_AS_STAT 2
 struct sumh_view_guard { int unused; };
-struct mount { void *mnt_ns; struct mount *parent; bool hidden; int refs; int mnt_id; };
+struct super_block { unsigned long s_dev; };
+struct mount { void *mnt_ns; struct mount *parent; bool hidden; int refs; int mnt_id; struct super_block *mnt_sb; };
 struct path { struct mount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
@@ -512,11 +513,15 @@ static struct { int getattr_spoofs, getattr_entries, statfs_spoofs, statfs_entri
 static struct task_struct task, *current = &task;
 static struct fs_struct fs;
 static struct nsproxy ns;
+static struct super_block sb;
 static struct mount visible, hidden, nested;
 static struct kstat backing_data, mounted_data;
 static int *sumh_namespace_sem, lock_depth, active, reads, allocs, frees;
 static int alloc_fail, lock_fail, native_error, backing_error, classify_error;
 static int atomic_context, irq_context, bad_lifetime;
+#define MAJOR(dev) ((unsigned int)((dev) >> 8))
+#define MINOR(dev) ((unsigned int)((dev) & 0xff))
+#define pr_info_ratelimited(...) do {} while (0)
 struct kprobe { int unused; };
 struct pt_regs { __UINTPTR_TYPE__ pstate, regs[3], pc; };
 struct dentry { int unused; };
@@ -587,9 +592,10 @@ static int sumh_view_getattr_orig(const struct path *p, struct kstat *out,
 }
 static void reset(void) {
     ns.mnt_ns = &ns;
-    visible = (struct mount){ &ns, NULL, false, 1, 42 };
-    hidden = (struct mount){ &ns, &visible, true, 1, 71 };
-    nested = (struct mount){ &ns, &hidden, true, 1, 99 };
+    sb.s_dev = 0x01021994;
+    visible = (struct mount){ &ns, NULL, false, 1, 42, &sb };
+    hidden = (struct mount){ &ns, &visible, true, 1, 71, &sb };
+    nested = (struct mount){ &ns, &hidden, true, 1, 99, &sb };
     fs.root = (struct path){ &visible, &visible };
     task = (struct task_struct){ &fs, &ns, &task };
     backing_data = (struct kstat){ 0xe0f5e1e2, 42, 17 };
@@ -735,6 +741,7 @@ typedef unsigned int u32;
 #define FDPUT_FPUT 1
 #define FDPUT_POS_UNLOCK 2
 #define fd_file(f) ((struct file *)((f).word & ~(FDPUT_FPUT | FDPUT_POS_UNLOCK)))
+#define pr_info_ratelimited(...) do {} while (0)
 struct filename { int unused; };
 struct fd { unsigned long word; };
 static bool fd_empty(struct fd f) { return !f.word; }

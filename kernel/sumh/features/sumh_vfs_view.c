@@ -300,6 +300,11 @@ static SUMH_NOCFI int sumh_view_mount_hidden(struct seq_file *seq,
 	if (seq_has_overflowed(seq))
 		return -EOVERFLOW;
 	ret = sumh_mi_line_hidden(seq->buf, seq->count, hidden);
+	/* Diagnose leaks: log the rendered line and its classification once
+	 * per ratelimit window. These calls only run inside identity walks of
+	 * mount-view target processes. */
+	pr_info_ratelimited("sumh: view mount: hidden=%d ret=%d line=%.*s\n",
+			    *hidden ? 1 : 0, ret, (int)seq->count, seq->buf);
 	if (ret)
 		return ret;
 	return policy_generation == ksu_mount_policy_generation() ? 0 : -EAGAIN;
@@ -454,6 +459,12 @@ static SUMH_NOCFI int sumh_view_getattr(const struct path *path,
 			/* vfs_getattr() does not publish the mount ID; take it
 			 * straight from the visible backing mount. */
 			stat->mnt_id = real_mount(projected.mnt)->mnt_id;
+			pr_info_ratelimited(
+			    "sumh: getattr: dev %x:%x mnt %d -> %x:%x mnt %d\n",
+			    MAJOR(path->mnt->mnt_sb->s_dev),
+			    MINOR(path->mnt->mnt_sb->s_dev),
+			    real_mount(path->mnt)->mnt_id, MAJOR(stat->dev),
+			    MINOR(stat->dev), stat->mnt_id);
 			atomic64_inc(&sumh_hook_stats.getattr_spoofs);
 		}
 	}
@@ -573,6 +584,9 @@ static SUMH_NOCFI long sumh_view_sys_statx(const struct pt_regs *regs)
 		goto out_paths;
 	if (copy_to_user(buffer, &kbuf, sizeof(kbuf)))
 		goto out_paths;
+	pr_info_ratelimited("sumh: statx: mnt %d -> %llu mask=%x\n",
+			    real_mount(resolved.mnt)->mnt_id,
+			    (unsigned long long)kbuf.stx_mnt_id, mask);
 	atomic64_inc(&sumh_hook_stats.getattr_spoofs);
 out_paths:
 	path_put(&projected);
