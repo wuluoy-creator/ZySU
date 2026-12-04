@@ -732,8 +732,12 @@ typedef unsigned int u32;
 #define STATX_MNT_ID_UNIQUE 0x4000
 #define IS_ERR(p) ((long)(p) == -1)
 #define AT_FDCWD ((int)-100)
+#define FDPUT_FPUT 1
+#define FDPUT_POS_UNLOCK 2
+#define fd_file(f) ((struct file *)((f).word & ~(FDPUT_FPUT | FDPUT_POS_UNLOCK)))
 struct filename { int unused; };
-struct fd { struct file *file; };
+struct fd { unsigned long word; };
+static bool fd_empty(struct fd f) { return !f.word; }
 struct sumh_view_guard { int unused; };
 struct mount { void *mnt_ns; struct mount *parent; bool hidden; int refs; int mnt_id; int mnt_id_unique; };
 struct path { struct mount *mnt; void *dentry; };
@@ -788,7 +792,7 @@ static void atomic64_inc(int *v) { (*v)++; }
 static struct mount *real_mount(struct mount *m) { return m; }
 static struct fd fdget_raw(int dfd) {
     (void)dfd;
-    return (struct fd){ fd_path.dentry ? &opened_file : NULL };
+    return (struct fd){ fd_path.dentry ? (unsigned long)&opened_file : 0 };
 }
 static void fdput(struct fd fd) { (void)fd; }
 static void path_get(struct path *p) { p->mnt->refs++; }

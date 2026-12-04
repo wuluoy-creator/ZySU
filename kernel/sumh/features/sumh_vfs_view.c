@@ -503,11 +503,11 @@ static SUMH_NOCFI long sumh_view_sys_statx(const struct pt_regs *regs)
 	if (flags & AT_EMPTY_PATH) {
 		struct fd fd = fdget_raw(dfd);
 
-		if (!fd.file) {
+		if (fd_empty(fd)) {
 			fdput(fd);
 			goto out;
 		}
-		resolved = fd.file->f_path;
+		resolved = fd_file(fd)->f_path;
 		path_get(&resolved);
 		fdput(fd);
 	} else {
