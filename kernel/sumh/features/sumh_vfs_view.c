@@ -459,12 +459,13 @@ static SUMH_NOCFI int sumh_view_getattr(const struct path *path,
 			/* vfs_getattr() does not publish the mount ID; take it
 			 * straight from the visible backing mount. */
 			stat->mnt_id = real_mount(projected.mnt)->mnt_id;
-			pr_info_ratelimited(
-			    "sumh: getattr: dev %x:%x mnt %d -> %x:%x mnt %d\n",
-			    MAJOR(path->mnt->mnt_sb->s_dev),
-			    MINOR(path->mnt->mnt_sb->s_dev),
-			    real_mount(path->mnt)->mnt_id, MAJOR(stat->dev),
-			    MINOR(stat->dev), stat->mnt_id);
+			pr_info_ratelimited("sumh: getattr: dev %x:%x mnt %d "
+					    "-> %x:%x mnt %llu\n",
+					    MAJOR(path->mnt->mnt_sb->s_dev),
+					    MINOR(path->mnt->mnt_sb->s_dev),
+					    real_mount(path->mnt)->mnt_id,
+					    MAJOR(stat->dev), MINOR(stat->dev),
+					    (unsigned long long)stat->mnt_id);
 			atomic64_inc(&sumh_hook_stats.getattr_spoofs);
 		}
 	}
@@ -866,7 +867,7 @@ int sumh_view_projected_mnt_id(const struct path *path, u64 *mnt_id_out)
 	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
 	struct proc_mounts view = {};
 	bool hidden = false;
-	int ret, depth;
+	int ret = 0, depth;
 
 	if (!path || !path->mnt || !mnt_id_out ||
 	    !sumh_policy_current_is_mount_view_target())
