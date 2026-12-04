@@ -74,8 +74,9 @@ static write_op_fn *selinux_write_op;
 
 /*
  * Fake status page, published by initialize_fake_status() further below.
- * my_write_access() mirrors its policyload so the access seqno and the
- * status mmap cannot be cross-checked to reveal extra policy loads.
+ * It carries the stock generation values (sequence/policyload) so the
+ * access seqno (stock 1) and the status mmap stay consistent with each
+ * other and with an unmodified device.
  */
 static struct page *fake_status;
 static void initialize_fake_status(void);
@@ -256,23 +257,12 @@ static ssize_t my_write_access(struct file *file, char *buf, size_t size)
 #endif // #if LINUX_VERSION_CODE >= KERNEL_VERSIO...
 
 	/*
-	 * Stock reports the live policy generation both here and in the status
-	 * page (policyload). Mirror the fake status page so both interfaces
-	 * agree; initialize it on the spot when no status open published it
-	 * yet, so the seqno can never fall back to a diverging default.
+	 * Stock reports 1 here: the stock kernel loads its policy once, so the
+	 * access seqno never advances. The fake status page publishes the same
+	 * stock generation, keeping both interfaces consistent and matching
+	 * what an unmodified device would answer to the app-zygote oracle.
 	 */
-	{
-		struct page *page = smp_load_acquire(&fake_status);
-		const struct selinux_kernel_status *status =
-		    page ? page_address(page) : NULL;
-
-		if (!page) {
-			initialize_fake_status();
-			page = smp_load_acquire(&fake_status);
-			status = page ? page_address(page) : NULL;
-		}
-		avd.seqno = status ? READ_ONCE(status->policyload) : 1;
-	}
+	avd.seqno = 1;
 	length = scnprintf(buf, SIMPLE_TRANSACTION_LIMIT, "%x %x %x %x %u %x",
 			   avd.allowed, 0xffffffff, avd.auditallow,
 			   avd.auditdeny, avd.seqno, avd.flags);
@@ -576,18 +566,19 @@ static void initialize_fake_status(void)
 
 	new_status = page_address(new_page);
 	memcpy(new_status, status, sizeof(*status));
-	if (ksu_late_loaded) {
-		// In late-load mode the captured page may already be modified.
+	/* Publish the stock generation values regardless of how many times
+	 * the vendor policy was reloaded before hide initialized. The
+	 * app-zygote oracle cross-checks status sequence/policyload against
+	 * the access seqno, and both must match the stock kernel (1). */
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 10, 0)
-		new_status->sequence = 4;
-		new_status->policyload = 1;
+	new_status->sequence = 4;
+	new_status->policyload = 1;
 #else
-		new_status->sequence = 0;
-		new_status->policyload = 0;
+	new_status->sequence = 0;
+	new_status->policyload = 0;
 #endif
-		if (!new_status->enforcing)
-			new_status->enforcing = 1;
-	}
+	if (ksu_late_loaded && !new_status->enforcing)
+		new_status->enforcing = 1;
 
 	/* Publish the fully initialized page to the lockless open path. */
 	smp_store_release(&fake_status, new_page);

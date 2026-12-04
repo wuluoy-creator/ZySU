@@ -179,7 +179,11 @@ int main(void) {
     CHECK(!my_sel_open_handle_status(&inode, &file));
     CHECK(original_calls == 1 && allocations == 1 && publications == 1);
     CHECK(file.private_data == &snapshot_page && fake_status == &snapshot_page);
-    CHECK(snapshot_page.status.sequence == 8 && snapshot_page.status.policyload == 3);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 10, 0)
+    CHECK(snapshot_page.status.sequence == 4 && snapshot_page.status.policyload == 1);
+#else
+    CHECK(snapshot_page.status.sequence == 0 && snapshot_page.status.policyload == 0);
+#endif
     CHECK(snapshot_page.status.enforcing == 1 && !errors && !selinux_state.status_lock);
 
     /* Ready-page reads neither allocate nor take the status mutex. */
@@ -188,7 +192,11 @@ int main(void) {
     CHECK(file.private_data == &snapshot_page);
     CHECK(!locks && !allocations && !original_calls && acquire_reads == 1);
     source_page.status.policyload++;
-    CHECK(snapshot_page.status.policyload == 3);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 10, 0)
+    CHECK(snapshot_page.status.policyload == 1);
+#else
+    CHECK(snapshot_page.status.policyload == 0);
+#endif
 
     /* System callers and a disabled feature always get the original page. */
     uid = 9999;

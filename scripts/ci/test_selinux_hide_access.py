@@ -40,15 +40,9 @@ struct selinux_kernel_status { u32 version, sequence, enforcing, policyload, den
 struct page { struct selinux_kernel_status status; };
 static struct page status_page = {{0, 0, 1, 7, 0}};
 static struct page *fake_status;
-static int fake_init_calls;
 #define smp_load_acquire(p) (*(p))
 #define READ_ONCE(v) (v)
 static void *page_address(struct page *page) { return &page->status; }
-static void initialize_fake_status(void) {
-    /* The production on-the-spot path publishes the copied status page. */
-    fake_init_calls++;
-    fake_status = &status_page;
-}
 static struct file request_file;
 static struct selinux_policy backup, *backup_sepolicy = &backup;
 static int fake_state;
@@ -141,14 +135,14 @@ static void reset(const char *text, size_t size) {
     request_size = size;
     errors = orig_calls = perm_calls = scan_calls = parse_calls = compute_calls = format_calls = 0;
     perm_error = context_errors[0] = context_errors[1] = 0;
-    fake_init_calls = 0;
     scan_result = 1; expected_class = 7;
     expected_contexts[0] = "u:r:s:s0"; expected_contexts[1] = "u:r:t:s0";
     expected_class_text = "7";
-    /* The access seqno mirrors the fake status page's policyload. */
+    /* Stock reports a constant access seqno of 1; the fake status page
+     * publishes the same stock generation. */
     fake_status = &status_page;
     status_page.status.policyload = 7;
-    expected_seqno = 7;
+    expected_seqno = 1;
     uid.val = 10000;
 }
 static bool intact(void) {
@@ -183,17 +177,15 @@ int main(void) {
     CHECK(my_write_access(&request_file, request, request_size) == 8);
     CHECK(parse_calls == 2 && compute_calls == 1 && format_calls == 1);
     CHECK(!strcmp(request, "response") && guarded() && !errors);
-    CHECK(!fake_init_calls);
 
-    /* A missing fake page is initialized on the spot: the seqno must
-     * mirror the published page instead of falling back to a diverging
-     * default that the status mmap would contradict. */
+    /* The seqno stays at the stock value even before any status page
+     * exists: a diverging fallback is exactly what the app-zygote oracle
+     * cross-checks against the status mmap. */
     reset(valid, sizeof(valid) - 1);
     fake_status = NULL;
-    status_page.status.policyload = 7; expected_seqno = 7;
+    status_page.status.policyload = 7; expected_seqno = 1;
     CHECK(my_write_access(&request_file, request, request_size) == 8);
-    CHECK(fake_init_calls == 1 && parse_calls == 2 && format_calls == 1);
-    CHECK(!errors && guarded());
+    CHECK(parse_calls == 2 && format_calls == 1 && !errors && guarded());
 
     /* All six kernel whitespace characters separate tokens; repeated space
      * before the numeric field must still reach sscanf unchanged. */
