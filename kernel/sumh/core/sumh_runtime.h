@@ -39,6 +39,8 @@ extern atomic_t sumh_spoof_kstat_count;
 struct sumh_hook_stats {
 	atomic64_t iop_getattr_entries;
 	atomic64_t iop_getattr_spoofs;
+	atomic64_t getattr_entries;
+	atomic64_t getattr_spoofs;
 	atomic64_t statfs_entries;
 	atomic64_t statfs_spoofs;
 	atomic64_t iterate_fop_entries;
