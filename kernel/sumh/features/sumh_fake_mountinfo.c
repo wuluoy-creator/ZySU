@@ -490,6 +490,13 @@ static int sumh_mi_module_line(const char *line, size_t len, bool *hidden)
 	return 0;
 }
 
+int sumh_mi_line_hidden(const char *line, size_t len, bool *hidden)
+{
+	if (!line || !hidden)
+		return -EINVAL;
+	return sumh_mi_module_line(line, len, hidden);
+}
+
 static int sumh_mi_compare_rows(const void *a, const void *b)
 {
 	const struct sumh_mi_row *left = a, *right = b;

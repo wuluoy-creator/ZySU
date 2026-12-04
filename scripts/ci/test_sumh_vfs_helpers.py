@@ -499,7 +499,7 @@ typedef unsigned int u32;
 #define STATX_BASIC_STATS 1
 #define AT_STATX_SYNC_AS_STAT 2
 struct sumh_view_guard { int unused; };
-struct mount { void *mnt_ns; struct mount *parent; bool hidden; int refs; };
+struct mount { void *mnt_ns; struct mount *parent; bool hidden; int refs; int mnt_id; };
 struct path { struct mount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
@@ -587,9 +587,9 @@ static int sumh_view_getattr_orig(const struct path *p, struct kstat *out,
 }
 static void reset(void) {
     ns.mnt_ns = &ns;
-    visible = (struct mount){ &ns, NULL, false, 1 };
-    hidden = (struct mount){ &ns, &visible, true, 1 };
-    nested = (struct mount){ &ns, &hidden, true, 1 };
+    visible = (struct mount){ &ns, NULL, false, 1, 42 };
+    hidden = (struct mount){ &ns, &visible, true, 1, 71 };
+    nested = (struct mount){ &ns, &hidden, true, 1, 99 };
     fs.root = (struct path){ &visible, &visible };
     task = (struct task_struct){ &fs, &ns, &task };
     backing_data = (struct kstat){ 0xe0f5e1e2, 42, 17 };
@@ -703,10 +703,12 @@ int main(void) {
 def statx_path_source():
     preamble = r"""
 typedef unsigned int u32;
+#define __user
 #define EIO 5
 #define ENOMEM 12
 #define EAGAIN 11
 #define EINVAL 22
+#define ENOENT 2
 #define ELOOP 40
 #define SEQ_SKIP 1
 #define GFP_KERNEL 0
@@ -721,14 +723,25 @@ typedef unsigned int u32;
 #define LINUX_VERSION_CODE KERNEL_VERSION(6, 12, 0)
 #define STATX_BASIC_STATS 1
 #define AT_STATX_SYNC_AS_STAT 2
+#define AT_EMPTY_PATH 0x1000
+#define AT_SYMLINK_NOFOLLOW 0x100
+#define AT_NO_AUTOMOUNT 0x800
+#define LOOKUP_FOLLOW 1
+#define LOOKUP_AUTOMOUNT 2
+#define STATX_MNT_ID 0x1000
+#define STATX_MNT_ID_UNIQUE 0x4000
+#define IS_ERR(p) ((long)(p) == -1)
+#define AT_FDCWD ((int)-100)
+struct filename { int unused; };
+struct fd { struct file *file; };
 struct sumh_view_guard { int unused; };
-struct mount { void *mnt_ns; struct mount *parent; bool hidden; int refs; int mnt_id; };
+struct mount { void *mnt_ns; struct mount *parent; bool hidden; int refs; int mnt_id; int mnt_id_unique; };
 struct path { struct mount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
-struct kstat { unsigned long dev; unsigned int mnt_id; unsigned long ino; };
-struct file { void *f_cred; };
+struct statx { unsigned int stx_mask; __UINTPTR_TYPE__ stx_mnt_id; unsigned int stx_tail[6]; };
+struct file { void *f_cred; struct path f_path; };
 struct seq_file { struct file *file; size_t size; void *buf, *private; };
 struct proc_mounts { void *ns; struct path root; };
 static struct { int getattr_spoofs, getattr_entries, statfs_spoofs, statfs_entries; } sumh_hook_stats;
@@ -736,18 +749,21 @@ static struct task_struct task, *current = &task;
 static struct fs_struct fs;
 static struct nsproxy ns;
 static struct mount visible, hidden, nested;
-static struct kstat backing_data, mounted_data;
+static struct statx user_statx;
 static int *sumh_namespace_sem, lock_depth, active, reads, allocs, frees;
-static int alloc_fail, lock_fail, native_error, backing_error, classify_error;
-static int atomic_context, irq_context, bad_lifetime;
+static int alloc_fail, lock_fail, native_error, classify_error;
+static int atomic_context, irq_context, bad_lifetime, lookup_error, copy_fail;
+static int lookup_calls, getname_calls, putname_calls;
 struct kprobe { int unused; };
-struct pt_regs { __UINTPTR_TYPE__ pstate, regs[3], pc; };
+struct pt_regs { __UINTPTR_TYPE__ pstate, regs[6], pc; };
 struct dentry { int unused; };
 static struct kprobe sumh_view_statfs_probe, sumh_view_list_probe, sumh_view_getattr_probe;
-static struct kprobe sumh_view_statx_path_probe;
+static struct kprobe sumh_view_statx_probe;
 static int sumh_view_stopped, sumh_statfs_ready = 1, sumh_getattr_ready = 1;
-static int sumh_view_statx_path_ready = 1, sumh_view_active;
+static int sumh_view_statx_ready = 1, sumh_view_active;
 static int sumh_feature_enabled_mask, mount_view_target = 1;
+static struct path lookup_path, fd_path;
+static struct file opened_file;
 static bool sumh_view_guarded(void) { return false; }
 static bool sumh_policy_current_is_mount_view_target(void) { return mount_view_target; }
 static bool sumh_policy_current_is_spoof_target(void) { return false; }
@@ -770,9 +786,53 @@ static void sumh_view_enter(struct sumh_view_guard *g) { (void)g; active++; }
 static void sumh_view_leave(struct sumh_view_guard *g) { (void)g; active--; }
 static void atomic64_inc(int *v) { (*v)++; }
 static struct mount *real_mount(struct mount *m) { return m; }
+static struct fd fdget_raw(int dfd) {
+    (void)dfd;
+    return (struct fd){ fd_path.dentry ? &opened_file : NULL };
+}
+static void fdput(struct fd fd) { (void)fd; }
 static void path_get(struct path *p) { p->mnt->refs++; }
 static void path_put(struct path *p) {
     if (--p->mnt->refs < 1) bad_lifetime++;
+}
+static struct filename *getname(const char __user *name) {
+    (void)name; getname_calls++;
+    return lookup_path.dentry ? (struct filename *)1 : (struct filename *)-1;
+}
+static void putname(struct filename *name) { (void)name; putname_calls++; }
+static int filename_lookup(int dfd, struct filename *name, unsigned int flags,
+                           struct path *path, struct path *root) {
+    (void)dfd; (void)name; (void)flags; (void)root;
+    lookup_calls++;
+    if (lookup_error) return lookup_error;
+    *path = lookup_path;
+    path_get(path);
+    return 0;
+}
+static int (*sumh_filename_lookup)(int, struct filename *, unsigned int,
+                                   struct path *, struct path *) = filename_lookup;
+static int copy_from_user(void *to, const void __user *from, size_t n) {
+    (void)from;
+    if (copy_fail) return 1;
+    char *t = to; const char *s = (const char *)&user_statx;
+    for (size_t i = 0; i < n; i++) t[i] = s[i];
+    return 0;
+}
+static int copy_to_user(void __user *to, const void *from, size_t n) {
+    (void)to;
+    if (copy_fail) return 1;
+    char *t = (char *)&user_statx; const char *s = from;
+    for (size_t i = 0; i < n; i++) t[i] = s[i];
+    return 0;
+}
+static long sumh_view_sys_statx_orig(const struct pt_regs *regs) {
+    (void)regs;
+    reads++;
+    if (active != 1 || lock_depth) bad_lifetime++;
+    if (reads == 1 && native_error) return native_error;
+    user_statx.stx_mask = STATX_BASIC_STATS | STATX_MNT_ID | STATX_MNT_ID_UNIQUE;
+    user_statx.stx_mnt_id = 800;
+    return 0;
 }
 static void get_fs_root(struct fs_struct *f, struct path *p) {
     *p = f->root; path_get(p);
@@ -799,26 +859,21 @@ static bool sumh_view_follow_up(struct path *p) {
     path_put(p); p->mnt = parent; p->dentry = parent; path_get(p);
     return true;
 }
-static int sumh_view_statx_path_orig(const struct path *p, int flags,
-                                     struct kstat *out, u32 mask) {
-    (void)flags; (void)mask;
-    reads++;
-    if (active != 1 || lock_depth) bad_lifetime++;
-    if (reads == 1 && native_error) return native_error;
-    *out = p->mnt == &visible ? backing_data : mounted_data;
-    return 0;
-}
 static void reset(void) {
     ns.mnt_ns = &ns;
-    visible = (struct mount){ &ns, NULL, false, 1, 700 };
-    hidden = (struct mount){ &ns, &visible, true, 1, 800 };
-    nested = (struct mount){ &ns, &hidden, true, 1, 900 };
+    visible = (struct mount){ &ns, NULL, false, 1, 700, 701 };
+    hidden = (struct mount){ &ns, &visible, true, 1, 800, 801 };
+    nested = (struct mount){ &ns, &hidden, true, 1, 900, 901 };
     fs.root = (struct path){ &visible, &visible };
     task = (struct task_struct){ &fs, &ns, &task };
-    backing_data = (struct kstat){ 0xe0f5e1e2, 700, 17 };
-    mounted_data = (struct kstat){ 0x01021994, 800, 63 };
+    user_statx = (struct statx){ 0 };
+    lookup_path = (struct path){ 0 };
+    fd_path = (struct path){ 0 };
+    opened_file = (struct file){ 0 };
     lock_depth = active = reads = allocs = frees = bad_lifetime = 0;
-    alloc_fail = lock_fail = native_error = backing_error = classify_error = 0;
+    alloc_fail = lock_fail = native_error = classify_error = 0;
+    lookup_error = copy_fail = lookup_calls = 0;
+    getname_calls = putname_calls = 0;
     atomic_context = irq_context = sumh_hook_stats.getattr_spoofs = 0;
     sumh_hook_stats.getattr_entries = 0;
 }
@@ -829,70 +884,105 @@ static bool clean(void) {
 """
     body = r"""
 int main(void) {
-    struct path path;
-    struct kstat output;
     struct pt_regs regs = {0};
 
     /* The statx ingress dispatches like the other view hooks. */
     reset();
     sumh_feature_enabled_mask = SUMH_FEATURE_STATFS_SPOOF | SUMH_FEATURE_MOUNT_HIDE;
-    CHECK(sumh_view_pre(&sumh_view_statx_path_probe, &regs) == 1);
-    CHECK(regs.pc == (__UINTPTR_TYPE__)sumh_view_statx_path && sumh_view_active == 1);
+    CHECK(sumh_view_pre(&sumh_view_statx_probe, &regs) == 1);
+    CHECK(regs.pc == (__UINTPTR_TYPE__)sumh_view_sys_statx && sumh_view_active == 1);
     CHECK(sumh_hook_stats.getattr_entries == 1 && reads == 0);
     sumh_view_active = 0; regs.pc = 0;
     mount_view_target = 0;
-    CHECK(sumh_view_pre(&sumh_view_statx_path_probe, &regs) == 0 && !regs.pc);
+    CHECK(sumh_view_pre(&sumh_view_statx_probe, &regs) == 0 && !regs.pc);
     mount_view_target = 1;
-    sumh_view_statx_path_ready = 0;
-    CHECK(sumh_view_pre(&sumh_view_statx_path_probe, &regs) == 0);
-    sumh_view_statx_path_ready = 1;
+    sumh_view_statx_ready = 0;
+    CHECK(sumh_view_pre(&sumh_view_statx_probe, &regs) == 0);
+    sumh_view_statx_ready = 1;
     CHECK(!sumh_view_active && !regs.pc);
 
-    /* A covered path republishes the visible backing mount's ID; every
-     * other kstat field stays as the native statx left it. */
-    reset(); path = (struct path){ &hidden, &hidden };
-    CHECK(sumh_view_statx_path(&path, 0, &output, STATX_BASIC_STATS) == 0);
-    CHECK(output.mnt_id == 700);
-    CHECK(output.dev == mounted_data.dev && output.ino == mounted_data.ino);
+    /* A covered path republishes the visible backing mount's ID in the
+     * copied user result; the other fields stay as the native call left. */
+    reset();
+    regs.regs[0] = AT_FDCWD;
+    regs.regs[1] = 1; /* non-null user filename */
+    regs.regs[2] = AT_STATX_SYNC_AS_STAT;
+    regs.regs[3] = STATX_MNT_ID;
+    regs.regs[4] = (__UINTPTR_TYPE__)&user_statx;
+    lookup_path = (struct path){ &hidden, &hidden };
+    CHECK(sumh_view_sys_statx(&regs) == 0);
+    CHECK(user_statx.stx_mnt_id == 700);
     CHECK(reads == 1 && sumh_hook_stats.getattr_spoofs == 1 && clean());
-    CHECK(allocs == 1 && frees == 1);
+    CHECK(allocs == 1 && frees == 1 && getname_calls == 1 && putname_calls == 1);
+
+    /* STATX_MNT_ID_UNIQUE requests take the unique ID. */
+    reset();
+    regs.regs[3] = STATX_MNT_ID_UNIQUE;
+    lookup_path = (struct path){ &hidden, &hidden };
+    CHECK(sumh_view_sys_statx(&regs) == 0);
+    CHECK(user_statx.stx_mnt_id == 701 && clean());
 
     /* A bind inside a skeleton must cross both hidden mount layers. */
-    reset(); path = (struct path){ &nested, &nested };
-    CHECK(sumh_view_statx_path(&path, 0, &output, STATX_BASIC_STATS) == 0);
-    CHECK(output.mnt_id == 700 && reads == 1 && clean());
+    reset();
+    regs.regs[3] = STATX_MNT_ID;
+    lookup_path = (struct path){ &nested, &nested };
+    CHECK(sumh_view_sys_statx(&regs) == 0);
+    CHECK(user_statx.stx_mnt_id == 700 && reads == 1 && clean());
 
-    reset(); path = (struct path){ &visible, &visible };
-    CHECK(sumh_view_statx_path(&path, 0, &output, STATX_BASIC_STATS) == 0);
-    CHECK(output.mnt_id == 700 && reads == 1);
+    /* The AT_EMPTY_PATH form resolves through the descriptor's file. */
+    reset();
+    regs.regs[0] = 3;
+    regs.regs[1] = 1;
+    regs.regs[2] = AT_STATX_SYNC_AS_STAT | AT_EMPTY_PATH;
+    regs.regs[3] = STATX_MNT_ID;
+    fd_path = (struct path){ &hidden, &hidden };
+    opened_file.f_path = fd_path;
+    CHECK(sumh_view_sys_statx(&regs) == 0);
+    CHECK(user_statx.stx_mnt_id == 700 && reads == 1 && clean());
+
+    /* A visible mount keeps the native mount ID untouched. */
+    reset();
+    regs.regs[0] = AT_FDCWD;
+    regs.regs[2] = AT_STATX_SYNC_AS_STAT;
+    regs.regs[3] = STATX_MNT_ID;
+    lookup_path = (struct path){ &visible, &visible };
+    CHECK(sumh_view_sys_statx(&regs) == 0);
+    CHECK(user_statx.stx_mnt_id == 800 && reads == 1);
     CHECK(!sumh_hook_stats.getattr_spoofs && clean());
 
-    reset(); path = (struct path){ &hidden, &hidden }; native_error = -EAGAIN;
-    CHECK(sumh_view_statx_path(&path, 0, &output, STATX_BASIC_STATS) == -EAGAIN);
+    /* Native errors and degraded contexts keep the native result. */
+    reset(); native_error = -EAGAIN;
+    lookup_path = (struct path){ &hidden, &hidden };
+    CHECK(sumh_view_sys_statx(&regs) == -EAGAIN);
     CHECK(!allocs && reads == 1 && clean());
     reset(); alloc_fail = 1;
-    CHECK(sumh_view_statx_path(&path, 0, &output, STATX_BASIC_STATS) == -ENOMEM &&
-          !frees && clean());
+    CHECK(sumh_view_sys_statx(&regs) == 0 && !frees && clean());
     reset(); lock_fail = 1;
-    CHECK(sumh_view_statx_path(&path, 0, &output, STATX_BASIC_STATS) == 0);
-    CHECK(output.mnt_id == 800 && reads == 1 && !sumh_hook_stats.getattr_spoofs);
+    CHECK(sumh_view_sys_statx(&regs) == 0);
+    CHECK(user_statx.stx_mnt_id == 800 && reads == 1 && !sumh_hook_stats.getattr_spoofs);
     CHECK(allocs == frees && clean());
     reset(); classify_error = -EAGAIN;
-    CHECK(sumh_view_statx_path(&path, 0, &output, STATX_BASIC_STATS) == 0);
-    CHECK(output.mnt_id == 800 && reads == 1 && clean());
+    CHECK(sumh_view_sys_statx(&regs) == 0);
+    CHECK(user_statx.stx_mnt_id == 800 && reads == 1 && clean());
     reset(); atomic_context = 1;
-    CHECK(sumh_view_statx_path(&path, 0, &output, STATX_BASIC_STATS) == 0 &&
-          !allocs && clean());
-    CHECK(output.mnt_id == 800);
+    CHECK(sumh_view_sys_statx(&regs) == 0 && !allocs && clean());
+    reset(); copy_fail = 1;
+    CHECK(sumh_view_sys_statx(&regs) == 0);
+    CHECK(user_statx.stx_mnt_id == 800 && !sumh_hook_stats.getattr_spoofs && clean());
+
+    /* A failed re-resolution keeps the native result as well. */
+    reset(); lookup_error = -ENOENT;
+    CHECK(sumh_view_sys_statx(&regs) == 0 && reads == 1 && clean());
+    reset();
+    CHECK(sumh_view_sys_statx(&regs) == 0 && reads == 1 && !allocs && clean());
     return 0;
 }
 """
-    wrapper = function("kernel/sumh/features/sumh_vfs_view.c", "static SUMH_NOCFI int sumh_view_statx_path(")
+    wrapper = function("kernel/sumh/features/sumh_vfs_view.c", "static SUMH_NOCFI long sumh_view_sys_statx(")
     ingress = function("kernel/sumh/features/sumh_vfs_view.c", "static int sumh_view_pre(")
     # Windows uses LLP64; model ARM64's pointer-width unsigned long for registers.
     ingress = ingress.replace("unsigned long", "__UINTPTR_TYPE__")
     return COMMON + preamble + wrapper + ingress + body
-
 
 def statx_source():
     preamble = r"""

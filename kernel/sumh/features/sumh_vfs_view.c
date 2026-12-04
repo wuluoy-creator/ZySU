@@ -7,7 +7,9 @@
 #include "sumh_xattr_filter.h"
 
 #include <linux/cred.h>
+#include <linux/err.h>
 #include <linux/file.h>
+#include <linux/fs.h>
 #include <linux/fs_struct.h>
 #include <linux/hashtable.h>
 #include <linux/kprobes.h>
@@ -20,6 +22,7 @@
 #include <linux/slab.h>
 #include <linux/stat.h>
 #include <linux/statfs.h>
+#include <linux/uaccess.h>
 #include <linux/version.h>
 #include <linux/vmalloc.h>
 #include <linux/wait.h>
@@ -52,14 +55,13 @@ static int (*sumh_view_follow_up)(struct path *);
 static int (*sumh_view_statfs_orig)(const struct path *, struct kstatfs *);
 static int (*sumh_view_getattr_orig)(const struct path *, struct kstat *, u32,
 				     unsigned int);
+static int (*sumh_filename_lookup)(int, struct filename *, unsigned int,
+				   struct path *, struct path *);
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-static int (*sumh_view_statx_path_orig)(const struct path *, int,
-					struct kstat *, u32);
+static long (*sumh_view_sys_statx_orig)(const struct pt_regs *);
 #else
 static int (*sumh_view_statx_orig)(int, struct filename *, int, struct kstat *,
 				   u32);
-static int (*sumh_filename_lookup)(int, struct filename *, unsigned int,
-				   struct path *, struct path *);
 #endif
 static ssize_t (*sumh_view_listxattr_orig)(struct dentry *, char *, size_t);
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
@@ -79,9 +81,9 @@ static bool sumh_view_list_registered;
 static bool sumh_view_statfs_registered;
 static bool sumh_view_getattr_registered;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-static bool sumh_view_statx_path_ready;
-static struct kprobe sumh_view_statx_path_probe;
-static bool sumh_view_statx_path_registered;
+static bool sumh_view_statx_ready;
+static struct kprobe sumh_view_statx_probe;
+static bool sumh_view_statx_registered;
 #else
 static bool sumh_view_statx_ready;
 static struct kprobe sumh_view_statx_probe;
@@ -237,246 +239,14 @@ out:
 	return ret;
 }
 
-static inline bool is_digit(char c)
-{
-	return c >= '0' && c <= '9';
-}
-
-#define FAKE_MI_MAX_PROP_FIELDS 8
-
-enum fake_mi_prop_kind {
-	FAKE_MI_PROP_SHARED = 0,
-	FAKE_MI_PROP_MASTER,
-	FAKE_MI_PROP_PROPAGATE_FROM,
-};
-
-struct fake_mi_prop_ref {
-	size_t value_start;
-	size_t value_end;
-	int old_id;
-	enum fake_mi_prop_kind kind;
-};
-
-static bool parse_decimal_token(const char *line, size_t start, size_t end,
-				int *out)
-{
-	long v;
-	char tmp[32];
-	size_t len;
-
-	if (!out || start >= end)
-		return false;
-
-	len = end - start;
-	if (len >= sizeof(tmp))
-		return false;
-
-	memcpy(tmp, line + start, len);
-	tmp[len] = 0;
-	if (kstrtol(tmp, 10, &v))
-		return false;
-
-	*out = (int)v;
-	return true;
-}
-
-static bool token_has_prefix(const char *line, size_t start, size_t end,
-			     const char *prefix)
-{
-	size_t plen = strlen(prefix);
-
-	return end >= start + plen && memcmp(line + start, prefix, plen) == 0;
-}
-
-/* Parse the identity fields rendered by the statfs view. */
-static bool parse_line(const char *line, size_t len, int *mnt_id,
-		       int *parent_id, size_t *mi_start, size_t *mi_end,
-		       size_t *pi_start, size_t *pi_end,
-		       struct fake_mi_prop_ref *prop_refs, size_t *prop_count,
-		       bool *is_hidden, bool *is_namespace_root,
-		       size_t *mountpoint_start_out, size_t *mountpoint_end_out)
-{
-	size_t i = 0, token_start, token_end;
-	size_t mount_root_start = 0, mount_root_end = 0;
-	size_t mountpoint_start = 0, mountpoint_end = 0;
-	size_t j;
-	struct ksu_mount_fields fields = {.escaped = true};
-
-	*is_hidden = false;
-	*is_namespace_root = false;
-	if (prop_count)
-		*prop_count = 0;
-
-	/* mnt_id */
-	*mi_start = i;
-	while (i < len && is_digit(line[i]))
-		i++;
-	if (i == *mi_start || i >= len || line[i] != ' ')
-		return false;
-	*mi_end = i;
-	if (!parse_decimal_token(line, *mi_start, *mi_end, mnt_id))
-		return false;
-	i++;
-
-	/* parent_id */
-	*pi_start = i;
-	while (i < len && is_digit(line[i]))
-		i++;
-	if (i == *pi_start || i >= len || line[i] != ' ')
-		return false;
-	*pi_end = i;
-	if (!parse_decimal_token(line, *pi_start, *pi_end, parent_id))
-		return false;
-	i++;
-
-	/* Parse major:minor, root, mountpoint, mount opts. A self-parent entry
-	 * is only a legitimate graph terminator when it is mounted at namespace
-	 * /.
-	 */
-	for (j = 0; j < 4; j++) {
-		token_start = i;
-		while (i < len && line[i] != ' ')
-			i++;
-		token_end = i;
-		if (token_start == token_end || i >= len || line[i] != ' ')
-			return false;
-		i++;
-		if (j == 0)
-			fields.dev = (struct ksu_mount_field){
-			    line + token_start, token_end - token_start};
-		if (j == 1) {
-			mount_root_start = token_start;
-			mount_root_end = token_end;
-		} else if (j == 2) {
-			mountpoint_start = token_start;
-			mountpoint_end = token_end;
-		}
-		if (j == 2 && token_end == token_start + 1 &&
-		    line[token_start] == '/')
-			*is_namespace_root = true;
-	}
-
-	fields.root = (struct ksu_mount_field){
-	    line + mount_root_start, mount_root_end - mount_root_start};
-	fields.target = (struct ksu_mount_field){
-	    line + mountpoint_start, mountpoint_end - mountpoint_start};
-	if (mountpoint_start_out)
-		*mountpoint_start_out = mountpoint_start;
-	if (mountpoint_end_out)
-		*mountpoint_end_out = mountpoint_end;
-
-	while (i < len) {
-		int value;
-
-		token_start = i;
-		while (i < len && line[i] != ' ')
-			i++;
-		token_end = i;
-		if (token_start == token_end)
-			return false;
-
-		if (token_end == token_start + 1 && line[token_start] == '-') {
-			if (i < len && line[i] == ' ')
-				i++;
-			break;
-		}
-
-		if (prop_refs && prop_count &&
-		    *prop_count < FAKE_MI_MAX_PROP_FIELDS) {
-			size_t value_start = 0;
-			const char *prefix = NULL;
-			enum fake_mi_prop_kind kind = FAKE_MI_PROP_SHARED;
-
-			if (token_has_prefix(line, token_start, token_end,
-					     "shared:")) {
-				prefix = "shared:";
-			} else if (token_has_prefix(line, token_start,
-						    token_end, "master:")) {
-				prefix = "master:";
-				kind = FAKE_MI_PROP_MASTER;
-			} else if (token_has_prefix(line, token_start,
-						    token_end,
-						    "propagate_from:")) {
-				prefix = "propagate_from:";
-				kind = FAKE_MI_PROP_PROPAGATE_FROM;
-			}
-
-			if (prefix) {
-				value_start = token_start + strlen(prefix);
-				if (value_start < token_end &&
-				    parse_decimal_token(line, value_start,
-							token_end, &value)) {
-					prop_refs[*prop_count].value_start =
-					    value_start;
-					prop_refs[*prop_count].value_end =
-					    token_end;
-					prop_refs[*prop_count].old_id = value;
-					prop_refs[*prop_count].kind = kind;
-					(*prop_count)++;
-				}
-			}
-		}
-
-		if (i < len && line[i] == ' ')
-			i++;
-	}
-
-	/* Read filesystem identity after the optional fields. */
-	token_start = i;
-	while (i < len && line[i] != ' ')
-		i++;
-	if (i == token_start || i == len)
-		return false;
-	fields.fstype =
-	    (struct ksu_mount_field){line + token_start, i - token_start};
-	i++;
-
-	/* source */
-	token_start = i;
-	while (i < len && line[i] != ' ')
-		i++;
-	token_end = i;
-	if (token_start == token_end)
-		return false;
-	fields.source = (struct ksu_mount_field){line + token_start,
-						 token_end - token_start};
-	while (i < len && line[i] == ' ')
-		i++;
-	fields.super = (struct ksu_mount_field){line + i, len - i};
-	*is_hidden = ksu_mount_is_module(&fields);
-	/* Root tooling mounts debugfs/tracefs at randomized /dev paths. Treat
-	 * them like module mounts in every projection so the identity views
-	 * stay consistent with the filtered mountinfo. */
-	if (!*is_hidden && fields.fstype.len == 7 &&
-	    (!memcmp(fields.fstype.data, "debugfs", 7) ||
-	     !memcmp(fields.fstype.data, "tracefs", 7)) &&
-	    fields.target.len >= 5 && !memcmp(fields.target.data, "/dev/", 5))
-		*is_hidden = true;
-
-	return true;
-}
-
-static int sumh_view_classify_mount(const char *line, size_t len, bool *hidden)
-{
-	int mount_id, parent_id;
-	u64 policy_generation = ksu_mount_policy_generation();
-
-	if (policy_generation & 1)
-		return -EAGAIN;
-	size_t mi_start, mi_end, pi_start, pi_end;
-	bool namespace_root;
-
-	if (!line || !hidden ||
-	    !parse_line(line, len, &mount_id, &parent_id, &mi_start, &mi_end,
-			&pi_start, &pi_end, NULL, NULL, hidden, &namespace_root,
-			NULL, NULL))
-		return -EINVAL;
-	return policy_generation == ksu_mount_policy_generation() ? 0 : -EAGAIN;
-}
-
-/* Render just the identity fields used by the mountinfo classifier. No proc
- * file is opened, and filesystem option printers are deliberately not called.
- * namespace_sem pins the topology while follow_up selects a visible ancestor.
+/* Render the full mountinfo line for one mount with the same fields the
+ * kernel's formatter emits and classify it with the same rules the filtered
+ * mountinfo view uses. The identity projections must follow exactly the
+ * mounts the view hides, so every hidden mount keeps the same classification
+ * here (including super options such as overlay upperdir/lowerdir paths).
+ * Mount options and optional fields do not take part in the classifier and
+ * stay minimal. namespace_sem pins the topology while follow_up selects a
+ * visible ancestor.
  */
 static SUMH_NOCFI int sumh_view_mount_hidden(struct seq_file *seq,
 					     const struct path *path,
@@ -487,8 +257,11 @@ static SUMH_NOCFI int sumh_view_mount_hidden(struct seq_file *seq,
 	struct super_block *sb = path->mnt->mnt_sb;
 	struct path mount_root = {.mnt = path->mnt,
 				  .dentry = path->mnt->mnt_root};
+	u64 policy_generation = ksu_mount_policy_generation();
 	int ret;
 
+	if (policy_generation & 1)
+		return -EAGAIN;
 	seq->count = 0;
 	seq_printf(seq, "%i %i %u:%u ", mnt->mnt_id, mnt->mnt_parent->mnt_id,
 		   MAJOR(sb->s_dev), MINOR(sb->s_dev));
@@ -514,10 +287,22 @@ static SUMH_NOCFI int sumh_view_mount_hidden(struct seq_file *seq,
 		seq_escape(seq, mnt->mnt_devname ? mnt->mnt_devname : "none",
 			   " \t\n\\");
 	}
-	seq_puts(seq, " rw\n");
+	/* The classifier scans the super options for module paths such as
+	 * overlay upperdir/lowerdir, mirroring the filtered mountinfo view. */
+	seq_puts(seq, " rw");
+	if (sb->s_op->show_options) {
+		seq_putc(seq, ',');
+		ret = sb->s_op->show_options(seq, mount_root.dentry);
+		if (ret)
+			return ret;
+	}
+	seq_putc(seq, '\n');
 	if (seq_has_overflowed(seq))
 		return -EOVERFLOW;
-	return sumh_view_classify_mount(seq->buf, seq->count, hidden);
+	ret = sumh_mi_line_hidden(seq->buf, seq->count, hidden);
+	if (ret)
+		return ret;
+	return policy_generation == ksu_mount_policy_generation() ? 0 : -EAGAIN;
 }
 
 static SUMH_NOCFI int sumh_view_statfs(const struct path *path,
@@ -666,7 +451,9 @@ static SUMH_NOCFI int sumh_view_getattr(const struct path *path,
 					     AT_STATX_SYNC_AS_STAT);
 		if (!ret) {
 			stat->dev = backing.dev;
-			stat->mnt_id = backing.mnt_id;
+			/* vfs_getattr() does not publish the mount ID; take it
+			 * straight from the visible backing mount. */
+			stat->mnt_id = real_mount(projected.mnt)->mnt_id;
 			atomic64_inc(&sumh_hook_stats.getattr_spoofs);
 		}
 	}
@@ -680,33 +467,75 @@ out:
 }
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-/* vfs_statx_path re-publishes the resolved mount's ID after vfs_getattr()
- * returned, so the getattr projection above cannot fix statx's mnt_id. Wrap
- * the path form directly and replace only the mount ID with the visible
- * backing mount's one. */
-static SUMH_NOCFI int sumh_view_statx_path(const struct path *path, int flags,
-					   struct kstat *stat, u32 request_mask)
+/* statx publishes the resolved mount's ID inside the static vfs_statx_path()
+ * after vfs_getattr() returned, so the getattr projection above cannot fix
+ * statx's mnt_id and that symbol is not reliably present in kallsyms. Wrap
+ * the syscall instead: its arm64 wrapper is referenced from the syscall
+ * table and cannot be inlined away. Replace only the mount ID in the
+ * already-copied user result with the visible backing mount's one. */
+static SUMH_NOCFI long sumh_view_sys_statx(const struct pt_regs *regs)
 {
 	struct sumh_view_guard guard;
-	struct path root, projected;
+	struct path root, projected, resolved;
 	struct file file = {.f_cred = current_cred()};
 	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
 	struct proc_mounts view = {};
+	struct statx kbuf;
+	struct filename *name = NULL;
 	bool hidden = false, changed = false;
+	unsigned int lookup_flags = LOOKUP_FOLLOW;
+	int dfd = (int)regs->regs[0];
+	const char __user *filename = (const char __user *)regs->regs[1];
+	unsigned int flags = (unsigned int)regs->regs[2];
+	unsigned int mask = (unsigned int)regs->regs[3];
+	struct statx __user *buffer = (struct statx __user *)regs->regs[4];
 	int ret, depth;
+	long error;
 
 	sumh_view_enter(&guard);
-	ret = sumh_view_statx_path_orig(path, flags, stat, request_mask);
-	if (ret || in_atomic() || irqs_disabled() || !current->fs ||
+	error = sumh_view_sys_statx_orig(regs);
+	if (error || in_atomic() || irqs_disabled() || !current->fs ||
 	    !current->nsproxy)
 		goto out;
+	/* Re-resolve the path the native call used. A failed re-resolution
+	 * keeps the native statx result; the lookup is only an identity
+	 * source supplement. */
+	if (flags & AT_EMPTY_PATH) {
+		struct fd fd = fdget_raw(dfd);
+
+		if (!fd.file) {
+			fdput(fd);
+			goto out;
+		}
+		resolved = fd.file->f_path;
+		path_get(&resolved);
+		fdput(fd);
+	} else {
+		if (!sumh_filename_lookup)
+			goto out;
+		name = getname(filename);
+		if (IS_ERR(name))
+			goto out;
+		if (!(flags & AT_SYMLINK_NOFOLLOW))
+			lookup_flags |= LOOKUP_FOLLOW;
+		else
+			lookup_flags &= ~LOOKUP_FOLLOW;
+		if (!(flags & AT_NO_AUTOMOUNT))
+			lookup_flags |= LOOKUP_AUTOMOUNT;
+		if (sumh_filename_lookup(dfd, name, lookup_flags, &resolved,
+					 NULL)) {
+			putname(name);
+			goto out;
+		}
+		putname(name);
+	}
 	seq.buf = kvmalloc(seq.size, GFP_KERNEL);
 	if (!seq.buf) {
-		ret = -ENOMEM;
+		path_put(&resolved);
 		goto out;
 	}
 	get_fs_root(current->fs, &root);
-	projected = *path;
+	projected = resolved;
 	path_get(&projected);
 	view.ns = current->nsproxy->mnt_ns;
 	view.root = root;
@@ -728,23 +557,31 @@ static SUMH_NOCFI int sumh_view_statx_path(const struct path *path, int flags,
 		changed = true;
 	}
 	up_read(sumh_namespace_sem);
-	if (ret == -EAGAIN) {
-		ret = 0;
+	if (ret == -EAGAIN)
 		goto out_paths;
-	}
-	if (depth == SUMH_VIEW_MAX_DEPTH)
-		ret = -ELOOP;
-	if (!ret && changed && !hidden) {
-		stat->mnt_id = real_mount(projected.mnt)->mnt_id;
-		atomic64_inc(&sumh_hook_stats.getattr_spoofs);
-	}
+	if (depth == SUMH_VIEW_MAX_DEPTH || !changed || hidden)
+		goto out_paths;
+	/* Replace only the mount ID in the already-copied user result. */
+	if (copy_from_user(&kbuf, buffer, sizeof(kbuf)))
+		goto out_paths;
+	if ((mask & STATX_MNT_ID_UNIQUE) &&
+	    (kbuf.stx_mask & STATX_MNT_ID_UNIQUE))
+		kbuf.stx_mnt_id = real_mount(projected.mnt)->mnt_id_unique;
+	else if ((mask & STATX_MNT_ID) && (kbuf.stx_mask & STATX_MNT_ID))
+		kbuf.stx_mnt_id = real_mount(projected.mnt)->mnt_id;
+	else
+		goto out_paths;
+	if (copy_to_user(buffer, &kbuf, sizeof(kbuf)))
+		goto out_paths;
+	atomic64_inc(&sumh_hook_stats.getattr_spoofs);
 out_paths:
 	path_put(&projected);
 	path_put(&root);
+	path_put(&resolved);
 	kvfree(seq.buf);
 out:
 	sumh_view_leave(&guard);
-	return ret;
+	return error;
 }
 #else
 /* Pre-6.12 vfs_statx sets the resolved mount's ID inline after vfs_getattr()
@@ -874,19 +711,14 @@ static int sumh_view_pre(struct kprobe *probe, struct pt_regs *regs)
 			return 0;
 		atomic64_inc(&sumh_hook_stats.getattr_entries);
 		target = (unsigned long)sumh_view_getattr;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-	} else if (probe == &sumh_view_statx_path_probe) {
-		if (!READ_ONCE(sumh_view_statx_path_ready) ||
-		    !sumh_policy_current_is_mount_view_target())
-			return 0;
-		atomic64_inc(&sumh_hook_stats.getattr_entries);
-		target = (unsigned long)sumh_view_statx_path;
-#else
 	} else if (probe == &sumh_view_statx_probe) {
 		if (!READ_ONCE(sumh_view_statx_ready) ||
 		    !sumh_policy_current_is_mount_view_target())
 			return 0;
 		atomic64_inc(&sumh_hook_stats.getattr_entries);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
+		target = (unsigned long)sumh_view_sys_statx;
+#else
 		target = (unsigned long)sumh_view_statx;
 #endif
 	} else if (probe == &sumh_view_list_probe) {
@@ -1008,57 +840,26 @@ static int sumh_view_register(struct kprobe *probe, const char *name)
 static SUMH_NOCFI bool sumh_view_mount_layout_valid(void)
 {
 	long (*read_kernel)(void *dst, const void *src, size_t size);
-	int (*show_mount)(struct seq_file *seq, struct vfsmount *mnt);
 	struct path root;
 	struct mnt_namespace *ns;
 	struct mount *mnt;
-	struct file file = {.f_cred = current_cred()};
-	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
-	struct proc_mounts view = {};
-	char token[16];
-	size_t len = 0;
-	int mount_id, expected_id, ret;
-	bool valid = false;
+	int mount_id = 0;
+	bool valid;
 
 	if (!current->fs || !current->nsproxy)
 		return false;
+	/* Trust the per-KMI build offsets when the fault-safe reader is not
+	 * available; the layout check is a runtime safety net only. */
 	read_kernel =
 	    (void *)sumh_lookup_callable_quiet("copy_from_kernel_nofault");
-	show_mount = (void *)sumh_lookup_callable_quiet("show_mountinfo");
-	if (!read_kernel || !show_mount)
-		return false;
-	seq.buf = kvmalloc(seq.size, GFP_KERNEL);
-	if (!seq.buf)
-		return false;
+	if (!read_kernel)
+		return true;
 	get_fs_root(current->fs, &root);
 	mnt = real_mount(root.mnt);
-	view.ns = current->nsproxy->mnt_ns;
-	view.root = root;
-	seq.private = &view;
-	if (!down_read_trylock(sumh_namespace_sem))
-		goto out;
-	/* The kernel formatter validates the private mount layout without
-	 * opening a proc file. vfs_getattr() does not populate statx mount IDs.
-	 */
-	ret = show_mount(&seq, root.mnt);
-	if (ret || seq_has_overflowed(&seq))
-		goto out_unlock;
-	while (len < seq.count && len + 1 < sizeof(token) &&
-	       seq.buf[len] >= '0' && seq.buf[len] <= '9')
-		len++;
-	if (!len || len >= seq.count || seq.buf[len] != ' ')
-		goto out_unlock;
-	memcpy(token, seq.buf, len);
-	token[len] = '\0';
-	if (!kstrtoint(token, 10, &expected_id) &&
-	    !read_kernel(&mount_id, &mnt->mnt_id, sizeof(mount_id)) &&
-	    !read_kernel(&ns, &mnt->mnt_ns, sizeof(ns)))
-		valid = expected_id == mount_id && ns == view.ns;
-out_unlock:
-	up_read(sumh_namespace_sem);
-out:
+	valid = !read_kernel(&mount_id, &mnt->mnt_id, sizeof(mount_id)) &&
+		mount_id && !read_kernel(&ns, &mnt->mnt_ns, sizeof(ns)) &&
+		ns == current->nsproxy->mnt_ns;
 	path_put(&root);
-	kvfree(seq.buf);
 	return valid;
 }
 
@@ -1079,13 +880,13 @@ int sumh_vfs_view_init(void)
 	    (void *)sumh_lookup_callable_quiet("vfs_statfs");
 	sumh_view_getattr_orig =
 	    (void *)sumh_lookup_callable_quiet("vfs_getattr");
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-	sumh_view_statx_path_orig =
-	    (void *)sumh_lookup_callable_quiet("vfs_statx_path");
-#else
-	sumh_view_statx_orig = (void *)sumh_lookup_callable_quiet("vfs_statx");
 	sumh_filename_lookup =
 	    (void *)sumh_lookup_callable_quiet("filename_lookup");
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
+	sumh_view_sys_statx_orig =
+	    (void *)sumh_lookup_callable_quiet("__arm64_sys_statx");
+#else
+	sumh_view_statx_orig = (void *)sumh_lookup_callable_quiet("vfs_statx");
 #endif
 	sumh_view_follow_up = (void *)sumh_lookup_callable_quiet("follow_up");
 	sumh_namespace_sem = (void *)sumh_lookup_name("namespace_sem");
@@ -1116,13 +917,14 @@ int sumh_vfs_view_init(void)
 		WRITE_ONCE(sumh_getattr_ready, !ret);
 	}
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-	if (sumh_view_statx_path_orig && sumh_view_follow_up &&
-	    sumh_namespace_sem && sumh_proc_proxy_registered &&
-	    sumh_fake_mi_active() && sumh_view_mount_layout_valid()) {
-		ret = sumh_view_register(&sumh_view_statx_path_probe,
-					 "vfs_statx_path");
-		sumh_view_statx_path_registered = !ret;
-		WRITE_ONCE(sumh_view_statx_path_ready, !ret);
+	if (sumh_view_sys_statx_orig && sumh_filename_lookup &&
+	    sumh_view_follow_up && sumh_namespace_sem &&
+	    sumh_proc_proxy_registered && sumh_fake_mi_active() &&
+	    sumh_view_mount_layout_valid()) {
+		ret = sumh_view_register(&sumh_view_statx_probe,
+					 "__arm64_sys_statx");
+		sumh_view_statx_registered = !ret;
+		WRITE_ONCE(sumh_view_statx_ready, !ret);
 	}
 #else
 	if (sumh_view_statx_orig && sumh_filename_lookup &&
@@ -1134,8 +936,10 @@ int sumh_vfs_view_init(void)
 		WRITE_ONCE(sumh_view_statx_ready, !ret);
 	}
 #endif
-	pr_info("sumh: VFS views: overlay xattrs=%d statfs=%d getattr=%d\n",
-		sumh_xattr_ready, sumh_statfs_ready, sumh_getattr_ready);
+	pr_info("sumh: VFS views: overlay xattrs=%d statfs=%d getattr=%d "
+		"statx=%d\n",
+		sumh_xattr_ready, sumh_statfs_ready, sumh_getattr_ready,
+		READ_ONCE(sumh_view_statx_ready));
 	return 0;
 }
 
@@ -1145,11 +949,7 @@ void sumh_vfs_view_stop(void)
 	WRITE_ONCE(sumh_xattr_ready, false);
 	WRITE_ONCE(sumh_statfs_ready, false);
 	WRITE_ONCE(sumh_getattr_ready, false);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-	WRITE_ONCE(sumh_view_statx_path_ready, false);
-#else
 	WRITE_ONCE(sumh_view_statx_ready, false);
-#endif
 	if (sumh_view_get_registered) {
 		unregister_kprobe(&sumh_view_get_probe);
 		sumh_view_get_registered = false;
@@ -1166,17 +966,10 @@ void sumh_vfs_view_stop(void)
 		unregister_kprobe(&sumh_view_getattr_probe);
 		sumh_view_getattr_registered = false;
 	}
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-	if (sumh_view_statx_path_registered) {
-		unregister_kprobe(&sumh_view_statx_path_probe);
-		sumh_view_statx_path_registered = false;
-	}
-#else
 	if (sumh_view_statx_registered) {
 		unregister_kprobe(&sumh_view_statx_probe);
 		sumh_view_statx_registered = false;
 	}
-#endif
 }
 
 void sumh_vfs_view_drain(void)

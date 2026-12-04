@@ -17,6 +17,9 @@ int sumh_fake_mi_init(void);
 void sumh_fake_mi_exit(void);
 bool sumh_fake_mi_active(void);
 bool sumh_fake_mi_native_view(struct file *file);
+/* Classify one rendered mountinfo line with the same rules the filtered
+ * mountinfo view uses, so identity projections stay consistent with it. */
+int sumh_mi_line_hidden(const char *line, size_t len, bool *hidden);
 int sumh_mi_normalize_groups(char *data, size_t *len);
 /* Each snapshot belongs to the opened proc file's namespace and root. */
 int sumh_fake_mi_get_snapshot(struct file *file,
