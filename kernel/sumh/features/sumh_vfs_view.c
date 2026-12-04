@@ -830,6 +830,16 @@ bool sumh_statfs_view_available(void)
 	return READ_ONCE(sumh_statfs_ready);
 }
 
+bool sumh_getattr_view_available(void)
+{
+	return READ_ONCE(sumh_getattr_ready);
+}
+
+bool sumh_statx_view_available(void)
+{
+	return READ_ONCE(sumh_view_statx_ready);
+}
+
 static int sumh_view_register(struct kprobe *probe, const char *name)
 {
 	probe->symbol_name = name;
