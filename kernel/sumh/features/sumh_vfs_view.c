@@ -7,6 +7,7 @@
 #include "sumh_xattr_filter.h"
 
 #include <linux/cred.h>
+#include <linux/file.h>
 #include <linux/fs_struct.h>
 #include <linux/hashtable.h>
 #include <linux/kprobes.h>
@@ -54,6 +55,11 @@ static int (*sumh_view_getattr_orig)(const struct path *, struct kstat *, u32,
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 static int (*sumh_view_statx_path_orig)(const struct path *, int,
 					struct kstat *, u32);
+#else
+static int (*sumh_view_statx_orig)(int, struct filename *, int, struct kstat *,
+				   u32);
+static int (*sumh_filename_lookup)(int, struct filename *, unsigned int,
+				   struct path *, struct path *);
 #endif
 static ssize_t (*sumh_view_listxattr_orig)(struct dentry *, char *, size_t);
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
@@ -76,6 +82,10 @@ static bool sumh_view_getattr_registered;
 static bool sumh_view_statx_path_ready;
 static struct kprobe sumh_view_statx_path_probe;
 static bool sumh_view_statx_path_registered;
+#else
+static bool sumh_view_statx_ready;
+static struct kprobe sumh_view_statx_probe;
+static bool sumh_view_statx_registered;
 #endif
 
 static bool sumh_view_guarded(void)
@@ -736,6 +746,106 @@ out:
 	sumh_view_leave(&guard);
 	return ret;
 }
+#else
+/* Pre-6.12 vfs_statx sets the resolved mount's ID inline after vfs_getattr()
+ * returned, so the getattr projection cannot fix statx's mnt_id there. Wrap
+ * vfs_statx itself, re-resolve the path the native call used, and republish
+ * the visible backing mount's ID. */
+static SUMH_NOCFI int sumh_view_statx(int dfd, struct filename *filename,
+				      int flags, struct kstat *stat,
+				      u32 request_mask)
+{
+	struct sumh_view_guard guard;
+	struct path root, projected, resolved;
+	struct file file = {.f_cred = current_cred()};
+	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
+	struct proc_mounts view = {};
+	bool hidden = false, changed = false;
+	unsigned int lookup_flags = LOOKUP_FOLLOW;
+	int ret, depth;
+
+	sumh_view_enter(&guard);
+	ret = sumh_view_statx_orig(dfd, filename, flags, stat, request_mask);
+	if (ret || in_atomic() || irqs_disabled() || !current->fs ||
+	    !current->nsproxy)
+		goto out;
+	if (flags & AT_EMPTY_PATH) {
+		struct fd fd = fdget_raw(dfd);
+
+		if (!fd_file(fd)) {
+			/* The native call already succeeded; keep its result
+			 * rather than contradicting it. */
+			fdput(fd);
+			goto out;
+		}
+		resolved = fd_file(fd)->f_path;
+		path_get(&resolved);
+		fdput(fd);
+	} else {
+		if (!sumh_filename_lookup || !filename)
+			goto out;
+		if (!(flags & AT_SYMLINK_NOFOLLOW))
+			lookup_flags |= LOOKUP_FOLLOW;
+		else
+			lookup_flags &= ~LOOKUP_FOLLOW;
+		if (!(flags & AT_NO_AUTOMOUNT))
+			lookup_flags |= LOOKUP_AUTOMOUNT;
+		/* A failed re-resolution keeps the native statx result; the
+		 * lookup is only an identity-source supplement. */
+		if (sumh_filename_lookup(dfd, filename, lookup_flags, &resolved,
+					 NULL))
+			goto out;
+	}
+	seq.buf = kvmalloc(seq.size, GFP_KERNEL);
+	if (!seq.buf) {
+		/* Only the resolved path holds a reference so far; the walk
+		 * state below has not been initialized yet. */
+		ret = -ENOMEM;
+		path_put(&resolved);
+		goto out;
+	}
+	get_fs_root(current->fs, &root);
+	projected = resolved;
+	path_get(&projected);
+	view.ns = current->nsproxy->mnt_ns;
+	view.root = root;
+	seq.private = &view;
+	if (!down_read_trylock(sumh_namespace_sem))
+		goto out_paths;
+	for (depth = 0; depth < SUMH_VIEW_MAX_DEPTH; depth++) {
+		if (real_mount(projected.mnt)->mnt_ns != view.ns)
+			break;
+		ret = sumh_view_mount_hidden(&seq, &projected, &root, &hidden);
+		if (ret == SEQ_SKIP) {
+			ret = 0;
+			break;
+		}
+		if (ret || !hidden)
+			break;
+		if (!sumh_view_follow_up(&projected))
+			break;
+		changed = true;
+	}
+	up_read(sumh_namespace_sem);
+	if (ret == -EAGAIN) {
+		ret = 0;
+		goto out_paths;
+	}
+	if (depth == SUMH_VIEW_MAX_DEPTH)
+		ret = -ELOOP;
+	if (!ret && changed && !hidden) {
+		stat->mnt_id = real_mount(projected.mnt)->mnt_id;
+		atomic64_inc(&sumh_hook_stats.getattr_spoofs);
+	}
+out_paths:
+	path_put(&projected);
+	path_put(&root);
+	path_put(&resolved);
+	kvfree(seq.buf);
+out:
+	sumh_view_leave(&guard);
+	return ret;
+}
 #endif // #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 
 /* Only redirect here. Allocation, native VFS calls and topology inspection
@@ -771,6 +881,13 @@ static int sumh_view_pre(struct kprobe *probe, struct pt_regs *regs)
 			return 0;
 		atomic64_inc(&sumh_hook_stats.getattr_entries);
 		target = (unsigned long)sumh_view_statx_path;
+#else
+	} else if (probe == &sumh_view_statx_probe) {
+		if (!READ_ONCE(sumh_view_statx_ready) ||
+		    !sumh_policy_current_is_mount_view_target())
+			return 0;
+		atomic64_inc(&sumh_hook_stats.getattr_entries);
+		target = (unsigned long)sumh_view_statx;
 #endif
 	} else if (probe == &sumh_view_list_probe) {
 		dentry = (void *)regs->regs[0];
@@ -965,6 +1082,10 @@ int sumh_vfs_view_init(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 	sumh_view_statx_path_orig =
 	    (void *)sumh_lookup_callable_quiet("vfs_statx_path");
+#else
+	sumh_view_statx_orig = (void *)sumh_lookup_callable_quiet("vfs_statx");
+	sumh_filename_lookup =
+	    (void *)sumh_lookup_callable_quiet("filename_lookup");
 #endif
 	sumh_view_follow_up = (void *)sumh_lookup_callable_quiet("follow_up");
 	sumh_namespace_sem = (void *)sumh_lookup_name("namespace_sem");
@@ -1003,6 +1124,15 @@ int sumh_vfs_view_init(void)
 		sumh_view_statx_path_registered = !ret;
 		WRITE_ONCE(sumh_view_statx_path_ready, !ret);
 	}
+#else
+	if (sumh_view_statx_orig && sumh_filename_lookup &&
+	    sumh_view_follow_up && sumh_namespace_sem &&
+	    sumh_proc_proxy_registered && sumh_fake_mi_active() &&
+	    sumh_view_mount_layout_valid()) {
+		ret = sumh_view_register(&sumh_view_statx_probe, "vfs_statx");
+		sumh_view_statx_registered = !ret;
+		WRITE_ONCE(sumh_view_statx_ready, !ret);
+	}
 #endif
 	pr_info("sumh: VFS views: overlay xattrs=%d statfs=%d getattr=%d\n",
 		sumh_xattr_ready, sumh_statfs_ready, sumh_getattr_ready);
@@ -1017,6 +1147,8 @@ void sumh_vfs_view_stop(void)
 	WRITE_ONCE(sumh_getattr_ready, false);
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 	WRITE_ONCE(sumh_view_statx_path_ready, false);
+#else
+	WRITE_ONCE(sumh_view_statx_ready, false);
 #endif
 	if (sumh_view_get_registered) {
 		unregister_kprobe(&sumh_view_get_probe);
@@ -1038,6 +1170,11 @@ void sumh_vfs_view_stop(void)
 	if (sumh_view_statx_path_registered) {
 		unregister_kprobe(&sumh_view_statx_path_probe);
 		sumh_view_statx_path_registered = false;
+	}
+#else
+	if (sumh_view_statx_registered) {
+		unregister_kprobe(&sumh_view_statx_probe);
+		sumh_view_statx_registered = false;
 	}
 #endif
 }
