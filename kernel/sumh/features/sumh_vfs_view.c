@@ -1072,10 +1072,13 @@ static SUMH_NOCFI int sumh_view_do_statx(int dfd, struct filename *filename,
 		goto out_paths;
 	if (copy_from_user(&kbuf, buffer, sizeof(kbuf)))
 		goto out_paths;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 	if ((mask & STATX_MNT_ID_UNIQUE) &&
 	    (kbuf.stx_mask & STATX_MNT_ID_UNIQUE))
 		kbuf.stx_mnt_id = real_mount(projected.mnt)->mnt_id_unique;
-	else if ((mask & STATX_MNT_ID) && (kbuf.stx_mask & STATX_MNT_ID))
+	else
+#endif
+	    if ((mask & STATX_MNT_ID) && (kbuf.stx_mask & STATX_MNT_ID))
 		kbuf.stx_mnt_id = real_mount(projected.mnt)->mnt_id;
 	else
 		goto out_paths;
