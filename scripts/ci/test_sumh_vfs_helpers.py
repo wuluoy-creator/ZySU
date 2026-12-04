@@ -292,8 +292,13 @@ struct kprobe { int unused; };
 struct pt_regs { __UINTPTR_TYPE__ pstate, regs[3], pc; };
 struct dentry { int unused; };
 static struct kprobe sumh_view_statfs_probe, sumh_view_list_probe, sumh_view_getattr_probe, sumh_view_statx_probe;
-static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe;
-static int sumh_view_statmount_ready, sumh_view_listmount_ready;
+static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe, sumh_view_do_statx_probe;
+static int sumh_view_statmount_ready, sumh_view_listmount_ready, sumh_view_do_statx_ready;
+static int sumh_view_do_statx(int dfd, void *filename, unsigned int flags,
+                             unsigned int mask, void *buffer) {
+    (void)dfd; (void)filename; (void)flags; (void)mask; (void)buffer;
+    return -22;
+}
 static long sumh_view_sys_statmount(const struct pt_regs *regs) { (void)regs; return -22; }
 static long sumh_view_sys_listmount(const struct pt_regs *regs) { (void)regs; return -22; }
 static int sumh_view_stopped, sumh_statfs_ready = 1, sumh_getattr_ready, sumh_view_statx_ready, sumh_view_active;
@@ -530,8 +535,13 @@ struct kprobe { int unused; };
 struct pt_regs { __UINTPTR_TYPE__ pstate, regs[3], pc; };
 struct dentry { int unused; };
 static struct kprobe sumh_view_statfs_probe, sumh_view_list_probe, sumh_view_getattr_probe, sumh_view_statx_probe;
-static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe;
-static int sumh_view_statmount_ready, sumh_view_listmount_ready;
+static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe, sumh_view_do_statx_probe;
+static int sumh_view_statmount_ready, sumh_view_listmount_ready, sumh_view_do_statx_ready;
+static int sumh_view_do_statx(int dfd, void *filename, unsigned int flags,
+                             unsigned int mask, void *buffer) {
+    (void)dfd; (void)filename; (void)flags; (void)mask; (void)buffer;
+    return -22;
+}
 static long sumh_view_sys_statmount(const struct pt_regs *regs) { (void)regs; return -22; }
 static long sumh_view_sys_listmount(const struct pt_regs *regs) { (void)regs; return -22; }
 static int sumh_view_stopped, sumh_statfs_ready = 1, sumh_getattr_ready = 1, sumh_view_statx_ready, sumh_view_active;
@@ -778,8 +788,13 @@ struct pt_regs { __UINTPTR_TYPE__ pstate, regs[6], pc; };
 struct dentry { int unused; };
 static struct kprobe sumh_view_statfs_probe, sumh_view_list_probe, sumh_view_getattr_probe;
 static struct kprobe sumh_view_statx_probe;
-static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe;
-static int sumh_view_statmount_ready, sumh_view_listmount_ready;
+static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe, sumh_view_do_statx_probe;
+static int sumh_view_statmount_ready, sumh_view_listmount_ready, sumh_view_do_statx_ready;
+static int sumh_view_do_statx(int dfd, void *filename, unsigned int flags,
+                             unsigned int mask, void *buffer) {
+    (void)dfd; (void)filename; (void)flags; (void)mask; (void)buffer;
+    return -22;
+}
 static long sumh_view_sys_statmount(const struct pt_regs *regs) { (void)regs; return -22; }
 static long sumh_view_sys_listmount(const struct pt_regs *regs) { (void)regs; return -22; }
 static int sumh_view_stopped, sumh_statfs_ready = 1, sumh_getattr_ready = 1;
@@ -1347,6 +1362,251 @@ int main(void) {
     return COMMON + preamble + bodies + body
 
 
+
+def do_statx_source():
+    preamble = r"""
+typedef unsigned int u32;
+typedef unsigned long long u64;
+#define __user
+#define EIO 5
+#define ENOMEM 12
+#define EAGAIN 11
+#define EINVAL 22
+#define ENOENT 2
+#define SEQ_SKIP 1
+#define GFP_KERNEL 0
+#define SUMH_VIEW_LINE_MAX 128
+#define SUMH_VIEW_MAX_DEPTH 8
+#define CONFIG_ARM64
+#define PSR_I_BIT 128
+#define SUMH_FEATURE_STATFS_SPOOF 1
+#define SUMH_FEATURE_MOUNT_HIDE 2
+#define READ_ONCE(v) (v)
+#define KERNEL_VERSION(a, b, c) (((a) << 16) | ((b) << 8) | (c))
+#define LINUX_VERSION_CODE KERNEL_VERSION(6, 12, 0)
+#define STATX_BASIC_STATS 1
+#define AT_STATX_SYNC_AS_STAT 2
+#define AT_SYMLINK_NOFOLLOW 0x100
+#define AT_NO_AUTOMOUNT 0x800
+#define LOOKUP_FOLLOW 1
+#define LOOKUP_AUTOMOUNT 2
+#define STATX_MNT_ID 0x1000
+#define STATX_MNT_ID_UNIQUE 0x4000
+#define pr_info_ratelimited(...) do {} while (0)
+struct filename { int unused; };
+struct sumh_view_guard { int unused; };
+struct mount { void *mnt_ns; struct mount *parent; bool hidden; int refs; int mnt_id; int mnt_id_unique; };
+struct path { struct mount *mnt; void *dentry; };
+struct fs_struct { struct path root; };
+struct nsproxy { void *mnt_ns; };
+struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
+struct statx { unsigned int stx_mask; __UINTPTR_TYPE__ stx_mnt_id; unsigned int stx_tail[6]; };
+struct file { void *f_cred; };
+struct seq_file { struct file *file; size_t size; void *buf, *private; };
+struct proc_mounts { void *ns; struct path root; };
+static struct { int getattr_spoofs, getattr_entries, statfs_spoofs, statfs_entries; } sumh_hook_stats;
+static struct task_struct task, *current = &task;
+static struct fs_struct fs;
+static struct nsproxy ns;
+static struct mount visible, hidden, nested;
+static struct statx user_statx;
+static struct filename filename;
+static int *sumh_namespace_sem, lock_depth, active, reads, allocs, frees;
+static int alloc_fail, lock_fail, native_error, classify_error;
+static int atomic_context, irq_context, bad_lifetime, lookup_error, copy_fail;
+static int lookup_calls;
+struct kprobe { int unused; };
+struct pt_regs { __UINTPTR_TYPE__ pstate, regs[6], pc; };
+struct dentry { int unused; };
+static struct kprobe sumh_view_statfs_probe, sumh_view_list_probe, sumh_view_getattr_probe;
+static struct kprobe sumh_view_statx_probe;
+static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe, sumh_view_do_statx_probe;
+static int sumh_view_stopped, sumh_statfs_ready = 1, sumh_getattr_ready = 1;
+static int sumh_view_statx_ready = 1, sumh_view_active;
+static int sumh_view_statmount_ready, sumh_view_listmount_ready, sumh_view_do_statx_ready = 1;
+static int sumh_feature_enabled_mask, mount_view_target = 1;
+static struct path lookup_path;
+static bool sumh_view_guarded(void) { return false; }
+static bool sumh_policy_current_is_mount_view_target(void) { return mount_view_target; }
+static bool sumh_policy_current_is_spoof_target(void) { return false; }
+static bool sumh_xattr_target(struct dentry *d) { (void)d; return false; }
+static bool sumh_overlay_name(const char *s) { (void)s; return false; }
+static void sumh_view_listxattr(void) {}
+static void sumh_view_getxattr(void) {}
+static int sumh_view_statfs(void *path, void *buf) { (void)path; (void)buf; return -EINVAL; }
+static int sumh_view_getattr(void *path, void *stat, unsigned int mask,
+                             unsigned int flags) {
+    (void)path; (void)stat; (void)mask; (void)flags; return -EINVAL;
+}
+static long sumh_view_sys_statmount(const struct pt_regs *regs) { (void)regs; return -22; }
+static long sumh_view_sys_listmount(const struct pt_regs *regs) { (void)regs; return -22; }
+static void atomic_inc(int *value) { (*value)++; }
+static void instruction_pointer_set(struct pt_regs *r, __UINTPTR_TYPE__ pc) { r->pc = pc; }
+static char allocation[SUMH_VIEW_LINE_MAX];
+static void *current_cred(void) { return NULL; }
+static int in_atomic(void) { return atomic_context; }
+static int irqs_disabled(void) { return irq_context; }
+static void sumh_view_enter(struct sumh_view_guard *g) { (void)g; active++; }
+static void sumh_view_leave(struct sumh_view_guard *g) { (void)g; active--; }
+static void atomic64_inc(int *v) { (*v)++; }
+static struct mount *real_mount(struct mount *m) { return m; }
+static void path_get(struct path *p) { p->mnt->refs++; }
+static void path_put(struct path *p) {
+    if (--p->mnt->refs < 1) bad_lifetime++;
+}
+static int (*sumh_filename_lookup)(int, struct filename *, unsigned int,
+                                   struct path *, struct path *) = NULL;
+static int filename_lookup(int dfd, struct filename *name, unsigned int flags,
+                           struct path *path, struct path *root) {
+    (void)dfd; (void)name; (void)flags; (void)root;
+    lookup_calls++;
+    if (lookup_error) return lookup_error;
+    *path = lookup_path;
+    path_get(path);
+    return 0;
+}
+static void get_fs_root(struct fs_struct *f, struct path *p) {
+    *p = f->root; path_get(p);
+}
+static void *kvmalloc(size_t n, int flags) {
+    (void)n; (void)flags; allocs++; return alloc_fail ? NULL : allocation;
+}
+static void kvfree(void *p) { if (p != allocation) bad_lifetime++; frees++; }
+static bool down_read_trylock(int *sem) {
+    (void)sem; if (lock_fail) return false; lock_depth++; return true;
+}
+static void up_read(int *sem) { (void)sem; lock_depth--; }
+static int sumh_view_mount_hidden(struct seq_file *s, const struct path *p,
+                                  const struct path *r, bool *is_hidden) {
+    (void)s; (void)r;
+    if (lock_depth != 1 || p->mnt->refs < 2) bad_lifetime++;
+    *is_hidden = p->mnt->hidden;
+    return p->mnt == &visible ? classify_error : 0;
+}
+static bool sumh_view_follow_up(struct path *p) {
+    if (lock_depth != 1) bad_lifetime++;
+    if (!p->mnt->parent) return false;
+    struct mount *parent = p->mnt->parent;
+    path_put(p); p->mnt = parent; p->dentry = parent; path_get(p);
+    return true;
+}
+static int copy_from_user(void *to, const void __user *from, size_t n) {
+    (void)from;
+    if (copy_fail) return 1;
+    char *t = to; const char *s = (const char *)&user_statx;
+    for (size_t i = 0; i < n; i++) t[i] = s[i];
+    return 0;
+}
+static int copy_to_user(void __user *to, const void *from, size_t n) {
+    (void)to;
+    if (copy_fail) return 1;
+    char *t = (char *)&user_statx; const char *s = from;
+    for (size_t i = 0; i < n; i++) t[i] = s[i];
+    return 0;
+}
+static int do_statx_orig_stub(int dfd, struct filename *name, unsigned int flags,
+                              unsigned int mask, struct statx __user *buffer) {
+    (void)dfd; (void)name; (void)flags; (void)mask; (void)buffer;
+    reads++;
+    if (active != 1 || lock_depth) bad_lifetime++;
+    if (reads == 1 && native_error) return native_error;
+    user_statx.stx_mask = STATX_BASIC_STATS | STATX_MNT_ID | STATX_MNT_ID_UNIQUE;
+    user_statx.stx_mnt_id = 800;
+    return 0;
+}
+static int (*sumh_view_do_statx_orig)(int, struct filename *, unsigned int,
+                                      unsigned int, struct statx __user *) =
+    do_statx_orig_stub;
+static void reset(void) {
+    ns.mnt_ns = &ns;
+    visible = (struct mount){ &ns, NULL, false, 1, 700, 701 };
+    hidden = (struct mount){ &ns, &visible, true, 1, 800, 801 };
+    nested = (struct mount){ &ns, &hidden, true, 1, 900, 901 };
+    fs.root = (struct path){ &visible, &visible };
+    task = (struct task_struct){ &fs, &ns, &task };
+    user_statx = (struct statx){ 0 };
+    lookup_path = (struct path){ &hidden, &hidden };
+    sumh_filename_lookup = filename_lookup;
+    lock_depth = active = reads = allocs = frees = bad_lifetime = 0;
+    alloc_fail = lock_fail = native_error = classify_error = 0;
+    lookup_error = copy_fail = lookup_calls = 0;
+    atomic_context = irq_context = sumh_hook_stats.getattr_spoofs = 0;
+    sumh_hook_stats.getattr_entries = 0;
+    mount_view_target = 1;
+}
+static bool clean(void) {
+    return !active && !lock_depth && !bad_lifetime &&
+        visible.refs == 1 && hidden.refs == 1 && nested.refs == 1;
+}
+"""
+    wrapper = ("static int sumh_view_do_statx(int dfd, struct filename *filename,\n"
+              "                             unsigned int flags, unsigned int mask,\n"
+              + function("kernel/sumh/features/sumh_vfs_view.c",
+                         "struct statx __user *buffer)\n{"))
+    body = r"""
+int main(void) {
+    /* A covered path republishes the visible backing mount's ID. */
+    reset();
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == 0);
+    CHECK(user_statx.stx_mnt_id == 700);
+    CHECK(reads == 1 && sumh_hook_stats.getattr_spoofs == 1 && clean());
+    CHECK(allocs == 1 && frees == 1);
+
+    /* STATX_MNT_ID_UNIQUE requests take the unique ID. */
+    reset();
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID_UNIQUE, &user_statx) == 0);
+    CHECK(user_statx.stx_mnt_id == 701 && clean());
+
+    /* A bind inside a skeleton crosses both hidden layers. */
+    reset(); lookup_path = (struct path){ &nested, &nested };
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == 0);
+    CHECK(user_statx.stx_mnt_id == 700 && clean());
+
+    /* A visible mount keeps the native mount ID. */
+    reset(); lookup_path = (struct path){ &visible, &visible };
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == 0);
+    CHECK(user_statx.stx_mnt_id == 800 && !sumh_hook_stats.getattr_spoofs && clean());
+
+    /* Degraded inputs keep the native result. */
+    reset();
+    CHECK(sumh_view_do_statx(-100, 0, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == 0);
+    CHECK(user_statx.stx_mnt_id == 800 && !sumh_hook_stats.getattr_spoofs && clean());
+    reset(); native_error = -EAGAIN;
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == -EAGAIN);
+    CHECK(!allocs && clean());
+    reset(); alloc_fail = 1;
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == 0 && !frees && clean());
+    reset(); lock_fail = 1;
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == 0);
+    CHECK(user_statx.stx_mnt_id == 800 && clean());
+    reset(); classify_error = -EAGAIN;
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == 0);
+    CHECK(user_statx.stx_mnt_id == 800 && clean());
+    reset(); atomic_context = 1;
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == 0 && !allocs && clean());
+    reset(); copy_fail = 1;
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == 0);
+    CHECK(user_statx.stx_mnt_id == 800 && !sumh_hook_stats.getattr_spoofs && clean());
+    reset(); lookup_error = -ENOENT;
+    CHECK(sumh_view_do_statx(-100, &filename, AT_STATX_SYNC_AS_STAT,
+                             STATX_MNT_ID, &user_statx) == 0 && reads == 1 && clean());
+    return 0;
+}
+"""
+    return COMMON + preamble + wrapper + body
+
+
 def statx_source():
     preamble = r"""
 typedef unsigned int u32;
@@ -1400,8 +1660,13 @@ struct pt_regs { __UINTPTR_TYPE__ pstate, regs[3], pc; };
 struct dentry { int unused; };
 static struct kprobe sumh_view_statfs_probe, sumh_view_list_probe, sumh_view_getattr_probe;
 static struct kprobe sumh_view_statx_probe;
-static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe;
-static int sumh_view_statmount_ready, sumh_view_listmount_ready;
+static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe, sumh_view_do_statx_probe;
+static int sumh_view_statmount_ready, sumh_view_listmount_ready, sumh_view_do_statx_ready;
+static int sumh_view_do_statx(int dfd, void *filename, unsigned int flags,
+                             unsigned int mask, void *buffer) {
+    (void)dfd; (void)filename; (void)flags; (void)mask; (void)buffer;
+    return -22;
+}
 static long sumh_view_sys_statmount(const struct pt_regs *regs) { (void)regs; return -22; }
 static long sumh_view_sys_listmount(const struct pt_regs *regs) { (void)regs; return -22; }
 static int sumh_view_stopped, sumh_statfs_ready = 1, sumh_getattr_ready = 1;
@@ -1842,5 +2107,6 @@ if __name__ == "__main__":
     run_test(compiler, "statx-path", statx_path_source())
     run_test(compiler, "projected-mnt-id", projected_mnt_id_source())
     run_test(compiler, "statmount-listmount", statmount_source())
+    run_test(compiler, "do-statx", do_statx_source())
     run_test(compiler, "statx", statx_source())
     run_test(compiler, "directory", directory_source())

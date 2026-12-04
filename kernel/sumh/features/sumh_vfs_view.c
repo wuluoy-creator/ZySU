@@ -94,14 +94,22 @@ static bool sumh_view_statx_registered;
 #endif
 static SUMH_NOCFI long sumh_view_sys_statmount(const struct pt_regs *regs);
 static SUMH_NOCFI long sumh_view_sys_listmount(const struct pt_regs *regs);
+static SUMH_NOCFI int sumh_view_do_statx(int dfd, struct filename *filename,
+					 unsigned int flags, unsigned int mask,
+					 struct statx __user *buffer);
 static long (*sumh_view_sys_statmount_orig)(const struct pt_regs *);
 static long (*sumh_view_sys_listmount_orig)(const struct pt_regs *);
+static int (*sumh_view_do_statx_orig)(int, struct filename *, unsigned int,
+				      unsigned int, struct statx __user *);
 static struct kprobe sumh_view_statmount_probe;
 static struct kprobe sumh_view_listmount_probe;
+static struct kprobe sumh_view_do_statx_probe;
 static bool sumh_view_statmount_registered;
 static bool sumh_view_listmount_registered;
+static bool sumh_view_do_statx_registered;
 static bool sumh_view_statmount_ready;
 static bool sumh_view_listmount_ready;
+static bool sumh_view_do_statx_ready;
 
 static bool sumh_view_guarded(void)
 {
@@ -759,6 +767,12 @@ static int sumh_view_pre(struct kprobe *probe, struct pt_regs *regs)
 		    !sumh_policy_current_is_mount_view_target())
 			return 0;
 		target = (unsigned long)sumh_view_sys_listmount;
+	} else if (probe == &sumh_view_do_statx_probe) {
+		if (!READ_ONCE(sumh_view_do_statx_ready) ||
+		    !sumh_policy_current_is_mount_view_target())
+			return 0;
+		atomic64_inc(&sumh_hook_stats.getattr_entries);
+		target = (unsigned long)sumh_view_do_statx;
 	} else if (probe == &sumh_view_list_probe) {
 		dentry = (void *)regs->regs[0];
 		if (!sumh_xattr_target(dentry))
@@ -988,6 +1002,99 @@ static SUMH_NOCFI long sumh_view_sys_listmount(const struct pt_regs *regs)
 	return (long)kept;
 }
 
+/* io_uring statx and other non-syscall users enter through do_statx(),
+ * which is not static and stable in kallsyms. Wrap it like the syscall
+ * form so statx mount IDs stay projected on every entry path. The
+ * syscall wrapper's guard keeps nested do_statx calls from double
+ * projection. */
+static SUMH_NOCFI int sumh_view_do_statx(int dfd, struct filename *filename,
+					 unsigned int flags, unsigned int mask,
+					 struct statx __user *buffer)
+{
+	struct sumh_view_guard guard;
+	struct path root, projected, resolved;
+	struct file file = {.f_cred = current_cred()};
+	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
+	struct proc_mounts view = {};
+	struct statx kbuf;
+	bool hidden = false, changed = false;
+	unsigned int lookup_flags = LOOKUP_FOLLOW;
+	int ret, depth;
+	int error;
+
+	sumh_view_enter(&guard);
+	error = sumh_view_do_statx_orig(dfd, filename, flags, mask, buffer);
+	if (error || in_atomic() || irqs_disabled() || !current->fs ||
+	    !current->nsproxy)
+		goto out;
+	if (!sumh_filename_lookup || !filename)
+		goto out;
+	if (!(flags & AT_SYMLINK_NOFOLLOW))
+		lookup_flags |= LOOKUP_FOLLOW;
+	else
+		lookup_flags &= ~LOOKUP_FOLLOW;
+	if (!(flags & AT_NO_AUTOMOUNT))
+		lookup_flags |= LOOKUP_AUTOMOUNT;
+	/* A failed re-resolution keeps the native result. */
+	if (sumh_filename_lookup(dfd, filename, lookup_flags, &resolved, NULL))
+		goto out;
+	seq.buf = kvmalloc(seq.size, GFP_KERNEL);
+	if (!seq.buf) {
+		path_put(&resolved);
+		goto out;
+	}
+	get_fs_root(current->fs, &root);
+	projected = resolved;
+	path_get(&projected);
+	view.ns = current->nsproxy->mnt_ns;
+	view.root = root;
+	seq.private = &view;
+	if (!down_read_trylock(sumh_namespace_sem))
+		goto out_paths;
+	for (depth = 0; depth < SUMH_VIEW_MAX_DEPTH; depth++) {
+		if (real_mount(projected.mnt)->mnt_ns != view.ns)
+			break;
+		ret = sumh_view_mount_hidden(&seq, &projected, &root, &hidden);
+		if (ret == SEQ_SKIP) {
+			ret = 0;
+			break;
+		}
+		if (ret || !hidden)
+			break;
+		if (!sumh_view_follow_up(&projected))
+			break;
+		changed = true;
+	}
+	up_read(sumh_namespace_sem);
+	if (ret == -EAGAIN)
+		goto out_paths;
+	if (depth == SUMH_VIEW_MAX_DEPTH || !changed || hidden)
+		goto out_paths;
+	if (copy_from_user(&kbuf, buffer, sizeof(kbuf)))
+		goto out_paths;
+	if ((mask & STATX_MNT_ID_UNIQUE) &&
+	    (kbuf.stx_mask & STATX_MNT_ID_UNIQUE))
+		kbuf.stx_mnt_id = real_mount(projected.mnt)->mnt_id_unique;
+	else if ((mask & STATX_MNT_ID) && (kbuf.stx_mask & STATX_MNT_ID))
+		kbuf.stx_mnt_id = real_mount(projected.mnt)->mnt_id;
+	else
+		goto out_paths;
+	if (copy_to_user(buffer, &kbuf, sizeof(kbuf)))
+		goto out_paths;
+	pr_info_ratelimited("sumh: statx: mnt %d -> %llu mask=%x\n",
+			    real_mount(resolved.mnt)->mnt_id,
+			    (unsigned long long)kbuf.stx_mnt_id, mask);
+	atomic64_inc(&sumh_hook_stats.getattr_spoofs);
+out_paths:
+	path_put(&projected);
+	path_put(&root);
+	path_put(&resolved);
+	kvfree(seq.buf);
+out:
+	sumh_view_leave(&guard);
+	return error;
+}
+
 bool sumh_statx_view_available(void)
 {
 	return READ_ONCE(sumh_view_statx_ready);
@@ -1179,11 +1286,22 @@ int sumh_vfs_view_init(void)
 		sumh_view_listmount_registered = !ret;
 		WRITE_ONCE(sumh_view_listmount_ready, !ret);
 	}
+	sumh_view_do_statx_orig =
+	    (void *)sumh_lookup_callable_quiet("do_statx");
+	if (sumh_view_do_statx_orig && sumh_filename_lookup &&
+	    sumh_view_follow_up && sumh_namespace_sem &&
+	    sumh_proc_proxy_registered && sumh_fake_mi_active() &&
+	    sumh_view_mount_layout_valid()) {
+		ret = sumh_view_register(&sumh_view_do_statx_probe, "do_statx");
+		sumh_view_do_statx_registered = !ret;
+		WRITE_ONCE(sumh_view_do_statx_ready, !ret);
+	}
 	pr_info("sumh: VFS views: overlay xattrs=%d statfs=%d getattr=%d "
-		"statx=%d statmount=%d\n",
+		"statx=%d statmount=%d dostatx=%d\n",
 		sumh_xattr_ready, sumh_statfs_ready, sumh_getattr_ready,
 		READ_ONCE(sumh_view_statx_ready),
-		READ_ONCE(sumh_view_statmount_ready));
+		READ_ONCE(sumh_view_statmount_ready),
+		READ_ONCE(sumh_view_do_statx_ready));
 	return 0;
 }
 
@@ -1196,6 +1314,7 @@ void sumh_vfs_view_stop(void)
 	WRITE_ONCE(sumh_view_statx_ready, false);
 	WRITE_ONCE(sumh_view_statmount_ready, false);
 	WRITE_ONCE(sumh_view_listmount_ready, false);
+	WRITE_ONCE(sumh_view_do_statx_ready, false);
 	if (sumh_view_get_registered) {
 		unregister_kprobe(&sumh_view_get_probe);
 		sumh_view_get_registered = false;
@@ -1223,6 +1342,10 @@ void sumh_vfs_view_stop(void)
 	if (sumh_view_listmount_registered) {
 		unregister_kprobe(&sumh_view_listmount_probe);
 		sumh_view_listmount_registered = false;
+	}
+	if (sumh_view_do_statx_registered) {
+		unregister_kprobe(&sumh_view_do_statx_probe);
+		sumh_view_do_statx_registered = false;
 	}
 }
 
