@@ -13,6 +13,8 @@
 #include <linux/fs_struct.h>
 #include <linux/hashtable.h>
 #include <linux/kprobes.h>
+#include <linux/list.h>
+#include <linux/mnt_namespace.h>
 #include <linux/mount.h>
 #include <linux/namei.h>
 #include <linux/nsproxy.h>
@@ -89,6 +91,14 @@ static bool sumh_view_statx_ready;
 static struct kprobe sumh_view_statx_probe;
 static bool sumh_view_statx_registered;
 #endif
+static long (*sumh_view_sys_statmount_orig)(const struct pt_regs *);
+static long (*sumh_view_sys_listmount_orig)(const struct pt_regs *);
+static struct kprobe sumh_view_statmount_probe;
+static struct kprobe sumh_view_listmount_probe;
+static bool sumh_view_statmount_registered;
+static bool sumh_view_listmount_registered;
+static bool sumh_view_statmount_ready;
+static bool sumh_view_listmount_ready;
 
 static bool sumh_view_guarded(void)
 {
@@ -736,6 +746,16 @@ static int sumh_view_pre(struct kprobe *probe, struct pt_regs *regs)
 #else
 		target = (unsigned long)sumh_view_statx;
 #endif
+	} else if (probe == &sumh_view_statmount_probe) {
+		if (!READ_ONCE(sumh_view_statmount_ready) ||
+		    !sumh_policy_current_is_mount_view_target())
+			return 0;
+		target = (unsigned long)sumh_view_sys_statmount;
+	} else if (probe == &sumh_view_listmount_probe) {
+		if (!READ_ONCE(sumh_view_listmount_ready) ||
+		    !sumh_policy_current_is_mount_view_target())
+			return 0;
+		target = (unsigned long)sumh_view_sys_listmount;
 	} else if (probe == &sumh_view_list_probe) {
 		dentry = (void *)regs->regs[0];
 		if (!sumh_xattr_target(dentry))
@@ -848,6 +868,114 @@ bool sumh_statfs_view_available(void)
 bool sumh_getattr_view_available(void)
 {
 	return READ_ONCE(sumh_getattr_ready);
+}
+
+/* statmount/listmount request header: stable uapi since 6.8, defined
+ * locally so pre-6.8 build trees without the header still compile. */
+struct sumh_mnt_id_req {
+	u32 size;
+	u32 spare;
+	u64 mnt_id;
+	u64 param;
+};
+
+/* Classify one mount by its ID in the reader's namespace with the same
+ * rules the filtered mountinfo view uses. Returns false when the ID is
+ * unknown or the classification fails, keeping the native syscall view. */
+bool sumh_view_mount_id_hidden(u64 mnt_id)
+{
+	struct mnt_namespace *ns;
+	struct mount *mnt;
+	struct path root, mpath;
+	struct file file = {.f_cred = current_cred()};
+	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
+	struct proc_mounts view = {};
+	bool hidden = false;
+	int ret;
+
+	if (!mnt_id || in_atomic() || irqs_disabled() || !current->fs ||
+	    !current->nsproxy || !READ_ONCE(sumh_getattr_ready) ||
+	    !sumh_policy_current_is_mount_view_target())
+		return false;
+	ns = current->nsproxy->mnt_ns;
+	seq.buf = kvmalloc(seq.size, GFP_KERNEL);
+	if (!seq.buf)
+		return false;
+	get_fs_root(current->fs, &root);
+	view.ns = ns;
+	view.root = root;
+	seq.private = &view;
+	if (!down_read_trylock(sumh_namespace_sem))
+		goto out;
+	list_for_each_entry (mnt, &ns->list, mnt_list) {
+		if (mnt->mnt_id != mnt_id)
+			continue;
+		mpath.mnt = &mnt->mnt;
+		mpath.dentry = mnt->mnt.mnt_root;
+		ret = sumh_view_mount_hidden(&seq, &mpath, &root, &hidden);
+		if (ret == SEQ_SKIP || ret == -EAGAIN)
+			hidden = false;
+		break;
+	}
+	up_read(sumh_namespace_sem);
+out:
+	path_put(&root);
+	kvfree(seq.buf);
+	return hidden;
+}
+
+/* statmount resolves a mount by ID; a hidden mount must not resolve in the
+ * filtered view, so reject it like an unknown ID. listmount enumerates
+ * mount IDs; hidden mounts must not appear in the enumeration. */
+static SUMH_NOCFI long sumh_view_sys_statmount(const struct pt_regs *regs)
+{
+	const struct sumh_mnt_id_req __user *req =
+	    (const struct sumh_mnt_id_req __user *)regs->regs[0];
+	struct sumh_mnt_id_req kreq;
+
+	if (!sumh_policy_current_is_mount_view_target())
+		return sumh_view_sys_statmount_orig(regs);
+	if (copy_from_user(&kreq, req, sizeof(kreq)))
+		return sumh_view_sys_statmount_orig(regs);
+	if (kreq.mnt_id && sumh_view_mount_id_hidden(kreq.mnt_id))
+		return -ENOENT;
+	return sumh_view_sys_statmount_orig(regs);
+}
+
+static SUMH_NOCFI long sumh_view_sys_listmount(const struct pt_regs *regs)
+{
+	u64 __user *mnt_ids = (u64 __user *)regs->regs[1];
+	size_t nr = (size_t)regs->regs[2];
+	u64 *ids;
+	long ret;
+	size_t i, kept;
+
+	ret = sumh_view_sys_listmount_orig(regs);
+	if (ret <= 0 || !sumh_policy_current_is_mount_view_target())
+		return ret;
+	if (nr > 4096)
+		nr = 4096;
+	if (ret > (long)nr)
+		ret = (long)nr;
+	ids = kvmalloc(ret * sizeof(u64), GFP_KERNEL);
+	if (!ids)
+		return ret;
+	if (copy_from_user(ids, mnt_ids, ret * sizeof(u64))) {
+		kvfree(ids);
+		return ret;
+	}
+	kept = 0;
+	for (i = 0; i < (size_t)ret; i++) {
+		if (!sumh_view_mount_id_hidden(ids[i]))
+			ids[kept++] = ids[i];
+	}
+	if (kept != (size_t)ret &&
+	    copy_to_user(mnt_ids, ids, kept * sizeof(u64))) {
+		kvfree(ids);
+		return ret;
+	}
+	kvfree(ids);
+	return (long)kept;
 }
 
 bool sumh_statx_view_available(void)
@@ -1021,10 +1149,31 @@ int sumh_vfs_view_init(void)
 		WRITE_ONCE(sumh_view_statx_ready, !ret);
 	}
 #endif
+	sumh_view_sys_statmount_orig =
+	    (void *)sumh_lookup_callable_quiet("__arm64_sys_statmount");
+	sumh_view_sys_listmount_orig =
+	    (void *)sumh_lookup_callable_quiet("__arm64_sys_listmount");
+	if (sumh_view_sys_statmount_orig && sumh_view_follow_up &&
+	    sumh_namespace_sem && sumh_proc_proxy_registered &&
+	    sumh_fake_mi_active() && sumh_view_mount_layout_valid()) {
+		ret = sumh_view_register(&sumh_view_statmount_probe,
+					 "__arm64_sys_statmount");
+		sumh_view_statmount_registered = !ret;
+		WRITE_ONCE(sumh_view_statmount_ready, !ret);
+	}
+	if (sumh_view_sys_listmount_orig && sumh_view_follow_up &&
+	    sumh_namespace_sem && sumh_proc_proxy_registered &&
+	    sumh_fake_mi_active() && sumh_view_mount_layout_valid()) {
+		ret = sumh_view_register(&sumh_view_listmount_probe,
+					 "__arm64_sys_listmount");
+		sumh_view_listmount_registered = !ret;
+		WRITE_ONCE(sumh_view_listmount_ready, !ret);
+	}
 	pr_info("sumh: VFS views: overlay xattrs=%d statfs=%d getattr=%d "
-		"statx=%d\n",
+		"statx=%d statmount=%d\n",
 		sumh_xattr_ready, sumh_statfs_ready, sumh_getattr_ready,
-		READ_ONCE(sumh_view_statx_ready));
+		READ_ONCE(sumh_view_statx_ready),
+		READ_ONCE(sumh_view_statmount_ready));
 	return 0;
 }
 
@@ -1035,6 +1184,8 @@ void sumh_vfs_view_stop(void)
 	WRITE_ONCE(sumh_statfs_ready, false);
 	WRITE_ONCE(sumh_getattr_ready, false);
 	WRITE_ONCE(sumh_view_statx_ready, false);
+	WRITE_ONCE(sumh_view_statmount_ready, false);
+	WRITE_ONCE(sumh_view_listmount_ready, false);
 	if (sumh_view_get_registered) {
 		unregister_kprobe(&sumh_view_get_probe);
 		sumh_view_get_registered = false;
@@ -1054,6 +1205,14 @@ void sumh_vfs_view_stop(void)
 	if (sumh_view_statx_registered) {
 		unregister_kprobe(&sumh_view_statx_probe);
 		sumh_view_statx_registered = false;
+	}
+	if (sumh_view_statmount_registered) {
+		unregister_kprobe(&sumh_view_statmount_probe);
+		sumh_view_statmount_registered = false;
+	}
+	if (sumh_view_listmount_registered) {
+		unregister_kprobe(&sumh_view_listmount_probe);
+		sumh_view_listmount_registered = false;
 	}
 }
 
