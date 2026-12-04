@@ -78,6 +78,7 @@ static write_op_fn *selinux_write_op;
  * status mmap cannot be cross-checked to reveal extra policy loads.
  */
 static struct page *fake_status;
+static void initialize_fake_status(void);
 
 static int security_context_to_sid_live(const char *scontext, u32 scontext_len,
 					u32 *sid);
@@ -257,13 +258,19 @@ static ssize_t my_write_access(struct file *file, char *buf, size_t size)
 	/*
 	 * Stock reports the live policy generation both here and in the status
 	 * page (policyload). Mirror the fake status page so both interfaces
-	 * agree; fall back to 1 when the page is not available yet.
+	 * agree; initialize it on the spot when no status open published it
+	 * yet, so the seqno can never fall back to a diverging default.
 	 */
 	{
 		struct page *page = smp_load_acquire(&fake_status);
 		const struct selinux_kernel_status *status =
 		    page ? page_address(page) : NULL;
 
+		if (!page) {
+			initialize_fake_status();
+			page = smp_load_acquire(&fake_status);
+			status = page ? page_address(page) : NULL;
+		}
 		avd.seqno = status ? READ_ONCE(status->policyload) : 1;
 	}
 	length = scnprintf(buf, SIMPLE_TRANSACTION_LIMIT, "%x %x %x %x %u %x",
@@ -652,6 +659,10 @@ static int ksu_selinux_hide_enable()
 		return -ENOSYS;
 	}
 	hook_selinux_status_open();
+	/* Publish the fake status page before the first access/status query
+	 * can observe a fallback seqno. A missed second-stage init is
+	 * recovered here instead of depending on a later lazy open. */
+	initialize_fake_status();
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
 	security_dump_masked_av_fn =
@@ -873,10 +884,15 @@ void ksu_selinux_hide_handle_second_stage(void)
 
 void ksu_selinux_hide_handle_post_fs_data(void)
 {
-	static_branch_disable(&fake_status_initialize_key);
-	if (!fake_status)
-		pr_err("selinux_hide: fake status is not initialized after "
-		       "post-fs-data!\n");
+	/* Second chance for a second-stage init that predated the status
+	 * page. Keep the lazy open-path fallback alive when the page still
+	 * cannot be created, instead of disabling it unconditionally. */
+	initialize_fake_status();
+	if (fake_status)
+		static_branch_disable(&fake_status_initialize_key);
+	else
+		pr_warn("selinux_hide: fake status unavailable after "
+			"post-fs-data, keeping lazy initialization\n");
 }
 
 static void hook_selinux_status_open(void)

@@ -233,7 +233,7 @@ int main(void) {
 """
     source = "\n".join(
         function("kernel/feature/selinux_hide.c", marker)
-        for marker in ("static void initialize_fake_status", "static int my_sel_open_handle_status")
+        for marker in ("static void initialize_fake_status(void)\n{", "static int my_sel_open_handle_status")
     )
     version = "#define KERNEL_VERSION(a,b,c) (((a)<<16)|((b)<<8)|(c))\n"
     version += f"#define LINUX_VERSION_CODE KERNEL_VERSION(6,{minor},0)\n"
