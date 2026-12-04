@@ -16,6 +16,7 @@
 #include <linux/list.h>
 #include <linux/mnt_namespace.h>
 #include <linux/mount.h>
+#include <linux/rbtree.h>
 #include <linux/namei.h>
 #include <linux/nsproxy.h>
 #include <linux/rcupdate.h>
@@ -91,6 +92,8 @@ static bool sumh_view_statx_ready;
 static struct kprobe sumh_view_statx_probe;
 static bool sumh_view_statx_registered;
 #endif
+static SUMH_NOCFI long sumh_view_sys_statmount(const struct pt_regs *regs);
+static SUMH_NOCFI long sumh_view_sys_listmount(const struct pt_regs *regs);
 static long (*sumh_view_sys_statmount_orig)(const struct pt_regs *);
 static long (*sumh_view_sys_listmount_orig)(const struct pt_regs *);
 static struct kprobe sumh_view_statmount_probe;
@@ -886,6 +889,9 @@ bool sumh_view_mount_id_hidden(u64 mnt_id)
 {
 	struct mnt_namespace *ns;
 	struct mount *mnt;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
+	struct rb_node *node;
+#endif
 	struct path root, mpath;
 	struct file file = {.f_cred = current_cred()};
 	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
@@ -907,7 +913,12 @@ bool sumh_view_mount_id_hidden(u64 mnt_id)
 	seq.private = &view;
 	if (!down_read_trylock(sumh_namespace_sem))
 		goto out;
-	list_for_each_entry (mnt, &ns->list, mnt_list) {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
+	rbtree_postorder_for_each_entry_safe(mnt, node, &ns->mounts, mnt_node)
+#else
+	list_for_each_entry (mnt, &ns->list, mnt_list)
+#endif
+	{
 		if (mnt->mnt_id != mnt_id)
 			continue;
 		mpath.mnt = &mnt->mnt;
@@ -923,7 +934,6 @@ out:
 	kvfree(seq.buf);
 	return hidden;
 }
-
 /* statmount resolves a mount by ID; a hidden mount must not resolve in the
  * filtered view, so reject it like an unknown ID. listmount enumerates
  * mount IDs; hidden mounts must not appear in the enumeration. */

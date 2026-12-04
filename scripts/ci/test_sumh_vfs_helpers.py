@@ -1160,22 +1160,28 @@ typedef unsigned long long u64;
 #define SUMH_VIEW_MAX_DEPTH 8
 #define READ_ONCE(v) (v)
 #define CONFIG_ARM64
+#define KERNEL_VERSION(a, b, c) (((a) << 16) | ((b) << 8) | (c))
+#define LINUX_VERSION_CODE KERNEL_VERSION(6, 12, 0)
 #define offsetof(type, member) __builtin_offsetof(type, member)
 #define container_of(ptr, type, member) \
     ((type *)((char *)(ptr) - offsetof(type, member)))
-#define list_for_each_entry(pos, head, member) \
-    for ((pos) = container_of((head)->next, typeof(*(pos)), member); \
-         &(pos)->member != (head); \
-         (pos) = container_of((pos)->member.next, typeof(*(pos)), member))
 struct list_head { struct list_head *next, *prev; };
+struct rb_node { struct rb_node *rb_left; struct rb_node *rb_right; };
+struct rb_root { struct rb_node *rb_node; };
+#define rbtree_postorder_for_each_entry_safe(pos, n, root, field) \
+    for ((pos) = container_of((root)->rb_node, typeof(*(pos)), field); \
+         (pos) != NULL; \
+         (pos) = ((pos)->field.rb_left \
+                      ? container_of((pos)->field.rb_left, typeof(*(pos)), field) \
+                      : NULL))
 struct sumh_mnt_id_req { unsigned int size; unsigned int spare; u64 mnt_id; u64 param; };
 struct vfsmount { void *mnt_root; };
-struct mount { struct vfsmount mnt; struct list_head mnt_list; void *mnt_ns;
-               struct mount *parent; bool hidden; int refs; int mnt_id; };
+struct mount { struct vfsmount mnt; struct list_head mnt_list; struct rb_node mnt_node;
+               void *mnt_ns; struct mount *parent; bool hidden; int refs; int mnt_id; };
 struct path { struct vfsmount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
-struct mnt_namespace { struct list_head list; };
+struct mnt_namespace { struct rb_root mounts; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
 struct file { void *f_cred; };
 struct seq_file { struct file *file; size_t size; void *buf, *private; };
@@ -1240,27 +1246,29 @@ static int copy_to_user(void __user *to, const void *from, size_t n) {
     for (size_t i = 0; i < n; i++) t[i] = s[i];
     return 0;
 }
-static long sumh_view_sys_statmount_orig(const struct pt_regs *regs) {
+static long statmount_orig_stub(const struct pt_regs *regs) {
     (void)regs; orig_calls++; return 55;
 }
-static long sumh_view_sys_listmount_orig(const struct pt_regs *regs) {
+static long listmount_orig_stub(const struct pt_regs *regs) {
     (void)regs; orig_calls++;
     /* Native enumeration publishes every mount ID. */
     user_ids[0] = 800; user_ids[1] = 700; user_ids[2] = 900; user_ids[3] = 42;
     return 4;
 }
+static long (*sumh_view_sys_statmount_orig)(const struct pt_regs *) = statmount_orig_stub;
+static long (*sumh_view_sys_listmount_orig)(const struct pt_regs *) = listmount_orig_stub;
 static void reset(void) {
     ns.mnt_ns = &mns;
-    visible = (struct mount){ { &visible }, { 0 }, &ns, NULL, false, 1, 700 };
-    hidden = (struct mount){ { &hidden }, { 0 }, &ns, &visible, true, 1, 800 };
-    nested = (struct mount){ { &nested }, { 0 }, &ns, &hidden, true, 1, 900 };
+    visible = (struct mount){ { &visible }, { 0 }, { 0 }, &ns, NULL, false, 1, 700 };
+    hidden = (struct mount){ { &hidden }, { 0 }, { 0 }, &ns, &visible, true, 1, 800 };
+    nested = (struct mount){ { &nested }, { 0 }, { 0 }, &ns, &hidden, true, 1, 900 };
     visible.mnt.mnt_root = &visible;
     hidden.mnt.mnt_root = &hidden;
     nested.mnt.mnt_root = &nested;
-    mns.list = (struct list_head){ &visible.mnt_list, &nested.mnt_list };
-    visible.mnt_list = (struct list_head){ &hidden.mnt_list, &mns.list };
-    hidden.mnt_list = (struct list_head){ &nested.mnt_list, &visible.mnt_list };
-    nested.mnt_list = (struct list_head){ &mns.list, &hidden.mnt_list };
+    mns.mounts = (struct rb_root){ &visible.mnt_node };
+    visible.mnt_node = (struct rb_node){ &hidden.mnt_node, 0 };
+    hidden.mnt_node = (struct rb_node){ &nested.mnt_node, 0 };
+    nested.mnt_node = (struct rb_node){ 0, 0 };
     fs.root = (struct path){ &visible.mnt, &visible };
     task = (struct task_struct){ &fs, &ns, &task };
     lock_depth = allocs = frees = bad_lifetime = 0;
@@ -1279,9 +1287,9 @@ static bool clean(void) {
     bodies = function("kernel/sumh/features/sumh_vfs_view.c",
                       "bool sumh_view_mount_id_hidden(")
     bodies += function("kernel/sumh/features/sumh_vfs_view.c",
-                       "static SUMH_NOCFI long sumh_view_sys_statmount(")
+                       "long sumh_view_sys_statmount(const struct pt_regs *regs)\n{")
     bodies += function("kernel/sumh/features/sumh_vfs_view.c",
-                       "static SUMH_NOCFI long sumh_view_sys_listmount(")
+                       "long sumh_view_sys_listmount(const struct pt_regs *regs)\n{")
     body = r"""
 int main(void) {
     struct pt_regs regs = {0};
