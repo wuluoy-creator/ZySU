@@ -1125,7 +1125,7 @@ int sumh_view_projected_mount_ids(struct path *path, u64 *mnt_id_out,
 	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
 	struct proc_mounts view = {};
 	bool hidden = false;
-	int ret, depth;
+	int ret = 0, depth;
 
 	if (!path || !path->mnt || !mnt_id_out ||
 	    !sumh_policy_current_is_mount_view_target())
@@ -1266,9 +1266,10 @@ sumh_view_sys_name_to_handle_at(const struct pt_regs *regs)
 		if (!put_user((u64)real_mount(projected.mnt)->mnt_id_unique,
 			      (u64 __user *)mnt_id_ptr))
 			pr_info_ratelimited(
-			    "sumh: ntha: unique mnt %d -> %d\n",
+			    "sumh: ntha: unique mnt %d -> %llu\n",
 			    real_mount(resolved.mnt)->mnt_id,
-			    real_mount(projected.mnt)->mnt_id_unique);
+			    (unsigned long long)real_mount(projected.mnt)
+				->mnt_id_unique);
 	} else
 #endif
 	{
