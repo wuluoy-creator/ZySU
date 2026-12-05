@@ -295,6 +295,7 @@ static struct kprobe sumh_view_statfs_probe, sumh_view_list_probe, sumh_view_get
 static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe, sumh_view_do_statx_probe, sumh_view_ntha_probe;
 static int sumh_view_statmount_ready, sumh_view_listmount_ready, sumh_view_do_statx_ready, sumh_view_ntha_ready;
 static long sumh_view_sys_name_to_handle_at(const struct pt_regs *regs) { (void)regs; return -22; }
+#define pr_info_ratelimited(...) do {} while (0)
 static int sumh_view_do_statx(int dfd, void *filename, unsigned int flags,
                              unsigned int mask, void *buffer) {
     (void)dfd; (void)filename; (void)flags; (void)mask; (void)buffer;
@@ -539,6 +540,7 @@ static struct kprobe sumh_view_statfs_probe, sumh_view_list_probe, sumh_view_get
 static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe, sumh_view_do_statx_probe, sumh_view_ntha_probe;
 static int sumh_view_statmount_ready, sumh_view_listmount_ready, sumh_view_do_statx_ready, sumh_view_ntha_ready;
 static long sumh_view_sys_name_to_handle_at(const struct pt_regs *regs) { (void)regs; return -22; }
+#define pr_info_ratelimited(...) do {} while (0)
 static int sumh_view_do_statx(int dfd, void *filename, unsigned int flags,
                              unsigned int mask, void *buffer) {
     (void)dfd; (void)filename; (void)flags; (void)mask; (void)buffer;
@@ -793,6 +795,7 @@ static struct kprobe sumh_view_statx_probe;
 static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe, sumh_view_do_statx_probe, sumh_view_ntha_probe;
 static int sumh_view_statmount_ready, sumh_view_listmount_ready, sumh_view_do_statx_ready, sumh_view_ntha_ready;
 static long sumh_view_sys_name_to_handle_at(const struct pt_regs *regs) { (void)regs; return -22; }
+#define pr_info_ratelimited(...) do {} while (0)
 static int sumh_view_do_statx(int dfd, void *filename, unsigned int flags,
                              unsigned int mask, void *buffer) {
     (void)dfd; (void)filename; (void)flags; (void)mask; (void)buffer;
@@ -1945,6 +1948,7 @@ static struct kprobe sumh_view_statx_probe;
 static struct kprobe sumh_view_statmount_probe, sumh_view_listmount_probe, sumh_view_do_statx_probe, sumh_view_ntha_probe;
 static int sumh_view_statmount_ready, sumh_view_listmount_ready, sumh_view_do_statx_ready, sumh_view_ntha_ready;
 static long sumh_view_sys_name_to_handle_at(const struct pt_regs *regs) { (void)regs; return -22; }
+#define pr_info_ratelimited(...) do {} while (0)
 static int sumh_view_do_statx(int dfd, void *filename, unsigned int flags,
                              unsigned int mask, void *buffer) {
     (void)dfd; (void)filename; (void)flags; (void)mask; (void)buffer;

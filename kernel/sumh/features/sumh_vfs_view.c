@@ -757,6 +757,7 @@ static int sumh_view_pre(struct kprobe *probe, struct pt_regs *regs)
 		if (!READ_ONCE(sumh_view_statx_ready) ||
 		    !sumh_policy_current_is_mount_view_target())
 			return 0;
+		pr_info_ratelimited("sumh: statx: hit\n");
 		atomic64_inc(&sumh_hook_stats.getattr_entries);
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 		target = (unsigned long)sumh_view_sys_statx;
@@ -767,22 +768,26 @@ static int sumh_view_pre(struct kprobe *probe, struct pt_regs *regs)
 		if (!READ_ONCE(sumh_view_statmount_ready) ||
 		    !sumh_policy_current_is_mount_view_target())
 			return 0;
+		pr_info_ratelimited("sumh: statmount: hit\n");
 		target = (unsigned long)sumh_view_sys_statmount;
 	} else if (probe == &sumh_view_listmount_probe) {
 		if (!READ_ONCE(sumh_view_listmount_ready) ||
 		    !sumh_policy_current_is_mount_view_target())
 			return 0;
+		pr_info_ratelimited("sumh: listmount: hit\n");
 		target = (unsigned long)sumh_view_sys_listmount;
 	} else if (probe == &sumh_view_do_statx_probe) {
 		if (!READ_ONCE(sumh_view_do_statx_ready) ||
 		    !sumh_policy_current_is_mount_view_target())
 			return 0;
+		pr_info_ratelimited("sumh: dostatx: hit\n");
 		atomic64_inc(&sumh_hook_stats.getattr_entries);
 		target = (unsigned long)sumh_view_do_statx;
 	} else if (probe == &sumh_view_ntha_probe) {
 		if (!READ_ONCE(sumh_view_ntha_ready) ||
 		    !sumh_policy_current_is_mount_view_target())
 			return 0;
+		pr_info_ratelimited("sumh: ntha: hit\n");
 		target = (unsigned long)sumh_view_sys_name_to_handle_at;
 	} else if (probe == &sumh_view_list_probe) {
 		dentry = (void *)regs->regs[0];
