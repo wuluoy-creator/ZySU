@@ -444,14 +444,20 @@ static SUMH_NOCFI int sumh_view_getattr(const struct path *path,
 	/* Trace which paths the mount-view target stats, to pin down the
 	 * detector's mount-ID exit among the unlogged syscalls. */
 	{
-		char pathbuf[PATH_MAX];
-		char *rendered = d_path(path, pathbuf, PATH_MAX);
+		char *pathbuf = kvmalloc(PATH_MAX, GFP_KERNEL);
 
-		if (!IS_ERR(rendered) &&
-		    (strstr(rendered, "/system/etc") ||
-		     strstr(rendered, "/product/etc") ||
-		     strstr(rendered, "/proc/") || strstr(rendered, "/dev/")))
-			pr_info_ratelimited("sumh: getattr: %s\n", rendered);
+		if (pathbuf) {
+			char *rendered = d_path(path, pathbuf, PATH_MAX);
+
+			if (!IS_ERR(rendered) &&
+			    (strstr(rendered, "/system/etc") ||
+			     strstr(rendered, "/product/etc") ||
+			     strstr(rendered, "/proc/") ||
+			     strstr(rendered, "/dev/")))
+				pr_info_ratelimited("sumh: getattr: %s\n",
+						    rendered);
+			kvfree(pathbuf);
+		}
 	}
 	seq.buf = kvmalloc(seq.size, GFP_KERNEL);
 	if (!seq.buf) {

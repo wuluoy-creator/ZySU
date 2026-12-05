@@ -679,7 +679,7 @@ int main(void) {
     CHECK(output.ino == mounted_data.ino);
     CHECK(path.mnt == &hidden && path.dentry == &hidden);
     CHECK(reads == 2 && sumh_hook_stats.getattr_spoofs == 1 && clean());
-    CHECK(allocs == 1 && frees == 1);
+    CHECK(allocs == 2 && frees == 2);
 
     /* A bind inside a tmpfs skeleton must cross both hidden mount layers. */
     reset(); path = (struct path){ &nested, &nested };
