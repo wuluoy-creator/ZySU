@@ -27,6 +27,7 @@
 #include <linux/pid.h>
 #include <linux/poll.h>
 #include <linux/sched.h>
+#include <trace/events/syscalls.h>
 #include <uapi/linux/magic.h>
 #include "sumh_runtime.h"
 #include "sumh_store.h"
@@ -1862,9 +1863,48 @@ unlock:
 	mutex_unlock(&sumh_proxy_hooks_lock);
 }
 
+static bool sumh_sys_trace_registered;
+
+/* Sample mount/stat related syscalls of view-target processes at the
+ * syscall-entry tracepoint to identify which exit the detector actually
+ * uses for mount IDs when every hooked syscall stays silent. */
+static void sumh_sys_enter_trace(void *data, struct pt_regs *regs, long id)
+{
+	(void)data;
+	(void)regs;
+	if (!sumh_policy_current_is_mount_view_target())
+		return;
+	switch (id) {
+	case 43: /* statfs */
+	case 44: /* fstatfs */
+	case 56: /* openat */
+	case 61: /* getdents64 */
+	case 78: /* readlinkat */
+	case 79: /* newfstatat */
+	case 80: /* fstat */
+	case 264: /* name_to_handle_at */
+	case 291: /* statx */
+	case 437: /* openat2 */
+	case 457: /* statmount */
+	case 458: /* listmount */
+		pr_info_ratelimited("sumh: sys: id=%ld uid=%u pid=%d comm=%s\n",
+				    id, current_uid().val,
+				    task_pid_vnr(current), current->comm);
+		break;
+	default:
+		break;
+	}
+}
+
 void sumh_proc_read_hooks_init(void)
 {
 	unsigned long caps_addr = sumh_lookup_name("get_vfs_caps_from_disk");
+
+	if (!sumh_sys_trace_registered &&
+	    !register_trace_sys_enter(sumh_sys_enter_trace, NULL)) {
+		sumh_sys_trace_registered = true;
+		pr_info("sumh: sys enter trace installed\n");
+	}
 
 	if (caps_addr) {
 		sumh_krp_get_vfs_caps.kp.addr = (kprobe_opcode_t *)caps_addr;
@@ -1887,6 +1927,10 @@ void sumh_proc_read_hooks_init(void)
 
 void sumh_proc_read_hooks_stop_new(void)
 {
+	if (sumh_sys_trace_registered) {
+		unregister_trace_sys_enter(sumh_sys_enter_trace, NULL);
+		sumh_sys_trace_registered = false;
+	}
 	if (sumh_view_proxy_held) {
 		sumh_proc_proxy_put();
 		sumh_view_proxy_held = false;
