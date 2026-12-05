@@ -27,6 +27,7 @@
 #include <linux/pid.h>
 #include <linux/poll.h>
 #include <linux/sched.h>
+#include <linux/thread_info.h>
 #include <trace/events/syscalls.h>
 #include <uapi/linux/magic.h>
 #include "sumh_runtime.h"
@@ -312,6 +313,11 @@ static void sumh_fd_install_file(struct file *file)
 			    task_tgid_vnr(current), current_uid().val,
 			    current->comm);
 	}
+	/* Arm the syscall-entry tracepoint for every view target: the
+	 * register_trace_sys_enter() call only flags the registering task,
+	 * and the flag is what makes syscall_trace_enter() run for a task. */
+	if (sumh_policy_current_is_mount_view_target())
+		set_task_syscall_work(current, SYSCALL_TRACEPOINT);
 	/* The fd-install ingress normally receives a private, freshly opened
 	 * file. Refuse an already-shared object rather than replacing f_op for
 	 * other holders.
