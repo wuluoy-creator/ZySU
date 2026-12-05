@@ -1007,7 +1007,6 @@ static SUMH_NOCFI long sumh_view_sys_listmount(const struct pt_regs *regs)
 	kvfree(ids);
 	return (long)kept;
 }
-}
 
 /* io_uring statx and other non-syscall users enter through do_statx(),
  * which is not static and stable in kallsyms. Wrap it like the syscall
