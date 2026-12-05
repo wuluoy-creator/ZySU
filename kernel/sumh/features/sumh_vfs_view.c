@@ -7,12 +7,14 @@
 #include "sumh_xattr_filter.h"
 
 #include <linux/cred.h>
+#include <linux/dcache.h>
 #include <linux/err.h>
 #include <linux/file.h>
 #include <linux/fs.h>
 #include <linux/fs_struct.h>
 #include <linux/hashtable.h>
 #include <linux/kprobes.h>
+#include <linux/limits.h>
 #include <linux/list.h>
 #include <linux/mnt_namespace.h>
 #include <linux/mount.h>
@@ -439,6 +441,18 @@ static SUMH_NOCFI int sumh_view_getattr(const struct path *path,
 	if (ret || in_atomic() || irqs_disabled() || !current->fs ||
 	    !current->nsproxy)
 		goto out;
+	/* Trace which paths the mount-view target stats, to pin down the
+	 * detector's mount-ID exit among the unlogged syscalls. */
+	{
+		char pathbuf[PATH_MAX];
+		char *rendered = d_path(path, pathbuf, PATH_MAX);
+
+		if (!IS_ERR(rendered) &&
+		    (strstr(rendered, "/system/etc") ||
+		     strstr(rendered, "/product/etc") ||
+		     strstr(rendered, "/proc/") || strstr(rendered, "/dev/")))
+			pr_info_ratelimited("sumh: getattr: %s\n", rendered);
+	}
 	seq.buf = kvmalloc(seq.size, GFP_KERNEL);
 	if (!seq.buf) {
 		ret = -ENOMEM;

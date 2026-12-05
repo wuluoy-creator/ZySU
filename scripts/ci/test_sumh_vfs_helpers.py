@@ -612,6 +612,19 @@ static int sumh_view_getattr_orig(const struct path *p, struct kstat *out,
     *out = p->mnt == &visible ? backing_data : mounted_data;
     return 0;
 }
+#define PATH_MAX 64
+#define IS_ERR(p) ((long)(p) == -1)
+static char *strstr(const char *hay, const char *needle) {
+    size_t n = strlen(needle);
+    if (!n) return (char *)hay;
+    for (const char *p = hay; *p; p++)
+        if (!strncmp(p, needle, n)) return (char *)p;
+    return 0;
+}
+static char *d_path(const struct path *p, char *buf, int buflen) {
+    (void)p; (void)buf; (void)buflen;
+    return "x";
+}
 static void reset(void) {
     ns.mnt_ns = &ns;
     sb.s_dev = 0x01021994;
