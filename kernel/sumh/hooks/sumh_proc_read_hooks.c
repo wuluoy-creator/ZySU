@@ -286,19 +286,28 @@ static void sumh_fd_install_file(struct file *file)
 		return;
 	/* Trace who reads mount identity files outside the view targets:
 	 * the detector compares its own filtered view against an unfiltered
-	 * one obtained elsewhere. */
+	 * one obtained elsewhere. fdinfo opens are traced for every reader. */
 	{
 		const struct qstr *name = &file->f_path.dentry->d_name;
+		const struct dentry *parent =
+		    READ_ONCE(file->f_path.dentry->d_parent);
+		const struct qstr *pname = parent ? &parent->d_name : NULL;
+		bool mountfile =
+		    (name->len == 9 && !memcmp(name->name, "mountinfo", 9)) ||
+		    (name->len == 6 && !memcmp(name->name, "mounts", 6)) ||
+		    (name->len == 10 && !memcmp(name->name, "mountstats", 10));
+		bool fdfile = pname && pname->len == 6 &&
+			      !memcmp(pname->name, "fdinfo", 6);
 
-		if (!sumh_policy_current_is_mount_view_target() &&
-		    ((name->len == 9 && !memcmp(name->name, "mountinfo", 9)) ||
-		     (name->len == 6 && !memcmp(name->name, "mounts", 6))))
+		if ((mountfile &&
+		     !sumh_policy_current_is_mount_view_target()) ||
+		    fdfile)
 			pr_info_ratelimited(
 			    "sumh: proc: %s opened by pid=%d tgid=%d uid=%u "
 			    "comm=%s\n",
-			    name->name, task_pid_vnr(current),
-			    task_tgid_vnr(current), current_uid().val,
-			    current->comm);
+			    fdfile ? "fdinfo" : name->name,
+			    task_pid_vnr(current), task_tgid_vnr(current),
+			    current_uid().val, current->comm);
 	}
 	/* The fd-install ingress normally receives a private, freshly opened
 	 * file. Refuse an already-shared object rather than replacing f_op for
