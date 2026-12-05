@@ -97,19 +97,25 @@ static SUMH_NOCFI long sumh_view_sys_listmount(const struct pt_regs *regs);
 static SUMH_NOCFI int sumh_view_do_statx(int dfd, struct filename *filename,
 					 unsigned int flags, unsigned int mask,
 					 struct statx __user *buffer);
+static SUMH_NOCFI long
+sumh_view_sys_name_to_handle_at(const struct pt_regs *regs);
 static long (*sumh_view_sys_statmount_orig)(const struct pt_regs *);
 static long (*sumh_view_sys_listmount_orig)(const struct pt_regs *);
 static int (*sumh_view_do_statx_orig)(int, struct filename *, unsigned int,
 				      unsigned int, struct statx __user *);
+static long (*sumh_view_sys_name_to_handle_at_orig)(const struct pt_regs *);
 static struct kprobe sumh_view_statmount_probe;
 static struct kprobe sumh_view_listmount_probe;
 static struct kprobe sumh_view_do_statx_probe;
+static struct kprobe sumh_view_ntha_probe;
 static bool sumh_view_statmount_registered;
 static bool sumh_view_listmount_registered;
 static bool sumh_view_do_statx_registered;
+static bool sumh_view_ntha_registered;
 static bool sumh_view_statmount_ready;
 static bool sumh_view_listmount_ready;
 static bool sumh_view_do_statx_ready;
+static bool sumh_view_ntha_ready;
 
 static bool sumh_view_guarded(void)
 {
@@ -773,6 +779,11 @@ static int sumh_view_pre(struct kprobe *probe, struct pt_regs *regs)
 			return 0;
 		atomic64_inc(&sumh_hook_stats.getattr_entries);
 		target = (unsigned long)sumh_view_do_statx;
+	} else if (probe == &sumh_view_ntha_probe) {
+		if (!READ_ONCE(sumh_view_ntha_ready) ||
+		    !sumh_policy_current_is_mount_view_target())
+			return 0;
+		target = (unsigned long)sumh_view_sys_name_to_handle_at;
 	} else if (probe == &sumh_view_list_probe) {
 		dentry = (void *)regs->regs[0];
 		if (!sumh_xattr_target(dentry))
@@ -1104,6 +1115,179 @@ out:
 	return error;
 }
 
+/* name_to_handle_at publishes the resolved mount's ID to userspace and
+ * bypasses every other projection. Project it the same way. */
+int sumh_view_projected_mount_ids(struct path *path, u64 *mnt_id_out,
+				  u64 *mnt_id_unique_out)
+{
+	struct path root, projected;
+	struct file file = {.f_cred = current_cred()};
+	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
+	struct proc_mounts view = {};
+	bool hidden = false;
+	int ret, depth;
+
+	if (!path || !path->mnt || !mnt_id_out ||
+	    !sumh_policy_current_is_mount_view_target())
+		return -EINVAL;
+	if (in_atomic() || irqs_disabled() || !current->fs ||
+	    !current->nsproxy || !READ_ONCE(sumh_getattr_ready))
+		return -EOPNOTSUPP;
+	seq.buf = kvmalloc(seq.size, GFP_KERNEL);
+	if (!seq.buf)
+		return -ENOMEM;
+	get_fs_root(current->fs, &root);
+	projected = *path;
+	path_get(&projected);
+	view.ns = current->nsproxy->mnt_ns;
+	view.root = root;
+	seq.private = &view;
+	if (!down_read_trylock(sumh_namespace_sem))
+		goto out_paths;
+	for (depth = 0; depth < SUMH_VIEW_MAX_DEPTH; depth++) {
+		if (real_mount(projected.mnt)->mnt_ns != view.ns)
+			break;
+		ret = sumh_view_mount_hidden(&seq, &projected, &root, &hidden);
+		if (ret == SEQ_SKIP) {
+			ret = 0;
+			break;
+		}
+		if (ret || !hidden)
+			break;
+		if (!sumh_view_follow_up(&projected))
+			break;
+	}
+	up_read(sumh_namespace_sem);
+	if (ret == -EAGAIN || depth == SUMH_VIEW_MAX_DEPTH)
+		goto out_paths;
+	*mnt_id_out = real_mount(projected.mnt)->mnt_id;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
+	if (mnt_id_unique_out)
+		*mnt_id_unique_out = real_mount(projected.mnt)->mnt_id_unique;
+#endif
+	path_put(&projected);
+	path_put(&root);
+	kvfree(seq.buf);
+	return 0;
+out_paths:
+	path_put(&projected);
+	path_put(&root);
+	kvfree(seq.buf);
+	return ret == -EAGAIN ? -EAGAIN : -EOPNOTSUPP;
+}
+
+static SUMH_NOCFI long
+sumh_view_sys_name_to_handle_at(const struct pt_regs *regs)
+{
+	int dfd = (int)regs->regs[0];
+	const char __user *name = (const char __user *)regs->regs[1];
+	void __user *mnt_id_ptr = (void __user *)regs->regs[3];
+	unsigned int flag = (unsigned int)regs->regs[4];
+	struct sumh_view_guard guard;
+	struct path root, projected, resolved;
+	struct file file = {.f_cred = current_cred()};
+	struct seq_file seq = {.file = &file, .size = SUMH_VIEW_LINE_MAX};
+	struct proc_mounts view = {};
+	struct filename *fname = NULL;
+	bool hidden = false, changed = false;
+	unsigned int lookup_flags = LOOKUP_FOLLOW;
+	int ret, depth;
+	long error;
+
+	sumh_view_enter(&guard);
+	error = sumh_view_sys_name_to_handle_at_orig(regs);
+	if (error || !mnt_id_ptr || in_atomic() || irqs_disabled() ||
+	    !current->fs || !current->nsproxy)
+		goto out;
+	if (!sumh_policy_current_is_mount_view_target())
+		goto out;
+	if (flag & AT_EMPTY_PATH) {
+		struct fd fd = fdget_raw(dfd);
+
+		if (fd_empty(fd)) {
+			fdput(fd);
+			goto out;
+		}
+		resolved = fd_file(fd)->f_path;
+		path_get(&resolved);
+		fdput(fd);
+	} else {
+		if (!sumh_filename_lookup)
+			goto out;
+		fname = getname(name);
+		if (IS_ERR(fname))
+			goto out;
+		if (flag & AT_SYMLINK_FOLLOW)
+			lookup_flags |= LOOKUP_FOLLOW;
+		else
+			lookup_flags &= ~LOOKUP_FOLLOW;
+		if (sumh_filename_lookup(dfd, fname, lookup_flags, &resolved,
+					 NULL)) {
+			putname(fname);
+			goto out;
+		}
+		putname(fname);
+	}
+	seq.buf = kvmalloc(seq.size, GFP_KERNEL);
+	if (!seq.buf) {
+		path_put(&resolved);
+		goto out;
+	}
+	get_fs_root(current->fs, &root);
+	projected = resolved;
+	path_get(&projected);
+	view.ns = current->nsproxy->mnt_ns;
+	view.root = root;
+	seq.private = &view;
+	if (!down_read_trylock(sumh_namespace_sem))
+		goto out_paths;
+	for (depth = 0; depth < SUMH_VIEW_MAX_DEPTH; depth++) {
+		if (real_mount(projected.mnt)->mnt_ns != view.ns)
+			break;
+		ret = sumh_view_mount_hidden(&seq, &projected, &root, &hidden);
+		if (ret == SEQ_SKIP) {
+			ret = 0;
+			break;
+		}
+		if (ret || !hidden)
+			break;
+		if (!sumh_view_follow_up(&projected))
+			break;
+		changed = true;
+	}
+	up_read(sumh_namespace_sem);
+	if (ret == -EAGAIN)
+		goto out_paths;
+	if (depth == SUMH_VIEW_MAX_DEPTH || !changed || hidden)
+		goto out_paths;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0) &&                          \
+    defined(AT_HANDLE_MNT_ID_UNIQUE)
+	if (flag & AT_HANDLE_MNT_ID_UNIQUE) {
+		if (!put_user((u64)real_mount(projected.mnt)->mnt_id_unique,
+			      (u64 __user *)mnt_id_ptr))
+			pr_info_ratelimited(
+			    "sumh: ntha: unique mnt %d -> %d\n",
+			    real_mount(resolved.mnt)->mnt_id,
+			    real_mount(projected.mnt)->mnt_id_unique);
+	} else
+#endif
+	{
+		if (!put_user((int)real_mount(projected.mnt)->mnt_id,
+			      (int __user *)mnt_id_ptr))
+			pr_info_ratelimited("sumh: ntha: mnt %d -> %d\n",
+					    real_mount(resolved.mnt)->mnt_id,
+					    real_mount(projected.mnt)->mnt_id);
+	}
+out_paths:
+	path_put(&projected);
+	path_put(&root);
+	path_put(&resolved);
+	kvfree(seq.buf);
+out:
+	sumh_view_leave(&guard);
+	return error;
+}
+
 bool sumh_statx_view_available(void)
 {
 	return READ_ONCE(sumh_view_statx_ready);
@@ -1117,6 +1301,11 @@ bool sumh_statmount_view_available(void)
 bool sumh_dostatx_view_available(void)
 {
 	return READ_ONCE(sumh_view_do_statx_ready);
+}
+
+bool sumh_ntha_view_available(void)
+{
+	return READ_ONCE(sumh_view_ntha_ready);
 }
 
 /* Project a mount-view reader's path to the visible ancestor mount the
@@ -1315,12 +1504,24 @@ int sumh_vfs_view_init(void)
 		sumh_view_do_statx_registered = !ret;
 		WRITE_ONCE(sumh_view_do_statx_ready, !ret);
 	}
+	sumh_view_sys_name_to_handle_at_orig =
+	    (void *)sumh_lookup_callable_quiet("__arm64_sys_name_to_handle_at");
+	if (sumh_view_sys_name_to_handle_at_orig && sumh_filename_lookup &&
+	    sumh_view_follow_up && sumh_namespace_sem &&
+	    sumh_proc_proxy_registered && sumh_fake_mi_active() &&
+	    sumh_view_mount_layout_valid()) {
+		ret = sumh_view_register(&sumh_view_ntha_probe,
+					 "__arm64_sys_name_to_handle_at");
+		sumh_view_ntha_registered = !ret;
+		WRITE_ONCE(sumh_view_ntha_ready, !ret);
+	}
 	pr_info("sumh: VFS views: overlay xattrs=%d statfs=%d getattr=%d "
-		"statx=%d statmount=%d dostatx=%d\n",
+		"statx=%d statmount=%d dostatx=%d ntha=%d\n",
 		sumh_xattr_ready, sumh_statfs_ready, sumh_getattr_ready,
 		READ_ONCE(sumh_view_statx_ready),
 		READ_ONCE(sumh_view_statmount_ready),
-		READ_ONCE(sumh_view_do_statx_ready));
+		READ_ONCE(sumh_view_do_statx_ready),
+		READ_ONCE(sumh_view_ntha_ready));
 	return 0;
 }
 
@@ -1334,6 +1535,7 @@ void sumh_vfs_view_stop(void)
 	WRITE_ONCE(sumh_view_statmount_ready, false);
 	WRITE_ONCE(sumh_view_listmount_ready, false);
 	WRITE_ONCE(sumh_view_do_statx_ready, false);
+	WRITE_ONCE(sumh_view_ntha_ready, false);
 	if (sumh_view_get_registered) {
 		unregister_kprobe(&sumh_view_get_probe);
 		sumh_view_get_registered = false;
@@ -1365,6 +1567,10 @@ void sumh_vfs_view_stop(void)
 	if (sumh_view_do_statx_registered) {
 		unregister_kprobe(&sumh_view_do_statx_probe);
 		sumh_view_do_statx_registered = false;
+	}
+	if (sumh_view_ntha_registered) {
+		unregister_kprobe(&sumh_view_ntha_probe);
+		sumh_view_ntha_registered = false;
 	}
 }
 
