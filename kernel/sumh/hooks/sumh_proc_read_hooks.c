@@ -298,6 +298,8 @@ static void sumh_fd_install_file(struct file *file)
 		    (name->len == 10 && !memcmp(name->name, "mountstats", 10));
 		bool fdfile = pname && pname->len == 6 &&
 			      !memcmp(pname->name, "fdinfo", 6);
+		const char *label =
+		    fdfile ? "fdinfo" : (const char *)name->name;
 
 		if ((mountfile &&
 		     !sumh_policy_current_is_mount_view_target()) ||
@@ -305,9 +307,9 @@ static void sumh_fd_install_file(struct file *file)
 			pr_info_ratelimited(
 			    "sumh: proc: %s opened by pid=%d tgid=%d uid=%u "
 			    "comm=%s\n",
-			    fdfile ? "fdinfo" : name->name,
-			    task_pid_vnr(current), task_tgid_vnr(current),
-			    current_uid().val, current->comm);
+			    label, task_pid_vnr(current),
+			    task_tgid_vnr(current), current_uid().val,
+			    current->comm);
 	}
 	/* The fd-install ingress normally receives a private, freshly opened
 	 * file. Refuse an already-shared object rather than replacing f_op for
