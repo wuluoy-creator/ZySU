@@ -284,6 +284,22 @@ static void sumh_fd_install_file(struct file *file)
 	fops = file ? READ_ONCE(file->f_op) : NULL;
 	if (!fops || READ_ONCE(fops->release) == sumh_mount_proxy_release)
 		return;
+	/* Trace who reads mount identity files outside the view targets:
+	 * the detector compares its own filtered view against an unfiltered
+	 * one obtained elsewhere. */
+	{
+		const struct qstr *name = &file->f_path.dentry->d_name;
+
+		if (!sumh_policy_current_is_mount_view_target() &&
+		    ((name->len == 9 && !memcmp(name->name, "mountinfo", 9)) ||
+		     (name->len == 6 && !memcmp(name->name, "mounts", 6))))
+			pr_info_ratelimited(
+			    "sumh: proc: %s opened by pid=%d tgid=%d uid=%u "
+			    "comm=%s\n",
+			    name->name, task_pid_vnr(current),
+			    task_tgid_vnr(current), current_uid().val,
+			    current->comm);
+	}
 	/* The fd-install ingress normally receives a private, freshly opened
 	 * file. Refuse an already-shared object rather than replacing f_op for
 	 * other holders.
