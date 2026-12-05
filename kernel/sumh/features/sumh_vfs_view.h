@@ -14,6 +14,8 @@ bool sumh_overlay_xattr_available(void);
 bool sumh_statfs_view_available(void);
 bool sumh_getattr_view_available(void);
 bool sumh_statx_view_available(void);
+bool sumh_statmount_view_available(void);
+bool sumh_dostatx_view_available(void);
 int sumh_view_projected_mnt_id(const struct path *path, u64 *mnt_id_out);
 bool sumh_view_mount_id_hidden(u64 mnt_id);
 int sumh_overlay_xattr_mark(const char *path);

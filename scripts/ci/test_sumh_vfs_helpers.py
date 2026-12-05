@@ -1175,6 +1175,8 @@ typedef unsigned long long u64;
 #define SUMH_VIEW_MAX_DEPTH 8
 #define READ_ONCE(v) (v)
 #define CONFIG_ARM64
+#define STATX_MNT_ID 0x1000
+#define pr_info_ratelimited(...) do {} while (0)
 #define KERNEL_VERSION(a, b, c) (((a) << 16) | ((b) << 8) | (c))
 #define LINUX_VERSION_CODE KERNEL_VERSION(6, 12, 0)
 #define offsetof(type, member) __builtin_offsetof(type, member)

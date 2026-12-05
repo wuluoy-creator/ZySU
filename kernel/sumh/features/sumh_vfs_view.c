@@ -961,8 +961,11 @@ static SUMH_NOCFI long sumh_view_sys_statmount(const struct pt_regs *regs)
 		return sumh_view_sys_statmount_orig(regs);
 	if (copy_from_user(&kreq, req, sizeof(kreq)))
 		return sumh_view_sys_statmount_orig(regs);
-	if (kreq.mnt_id && sumh_view_mount_id_hidden(kreq.mnt_id))
+	if (kreq.mnt_id && sumh_view_mount_id_hidden(kreq.mnt_id)) {
+		pr_info_ratelimited("sumh: statmount: id=%llu hidden\n",
+				    (unsigned long long)kreq.mnt_id);
 		return -ENOENT;
+	}
 	return sumh_view_sys_statmount_orig(regs);
 }
 
@@ -998,8 +1001,12 @@ static SUMH_NOCFI long sumh_view_sys_listmount(const struct pt_regs *regs)
 		kvfree(ids);
 		return ret;
 	}
+	if (kept != (size_t)ret)
+		pr_info_ratelimited("sumh: listmount: %ld -> %ld\n", ret,
+				    (long)kept);
 	kvfree(ids);
 	return (long)kept;
+}
 }
 
 /* io_uring statx and other non-syscall users enter through do_statx(),
@@ -1084,7 +1091,7 @@ static SUMH_NOCFI int sumh_view_do_statx(int dfd, struct filename *filename,
 		goto out_paths;
 	if (copy_to_user(buffer, &kbuf, sizeof(kbuf)))
 		goto out_paths;
-	pr_info_ratelimited("sumh: statx: mnt %d -> %llu mask=%x\n",
+	pr_info_ratelimited("sumh: dostatx: mnt %d -> %llu mask=%x\n",
 			    real_mount(resolved.mnt)->mnt_id,
 			    (unsigned long long)kbuf.stx_mnt_id, mask);
 	atomic64_inc(&sumh_hook_stats.getattr_spoofs);
@@ -1101,6 +1108,16 @@ out:
 bool sumh_statx_view_available(void)
 {
 	return READ_ONCE(sumh_view_statx_ready);
+}
+
+bool sumh_statmount_view_available(void)
+{
+	return READ_ONCE(sumh_view_statmount_ready);
+}
+
+bool sumh_dostatx_view_available(void)
+{
+	return READ_ONCE(sumh_view_do_statx_ready);
 }
 
 /* Project a mount-view reader's path to the visible ancestor mount the

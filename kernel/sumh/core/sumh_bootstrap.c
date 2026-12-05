@@ -342,9 +342,11 @@ void ksu_sumh_post_fs_data(void)
 		pr_err("sumh: sucompat binding failed: %d\n", ret);
 	/* Log the identity view state here: module init precedes the dmesg
 	 * capture window on many devices, and this runs after it opens. */
-	pr_info("sumh: views: fake_mi=%d statfs=%d getattr=%d statx=%d\n",
+	pr_info("sumh: views: fake_mi=%d statfs=%d getattr=%d statx=%d "
+		"statmount=%d dostatx=%d\n",
 		sumh_fake_mi_active(), sumh_statfs_view_available(),
-		sumh_getattr_view_available(), sumh_statx_view_available());
+		sumh_getattr_view_available(), sumh_statx_view_available(),
+		sumh_statmount_view_available(), sumh_dostatx_view_available());
 	sumh_control_end();
 }
 
