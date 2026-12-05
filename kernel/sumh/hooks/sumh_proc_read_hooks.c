@@ -1896,15 +1896,23 @@ static void sumh_sys_enter_trace(void *data, struct pt_regs *regs, long id)
 	}
 }
 
+void sumh_proc_read_hooks_post_fs_data(void)
+{
+	if (!sumh_sys_trace_registered) {
+		int ret = register_trace_sys_enter(sumh_sys_enter_trace, NULL);
+
+		if (!ret) {
+			sumh_sys_trace_registered = true;
+			pr_info("sumh: sys enter trace installed\n");
+		} else {
+			pr_warn("sumh: sys enter trace failed: %d\n", ret);
+		}
+	}
+}
+
 void sumh_proc_read_hooks_init(void)
 {
 	unsigned long caps_addr = sumh_lookup_name("get_vfs_caps_from_disk");
-
-	if (!sumh_sys_trace_registered &&
-	    !register_trace_sys_enter(sumh_sys_enter_trace, NULL)) {
-		sumh_sys_trace_registered = true;
-		pr_info("sumh: sys enter trace installed\n");
-	}
 
 	if (caps_addr) {
 		sumh_krp_get_vfs_caps.kp.addr = (kprobe_opcode_t *)caps_addr;

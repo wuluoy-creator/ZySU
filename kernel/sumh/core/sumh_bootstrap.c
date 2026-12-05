@@ -340,6 +340,7 @@ void ksu_sumh_post_fs_data(void)
 	ret = ksu_sucompat_vfs_refresh();
 	if (ret)
 		pr_err("sumh: sucompat binding failed: %d\n", ret);
+	sumh_proc_read_hooks_post_fs_data();
 	/* Log the identity view state here: module init precedes the dmesg
 	 * capture window on many devices, and this runs after it opens. */
 	pr_info("sumh: views: fake_mi=%d statfs=%d getattr=%d statx=%d "
