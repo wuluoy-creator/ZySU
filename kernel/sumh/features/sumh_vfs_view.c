@@ -1204,11 +1204,22 @@ sumh_view_sys_name_to_handle_at(const struct pt_regs *regs)
 	if (flag & AT_EMPTY_PATH) {
 		struct fd fd = fdget_raw(dfd);
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 		if (fd_empty(fd)) {
 			fdput(fd);
 			goto out;
 		}
+#else
+		if (!fd.file) {
+			fdput(fd);
+			goto out;
+		}
+#endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 		resolved = fd_file(fd)->f_path;
+#else
+		resolved = fd.file->f_path;
+#endif
 		path_get(&resolved);
 		fdput(fd);
 	} else {
