@@ -1876,14 +1876,30 @@ static bool sumh_sys_trace_registered;
  * uses for mount IDs when every hooked syscall stays silent. */
 static void sumh_sys_enter_trace(void *data, struct pt_regs *regs, long id)
 {
+	char path[160];
+	long copied;
+
 	(void)data;
-	(void)regs;
 	if (!sumh_policy_current_is_mount_view_target())
 		return;
 	switch (id) {
-	case 43: /* statfs */
+	case 43: /* statfs: path in x0 */
+		copied = strncpy_from_user(
+		    path, (const char __user *)regs->regs[0], sizeof(path) - 1);
+		pr_info_ratelimited(
+		    "sumh: sys: statfs %s uid=%u pid=%d comm=%s\n",
+		    copied > 0 ? path : "?", current_uid().val,
+		    task_pid_vnr(current), current->comm);
+		break;
+	case 56: /* openat: filename in x1 */
+		copied = strncpy_from_user(
+		    path, (const char __user *)regs->regs[1], sizeof(path) - 1);
+		pr_info_ratelimited(
+		    "sumh: sys: openat %s uid=%u pid=%d comm=%s\n",
+		    copied > 0 ? path : "?", current_uid().val,
+		    task_pid_vnr(current), current->comm);
+		break;
 	case 44: /* fstatfs */
-	case 56: /* openat */
 	case 61: /* getdents64 */
 	case 78: /* readlinkat */
 	case 79: /* newfstatat */
