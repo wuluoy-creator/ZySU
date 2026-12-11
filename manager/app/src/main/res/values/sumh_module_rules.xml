@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="sumh_module_rules_reboot">Changes are saved for the next boot. Current mounts are unchanged until reboot.</string>
-</resources>
