@@ -1062,9 +1062,14 @@ static SUMH_NOCFI int sumh_dispatch_cmd(unsigned int cmd, void __user *arg)
 			written += n;
 		}
 		n = scnprintf(
-		    kbuf + written, buf_size - written, "overlay xattrs: %s\n",
+		    kbuf + written, buf_size - written,
+		    "overlay xattrs: %s (entries=%llu spoofs=%llu)\n",
 		    sumh_overlay_xattr_available() ? "VFS get/list filter"
-						   : "none");
+						   : "none",
+		    (unsigned long long)atomic64_read(
+			&sumh_hook_stats.xattr_entries),
+		    (unsigned long long)atomic64_read(
+			&sumh_hook_stats.xattr_spoofs));
 		written += n;
 
 		n = scnprintf(kbuf + written, buf_size - written,

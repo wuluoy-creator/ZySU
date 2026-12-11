@@ -27,8 +27,6 @@
 #include <linux/pid.h>
 #include <linux/poll.h>
 #include <linux/sched.h>
-#include <linux/thread_info.h>
-#include <trace/events/syscalls.h>
 #include <uapi/linux/magic.h>
 #include "sumh_runtime.h"
 #include "sumh_store.h"
@@ -286,38 +284,6 @@ static void sumh_fd_install_file(struct file *file)
 	fops = file ? READ_ONCE(file->f_op) : NULL;
 	if (!fops || READ_ONCE(fops->release) == sumh_mount_proxy_release)
 		return;
-	/* Trace who reads mount identity files outside the view targets:
-	 * the detector compares its own filtered view against an unfiltered
-	 * one obtained elsewhere. fdinfo opens are traced for every reader. */
-	{
-		const struct qstr *name = &file->f_path.dentry->d_name;
-		const struct dentry *parent =
-		    READ_ONCE(file->f_path.dentry->d_parent);
-		const struct qstr *pname = parent ? &parent->d_name : NULL;
-		bool mountfile =
-		    (name->len == 9 && !memcmp(name->name, "mountinfo", 9)) ||
-		    (name->len == 6 && !memcmp(name->name, "mounts", 6)) ||
-		    (name->len == 10 && !memcmp(name->name, "mountstats", 10));
-		bool fdfile = pname && pname->len == 6 &&
-			      !memcmp(pname->name, "fdinfo", 6);
-		const char *label =
-		    fdfile ? "fdinfo" : (const char *)name->name;
-
-		if ((mountfile &&
-		     !sumh_policy_current_is_mount_view_target()) ||
-		    fdfile)
-			pr_info_ratelimited(
-			    "sumh: proc: %s opened by pid=%d tgid=%d uid=%u "
-			    "comm=%s\n",
-			    label, task_pid_vnr(current),
-			    task_tgid_vnr(current), current_uid().val,
-			    current->comm);
-	}
-	/* Arm the syscall-entry tracepoint for every view target: the
-	 * register_trace_sys_enter() call only flags the registering task,
-	 * and the flag is what makes syscall_trace_enter() run for a task. */
-	if (sumh_policy_current_is_mount_view_target())
-		set_task_syscall_work(current, SYSCALL_TRACEPOINT);
 	/* The fd-install ingress normally receives a private, freshly opened
 	 * file. Refuse an already-shared object rather than replacing f_op for
 	 * other holders.
@@ -687,7 +653,10 @@ sumh_mount_proxy_prepare_mountinfo(struct sumh_mount_file_proxy *proxy,
 		 */
 		if (!proxy->mountinfo_error && !proxy->mountinfo_snapshot)
 			proxy->mountinfo_error = -EIO;
-		proxy->mountinfo_checked = true;
+		if (proxy->mountinfo_error != -EAGAIN)
+			proxy->mountinfo_checked = true;
+		/* A policy update in progress made the render race; retry on
+		 * the next read once it settles. */
 	}
 	return proxy->mountinfo_error;
 }
@@ -1869,69 +1838,6 @@ unlock:
 	mutex_unlock(&sumh_proxy_hooks_lock);
 }
 
-static bool sumh_sys_trace_registered;
-
-/* Sample mount/stat related syscalls of view-target processes at the
- * syscall-entry tracepoint to identify which exit the detector actually
- * uses for mount IDs when every hooked syscall stays silent. */
-static void sumh_sys_enter_trace(void *data, struct pt_regs *regs, long id)
-{
-	char path[160];
-	long copied;
-
-	(void)data;
-	if (!sumh_policy_current_is_mount_view_target())
-		return;
-	switch (id) {
-	case 43: /* statfs: path in x0 */
-		copied = strncpy_from_user(
-		    path, (const char __user *)regs->regs[0], sizeof(path) - 1);
-		pr_info_ratelimited(
-		    "sumh: sys: statfs %s uid=%u pid=%d comm=%s\n",
-		    copied > 0 ? path : "?", current_uid().val,
-		    task_pid_vnr(current), current->comm);
-		break;
-	case 56: /* openat: filename in x1 */
-		copied = strncpy_from_user(
-		    path, (const char __user *)regs->regs[1], sizeof(path) - 1);
-		pr_info_ratelimited(
-		    "sumh: sys: openat %s uid=%u pid=%d comm=%s\n",
-		    copied > 0 ? path : "?", current_uid().val,
-		    task_pid_vnr(current), current->comm);
-		break;
-	case 44: /* fstatfs */
-	case 61: /* getdents64 */
-	case 78: /* readlinkat */
-	case 79: /* newfstatat */
-	case 80: /* fstat */
-	case 264: /* name_to_handle_at */
-	case 291: /* statx */
-	case 437: /* openat2 */
-	case 457: /* statmount */
-	case 458: /* listmount */
-		pr_info_ratelimited("sumh: sys: id=%ld uid=%u pid=%d comm=%s\n",
-				    id, current_uid().val,
-				    task_pid_vnr(current), current->comm);
-		break;
-	default:
-		break;
-	}
-}
-
-void sumh_proc_read_hooks_post_fs_data(void)
-{
-	if (!sumh_sys_trace_registered) {
-		int ret = register_trace_sys_enter(sumh_sys_enter_trace, NULL);
-
-		if (!ret) {
-			sumh_sys_trace_registered = true;
-			pr_info("sumh: sys enter trace installed\n");
-		} else {
-			pr_warn("sumh: sys enter trace failed: %d\n", ret);
-		}
-	}
-}
-
 void sumh_proc_read_hooks_init(void)
 {
 	unsigned long caps_addr = sumh_lookup_name("get_vfs_caps_from_disk");
@@ -1957,10 +1863,6 @@ void sumh_proc_read_hooks_init(void)
 
 void sumh_proc_read_hooks_stop_new(void)
 {
-	if (sumh_sys_trace_registered) {
-		unregister_trace_sys_enter(sumh_sys_enter_trace, NULL);
-		sumh_sys_trace_registered = false;
-	}
 	if (sumh_view_proxy_held) {
 		sumh_proc_proxy_put();
 		sumh_view_proxy_held = false;

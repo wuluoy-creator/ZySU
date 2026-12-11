@@ -74,7 +74,11 @@ static SUMH_NOCFI int sumh_mi_show_mounts(struct seq_file *seq,
 #define SUMH_MI_INITIAL_SIZE 65536
 #define SUMH_MI_MAX_SIZE (1024 * 1024)
 
-static DEFINE_MUTEX(sumh_mi_snapshot_lock);
+/* Snapshot renders touch only the opened file's private seq_file state
+ * (its proc_mounts prefix, poll event and position), and every caller
+ * already holds that file's stream_lock. No global lock is needed:
+ * sumh_proc_read_hooks_exit() drains all proxies before
+ * sumh_fake_mi_exit() runs, so no render can race module teardown. */
 void sumh_fake_mi_put_snapshot(struct sumh_mi_snapshot *snapshot)
 {
 	if (!snapshot || !refcount_dec_and_test(&snapshot->refs))
@@ -635,7 +639,6 @@ int SUMH_NOCFI sumh_fake_mi_get_snapshot(struct file *file,
 	int attempt, ret = 0;
 
 	*out = NULL;
-	mutex_lock(&sumh_mi_snapshot_lock);
 	if (!ops->llseek) {
 		ret = -EOPNOTSUPP;
 		goto unlock;
@@ -713,7 +716,6 @@ int SUMH_NOCFI sumh_fake_mi_get_snapshot(struct file *file,
 unlock:
 	if (original_show)
 		WRITE_ONCE(pm->show, original_show);
-	mutex_unlock(&sumh_mi_snapshot_lock);
 	sumh_fake_mi_put_snapshot(snapshot);
 	return ret;
 }
@@ -747,9 +749,7 @@ int sumh_fake_mi_init(void)
 
 void sumh_fake_mi_exit(void)
 {
-	mutex_lock(&sumh_mi_snapshot_lock);
 	WRITE_ONCE(fake_mi_initialized, false);
-	mutex_unlock(&sumh_mi_snapshot_lock);
 	sumh_fake_mi_invalidate_all();
 }
 

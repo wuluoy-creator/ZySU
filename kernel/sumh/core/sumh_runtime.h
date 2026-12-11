@@ -43,6 +43,8 @@ struct sumh_hook_stats {
 	atomic64_t getattr_spoofs;
 	atomic64_t statfs_entries;
 	atomic64_t statfs_spoofs;
+	atomic64_t xattr_entries;
+	atomic64_t xattr_spoofs;
 	atomic64_t iterate_fop_entries;
 	atomic64_t iterate_fop_wrapped;
 	atomic64_t filldir_hidden;
