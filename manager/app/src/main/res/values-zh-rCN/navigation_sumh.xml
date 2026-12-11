@@ -3,8 +3,7 @@
     <string name="sumh_workspace_status">状态</string>
     <string name="sumh_workspace_mount">挂载</string>
     <string name="sumh_workspace_isolation">标准功能</string>
-    <string name="sumh_group_mount_backends">挂载后端</string>
-    <string name="sumh_group_mount_storage">挂载存储与路径</string>
+    <string name="sumh_group_mount">挂载</string>
     <string name="sumh_group_process_isolation">进程隔离</string>
     <string name="sumh_workspace_rules">隐藏路径</string>
     <string name="sumh_workspace_maps">Maps 规则</string>

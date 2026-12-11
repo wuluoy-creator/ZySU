@@ -7,6 +7,8 @@ import org.json.JSONObject
 internal val retiredSUMHConfigKeys = setOf(
     "enable_stealth", "enable_mount_hide", "enable_overlay_xattr_hide", "enable_statfs_spoof",
     "mount_hide_mode",
+    "mountsource", "work_dir", "mirror_dir", "fs_type", "mount_backend",
+    "mirror_img_size_mb", "overlay_writable", "overlayfs_enabled", "magic_mount_enabled",
 )
 
 private fun withoutRetiredSettings(config: JSONObject): JSONObject =
@@ -50,15 +52,14 @@ internal data class SUMHConfigBackup(val config: JSONObject, val hidePaths: List
 }
 
 private val booleanKeys = setOf(
-    "overlay_writable", "debug", "verbose", "enable_kernel_debug", "enable_maps_spoof",
-    "enable_kernel_build_spoof", "overlayfs_enabled", "magic_mount_enabled",
+    "debug", "verbose", "enable_kernel_debug", "enable_maps_spoof",
+    "enable_kernel_build_spoof",
 )
 private val stringKeys = setOf(
-    "mountsource", "work_dir", "mirror_dir", "fs_type",
-    "kernel_build_release", "kernel_build_version", "kernel_build_apply_stage", "mount_backend",
+    "kernel_build_release", "kernel_build_version", "kernel_build_apply_stage",
 )
 private val arrayKeys = setOf("maps_rules", "kstat_rules", "partitions")
-private val configKeys = booleanKeys + stringKeys + arrayKeys + "mirror_img_size_mb"
+private val configKeys = booleanKeys + stringKeys + arrayKeys
 
 internal fun validateConfig(config: JSONObject) {
     val keys = config.keys().asSequence().toSet()
@@ -68,17 +69,11 @@ internal fun validateConfig(config: JSONObject) {
         require(when (key) {
             in booleanKeys -> value is Boolean
             in stringKeys -> value is String && '\u0000' !in value
-            "mirror_img_size_mb" -> value is Number && value.toDouble().isFinite() &&
-                value.toDouble() % 1.0 == 0.0 && value.toDouble() in 1.0..Int.MAX_VALUE.toDouble()
             in arrayKeys -> value is JSONArray
             else -> false
         }) { "Invalid configuration field: $key" }
     }
     fun string(key: String) = if (config.has(key)) config.getString(key) else null
-    require(string("work_dir")?.startsWith('/') != false) { "Invalid work directory" }
-    require(string("mirror_dir")?.let { it.isEmpty() || it.startsWith('/') } != false) { "Invalid mirror directory" }
-    require(string("fs_type")?.let { it in setOf("", "auto", "tmpfs", "ext4", "erofs") } != false) { "Invalid filesystem type" }
-    require(string("mount_backend")?.let { it.isEmpty() || it in SUMHManager.mountModes } != false) { "Invalid mount backend" }
     require(string("kernel_build_apply_stage")?.let { it in setOf("post-fs-data", "boot-completed") } != false) { "Invalid kernel build stage" }
     for (key in listOf("kernel_build_release", "kernel_build_version")) {
         string(key)?.let { value ->

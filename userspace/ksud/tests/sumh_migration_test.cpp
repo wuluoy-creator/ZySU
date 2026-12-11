@@ -82,7 +82,7 @@ bool marker_matches_current_boot(const fs::path& path) {
 
 int main() {
     const auto root = fs::temp_directory_path() /
-                      ("sumh-migration-test-" +
+                      (fs::path("sumh-migration-test-") +
                        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto legacy = root / "kagami";
     const auto current = root / "sumhp";
@@ -96,6 +96,8 @@ int main() {
     reset();
     assert(sumhp::migrate_legacy_state(legacy, current, error));
     assert(!fs::exists(legacy));
+    // The retired backend configuration imports verbatim: the daemon prunes
+    // unknown fields, so migration must not rewrite user data.
     put(legacy / "config.json", R"({"mount_backend":"kasumi","work_dir":"/dev/kagami",
         "mirror_dir":"/dev/kagami/mirror","debug":true,"custom":"kasumi"})");
     put(legacy / "module_mode.json", R"({"first":"kasumi","other":"overlay"})");
@@ -108,9 +110,9 @@ int main() {
     put(legacy / "run/mount_disabled", "disabled\n");
     assert(sumhp::migrate_legacy_state(legacy, current, error));
     auto config = json::parse(get(current / "config.json"));
-    assert(config.find("mount_backend")->s == "sumh");
-    assert(config.find("work_dir")->s == "/dev/sumhp");
-    assert(config.find("mirror_dir")->s == "/dev/sumhp/mirror");
+    assert(config.find("mount_backend")->s == "kasumi");
+    assert(config.find("work_dir")->s == "/dev/kagami");
+    assert(config.find("mirror_dir")->s == "/dev/kagami/mirror");
     assert(config.find("debug")->b);
     assert(config.find("custom")->s == "kasumi");
     auto modes = json::parse(get(current / "module_mode.json"));
@@ -122,11 +124,15 @@ int main() {
     assert(rules.find("configured")->find("mode")->s == "sumh");
     assert(rules.find("configured")->find("rules")->a[0].find("mode")->s == "sumh");
     assert(get(current / "user_hide_rules.json") == "[\"/data/kasumi\"]\n");
-    assert(get(current / "mirror.img") == "image contents");
+    assert(!fs::exists(current / "mirror.img"));
     assert(get(current / "run/boot_attempts") == "2\n");
     assert(get(current / "run/mount_disabled") == "disabled\n");
-    assert(!fs::exists(legacy));
+    // The retired mirror image is not imported; conflicting data stays put.
+    assert(fs::exists(legacy / "mirror.img"));
+    assert(fs::exists(legacy));
     const auto canonical = get(current / "config.json");
+    fs::remove_all(legacy);
+    put(legacy / "config.json", R"({"mount_backend":"magic"})");
     assert(sumhp::migrate_legacy_state(legacy, current, error));
     assert(get(current / "config.json") == canonical);
 
@@ -142,22 +148,15 @@ int main() {
     assert(!fs::exists(current / "run/kasumi_active"));
     assert(!fs::exists(current / "kagamid.pid"));
 
-    // A manually relocated old configuration is upgraded as well.
+    // A manually relocated old configuration imports without rewriting.
     reset();
     put(current / "config.json", R"({"mount_backend":"kasumi","work_dir":"/dev/kagami-custom",
         "mirror_dir":"/custom/kagami"})");
     assert(sumhp::migrate_legacy_state(legacy, current, error));
     config = json::parse(get(current / "config.json"));
-    assert(config.find("mount_backend")->s == "sumh");
+    assert(config.find("mount_backend")->s == "kasumi");
     assert(config.find("work_dir")->s == "/dev/kagami-custom");
     assert(config.find("mirror_dir")->s == "/custom/kagami");
-
-    // The retired fixed mirror default must retain its automatic semantics.
-    reset();
-    put(legacy / "config.json", R"({"mirror_dir":"/dev/kagami_mirror"})");
-    assert(sumhp::migrate_legacy_state(legacy, current, error));
-    config = json::parse(get(current / "config.json"));
-    assert(config.find("mirror_dir")->s == "/dev/sumhp_mirror");
 
     // A daemon may have exited while its mounts still exist in this boot.
     reset();
@@ -198,7 +197,7 @@ int main() {
     fail_sync = true;
     assert(!sumhp::migrate_legacy_state(legacy, current, error));
     assert(get(legacy / "config.json") == R"({"mount_backend":"kasumi"})");
-    assert(json::parse(get(current / "config.json")).find("mount_backend")->s == "sumh");
+    assert(json::parse(get(current / "config.json")).find("mount_backend")->s == "kasumi");
     fail_sync = false;
     assert(sumhp::migrate_legacy_state(legacy, current, error));
 

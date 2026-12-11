@@ -8,10 +8,7 @@
 #include "core/runtime.hpp"
 #include "defs.hpp"
 #include "mount/backend.hpp"
-#include "mount/magic_mount.hpp"
 #include "mount/mount_fs.hpp"
-#include "mount/overlayfs.hpp"
-#include "mount/storage.hpp"
 #include "mount/sumh.hpp"
 #include "sumhp/config.hpp"
 #include "sumhp/kernel_build.hpp"
@@ -19,7 +16,6 @@
 #include "uapi/sumh.h"
 #include "utils.hpp"
 
-#include <sys/statvfs.h>
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
@@ -64,10 +60,10 @@ void print_usage() {
               << "  ksud sumhp config merge-json JSON\n"
               << "  ksud sumhp config apply\n"
               << "  ksud sumhp daemon status|serve|call|ping|stop\n"
-              << "  ksud sumhp api system|storage|sumh|features|hooks|backends|meta\n"
+              << "  ksud sumhp api system|sumh|features|hooks|meta\n"
               << "  ksud sumhp module "
                  "list|configure|set-mode|add-rule|remove-rule|hot-mount|hot-unmount|check-"
-                 "conflicts|mount-all|unmount|normalize\n"
+                 "conflicts|mount-all|unmount\n"
               << "  ksud sumhp recovery status|reset\n"
               << "  ksud sumhp hide list|apply|add|remove\n"
               << "  ksud sumhp sumh "
@@ -88,7 +84,7 @@ std::string arg_or_default(const std::vector<std::string>& args, std::size_t ind
     return index < args.size() ? args[index] : fallback;
 }
 
-// Magic/Overlay mounts are boot-only; post-boot controls replay SUMH mappings only.
+// Module mounting is boot-only; post-boot controls replay SUMH mappings only.
 bool system_boot_completed() {
     return ksud::getprop("sys.boot_completed") == "1";
 }
@@ -174,25 +170,6 @@ std::string kernel_release() {
     return version.substr(value_start, value_end - value_start);
 }
 
-std::string format_bytes(unsigned long long bytes) {
-    const char* const units[] = {"B", "K", "M", "G", "T"};
-    double value = static_cast<double>(bytes);
-    std::size_t unit = 0;
-    while (value >= 1024.0 && unit + 1 < std::size(units)) {
-        value /= 1024.0;
-        ++unit;
-    }
-    std::ostringstream out;
-    if (unit == 0) {
-        out << static_cast<unsigned long long>(value) << units[unit];
-    } else {
-        out.setf(std::ios::fixed);
-        out.precision(value < 10.0 ? 1 : 0);
-        out << value << units[unit];
-    }
-    return out.str();
-}
-
 bool path_is_read_only_mount(const std::string& mount_point) {
     std::ifstream mounts("/proc/mounts");
     std::string line;
@@ -211,42 +188,7 @@ bool path_is_read_only_mount(const std::string& mount_point) {
 }
 }  // namespace
 
-struct MountEntry {
-    std::string mount_point;
-    std::string fstype;
-    std::string source;
-};
-
-// Parse /proc/self/mountinfo into (mount_point, fstype, source) tuples.
 namespace {
-std::vector<MountEntry> read_mountinfo() {
-    std::vector<MountEntry> out;
-    std::ifstream in("/proc/self/mountinfo");
-    std::string line;
-    while (std::getline(in, line)) {
-        const auto sep = line.find(" - ");
-        if (sep == std::string::npos) {
-            continue;
-        }
-        std::istringstream pre(line.substr(0, sep));
-        std::vector<std::string> f;
-        std::string tok;
-        while (pre >> tok) {
-            f.push_back(tok);
-        }
-        if (f.size() < 5) {
-            continue;
-        }
-        std::istringstream post(line.substr(sep + 3));
-        MountEntry e;
-        e.mount_point = mount::fsutil::decode_mount_path(f[4]);
-        post >> e.fstype >> e.source;
-        e.source = mount::fsutil::decode_mount_path(e.source);
-        out.push_back(e);
-    }
-    return out;
-}
-
 Config current_config() {
     Config config;
     std::string error;
@@ -325,48 +267,6 @@ bool change_module_mount_state(const std::string& id, bool unmounting, const Con
     return false;
 }
 
-int print_storage_json() {
-    const Config config = current_config();
-    const std::string mirror_base = mount::storage::current_mirror_dir(config);
-
-    // Report the active backend's storage base (tmpfs/ext4/erofs): the shared
-    // mirror root if mounted, else a committed Magic Mount tmpfs skeleton,
-    // else fall back to the host /data filesystem. Magic releases its staging
-    // mount after commit. Loop-backed ext4/EROFS uses a loop-device source, so
-    // the mirror is identified by mountpoint rather than source.
-    std::string mode = "host";
-    fs::path target = data_dir();
-    const auto magic_mounts = mount::magic::active_mounts(config);
-    for (const auto& m : read_mountinfo()) {
-        if (m.mount_point == mirror_base ||
-            (m.fstype == "tmpfs" && std::find(magic_mounts.begin(), magic_mounts.end(),
-                                              m.mount_point) != magic_mounts.end())) {
-            mode = m.fstype;
-            target = m.mount_point;
-            break;
-        }
-    }
-
-    struct statvfs st = {};
-    if (statvfs(target.c_str(), &st) != 0) {
-        std::cout << "{\"error\":\"not mounted\"}\n";
-        return 0;
-    }
-
-    const auto total = static_cast<unsigned long long>(st.f_blocks) * st.f_frsize;
-    const auto avail = static_cast<unsigned long long>(st.f_bavail) * st.f_frsize;
-    const auto used = total > avail ? total - avail : 0;
-    const int percent = total > 0 ? static_cast<int>((used * 100ULL) / total) : 0;
-
-    std::cout << "{"
-              << "\"size\":" << json_quote(format_bytes(total)) << ","
-              << "\"used\":" << json_quote(format_bytes(used)) << ","
-              << "\"avail\":" << json_quote(format_bytes(avail)) << ","
-              << "\"percent\":" << percent << ","
-              << "\"mode\":" << json_quote(mode) << "}\n";
-    return 0;
-}
-
 int print_partitions_json() {
     std::cout << "[";
     for (std::size_t i = 0; i < managed_partitions().size(); ++i) {
@@ -436,8 +336,7 @@ int apply_config_file() {
     }
 
     // Rebuild module mappings only when this boot already established that
-    // SUMH owns them. A first post-boot load may follow an Overlay/Magic
-    // fallback and must not migrate or stack backends underneath live mounts.
+    // SUMH owns them and they were torn down (e.g. a hot-unmount).
     if (mount::sumh::has_replayable_mappings() && !mount::sumh::is_active()) {
         if (!mount::refresh_sumh_modules(config)) {
             std::cerr << "failed to replay persisted SUMH configuration\n";
@@ -456,33 +355,8 @@ int apply_config_file() {
         std::cerr << error << "\n";
         return 1;
     }
-    if (!mount::fsutil::run_in_init_mount_ns(
-            [&]() { return mount::overlay::restore_xattr_hiding(config); })) {
-        std::string cleanup_error;
-        (void)mount::sumh::reset_feature_state(cleanup_error);
-        std::cerr << "failed to restore OverlayFS xattr hiding\n";
-        return 1;
-    }
     (void)mount::sumh::restore_persisted_hide_rules(error);
     return print_sumh_snapshot_json();
-}
-
-void print_backend_statuses_json() {
-    const auto statuses = mount::backend_statuses();
-    std::cout << "[";
-    for (std::size_t i = 0; i < statuses.size(); ++i) {
-        const auto& status = statuses[i];
-        if (i > 0) {
-            std::cout << ",";
-        }
-        std::cout << "{"
-                  << "\"kind\":" << json_quote(mount::backend_kind_name(status.kind)) << ","
-                  << "\"name\":" << json_quote(status.name) << ","
-                  << "\"available\":" << (status.available ? "true" : "false") << ","
-                  << "\"preferred\":" << (status.preferred ? "true" : "false") << ","
-                  << "\"detail\":" << json_quote(status.detail) << "}";
-    }
-    std::cout << "]";
 }
 
 int print_system_json() {
@@ -490,27 +364,8 @@ int print_system_json() {
     const int bitmask = version.status == sumh::Status::Available ? sumh::features() : 0;
     const std::string hook_text = version.status == sumh::Status::Available ? sumh::hooks() : "";
 
-    // Count our live mounts (our mount source) for the stats panel.
-    const Config config = current_config();
-    auto owned_paths = mount::magic::active_mounts(config);
-    const auto overlay_paths = mount::overlay::active_mounts(config);
-    owned_paths.insert(owned_paths.end(), overlay_paths.begin(), overlay_paths.end());
-    const std::set<std::string> owned(owned_paths.begin(), owned_paths.end());
-    int total_mounts = 0;
-    int overlay_mounts = 0;
-    for (const auto& m : read_mountinfo()) {
-        if (m.source != config.mount_source && !owned.count(m.mount_point)) {
-            continue;
-        }
-        ++total_mounts;
-        if (m.fstype == "overlay") {
-            ++overlay_mounts;
-        }
-    }
-
     std::cout << "{"
               << "\"kernel\":" << json_quote(kernel_release()) << ","
-              << "\"mount_base\":" << json_quote(mount::storage::current_mirror_dir(config)) << ","
               << "\"sumh_available\":"
               << (version.status == sumh::Status::Available ? "true" : "false") << ","
               << "\"sumh_status\":" << static_cast<int>(version.status) << ","
@@ -518,20 +373,13 @@ int print_system_json() {
               << "\"features\":";
     print_features_json(bitmask);
     append_managed_kstat_status_json(version.status == sumh::Status::Available, bitmask);
-    std::cout << ",\"mountStats\":{\"total_mounts\":" << total_mounts
-              << ",\"successful_mounts\":" << total_mounts
-              << ",\"failed_mounts\":0,\"tmpfs_created\":0,\"files_mounted\":0,\"dirs_mounted\":0,"
-              << "\"symlinks_created\":0,\"overlayfs_mounts\":" << overlay_mounts
-              << ",\"success_rate\":" << (total_mounts > 0 ? 100 : 0) << "},"
-              << "\"detectedPartitions\":";
+    std::cout << ",\"detectedPartitions\":";
     print_partitions_json();
-    std::cout << ",\"backends\":";
-    print_backend_statuses_json();
     std::cout << "}\n";
     return 0;
 }
 
-int print_meta_json(bool include_backends = true) {
+int print_meta_json() {
     std::cout << "{"
               << "\"embedded\":true,\"native_control\":true,\"module_configure\":true,\"external_"
                  "mount_owner\":"
@@ -542,40 +390,7 @@ int print_meta_json(bool include_backends = true) {
               << "\"config_file\":" << json_quote(runtime_config_file().string()) << ","
               << "\"socket\":" << json_quote(runtime_socket_file().string()) << ","
               << "\"pid_file\":" << json_quote(runtime_pid_file().string()) << ","
-              << "\"log_file\":" << json_quote(runtime_log_file().string()) << ","
-              << "\"backends\":";
-    if (include_backends)
-        print_backend_statuses_json();
-    else
-        std::cout << "[]";
-    std::cout << "}\n";
-    return 0;
-}
-
-int print_mount_status_json() {
-    const Config config = current_config();
-    auto owned_paths = mount::magic::active_mounts(config);
-    const auto overlay_paths = mount::overlay::active_mounts(config);
-    owned_paths.insert(owned_paths.end(), overlay_paths.begin(), overlay_paths.end());
-    const std::set<std::string> owned(owned_paths.begin(), owned_paths.end());
-    int total = 0;
-    int overlays = 0;
-    std::vector<std::string> active;
-    for (const auto& mount : read_mountinfo()) {
-        if (mount.source != config.mount_source && !owned.count(mount.mount_point))
-            continue;
-        ++total;
-        active.push_back(mount.mount_point);
-        if (mount.fstype == "overlay")
-            ++overlays;
-    }
-    std::cout << "{\"mount_base\":" << json_quote(mount::storage::current_mirror_dir(config))
-              << ",\"mountStats\":{\"total_mounts\":" << total
-              << ",\"overlayfs_mounts\":" << overlays << "},\"active_mounts\":";
-    print_string_array(active);
-    std::cout << ",\"detectedPartitions\":";
-    print_partitions_json();
-    std::cout << "}\n";
+              << "\"log_file\":" << json_quote(runtime_log_file().string()) << "}\n";
     return 0;
 }
 
@@ -598,8 +413,7 @@ int print_sumh_version_json() {
               << ","
               << "\"active_modules\":";
     print_string_array(modules);
-    std::cout << ",\"mount_base\":" << json_quote(mount::storage::current_mirror_dir(config))
-              << "}\n";
+    std::cout << "}\n";
     return 0;
 }
 
@@ -732,14 +546,9 @@ int handle_config(const std::vector<std::string>& args) {
 }
 
 int handle_api(const std::vector<std::string>& args) {
-    if (args.size() == 2 && args[1] == "mounts")
-        return print_mount_status_json();
     const auto sub = arg_or_default(args, 1, "");
     if (sub == "system") {
         return print_system_json();
-    }
-    if (sub == "storage") {
-        return print_storage_json();
     }
     if (sub == "sumh") {
         return print_sumh_snapshot_json();
@@ -757,13 +566,8 @@ int handle_api(const std::vector<std::string>& args) {
         std::cout << sumh::hooks() << "\n";
         return 0;
     }
-    if (sub == "backends") {
-        print_backend_statuses_json();
-        std::cout << "\n";
-        return 0;
-    }
     if (sub == "meta") {
-        return print_meta_json(args.size() != 3 || args[2] != "--control-only");
+        return print_meta_json();
     }
     print_usage();
     return 1;
@@ -847,7 +651,7 @@ int handle_module(const std::vector<std::string>& args) {
             const auto rules_it = rule_map.find(id);
 
             // A pending module supplies configuration data. The current plan
-            // and installed tree determine which backend is reported.
+            // and installed tree determine which strategy is reported.
             std::string strategy = "none";
             if (sumh_boot_plan.count(id) != 0) {
                 strategy = "sumh";
@@ -900,7 +704,7 @@ int handle_module(const std::vector<std::string>& args) {
     }
     if (sub == "set-mode") {
         if (args.size() != 4) {
-            std::cerr << "usage: ksud sumhp module set-mode <id> auto|sumh|overlay|magic|none\n";
+            std::cerr << "usage: ksud sumhp module set-mode <id> auto|sumh|none\n";
             return 1;
         }
         std::string error;
@@ -913,7 +717,7 @@ int handle_module(const std::vector<std::string>& args) {
     if (sub == "add-rule") {
         if (args.size() != 5) {
             std::cerr << "usage: ksud sumhp module add-rule <id> <absolute-path> "
-                         "auto|sumh|overlay|magic|none|hide\n";
+                         "auto|sumh|none|hide\n";
             return 1;
         }
         std::string error;
@@ -1013,7 +817,7 @@ int handle_module(const std::vector<std::string>& args) {
     if (sub == "mount-all") {
         // Boot-only: mounting over live service namespaces is unsafe.
         if (system_boot_completed()) {
-            std::cerr << "refusing module mount-all: magic mount only runs at boot via "
+            std::cerr << "refusing module mount-all: module mounting only runs at boot via "
                          "ksud; post-boot mounting breaks namespaces\n";
             return 1;
         }
@@ -1031,17 +835,6 @@ int handle_module(const std::vector<std::string>& args) {
                   << "\"mounts\":" << report.mounts << ","
                   << "\"detail\":" << json_quote(report.detail) << "}\n";
         return report.ok ? 0 : 1;
-    }
-    if (sub == "normalize") {
-        const std::string path = arg_or_default(args, 2, "");
-        if (path.empty()) {
-            std::cerr << "usage: ksud sumhp module normalize <module_path>\n";
-            return 1;
-        }
-        const bool ok = mount::magic::normalize_module(path);
-        std::cout << "{\"ok\":" << (ok ? "true" : "false") << ",\"module\":" << json_quote(path)
-                  << "}\n";
-        return ok ? 0 : 1;
     }
     if (sub == "unmount") {
         // Tear down SUMHP's own mounts (source-gated; never touches real partitions).
@@ -1592,12 +1385,7 @@ std::string operation_description(const std::vector<std::string>& args) {
                                                          "verbose",
                                                          "enable_kernel_debug",
                                                          "enable_maps_spoof",
-                                                         "enable_kernel_build_spoof",
-                                                         "overlayfs_enabled",
-                                                         "magic_mount_enabled",
-                                                         "fs_type",
-                                                         "mount_backend",
-                                                         "mountsource"};
+                                                         "enable_kernel_build_spoof"};
             for (const auto& item : patch.o) {
                 result += item.first;
                 if (public_values.count(item.first))

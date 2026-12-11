@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Introduce unha ruta absoluta</string>
     <string name="sumh_apply_failed">A configuración gardada aínda non se aplicou ao núcleo</string>
-    <string name="sumh_backend_enable_desc">Permitir que o planificador de montaxes use este motor</string>
     <string name="sumh_check_conflicts">Comprobar conflitos de montaxe</string>
     <string name="sumh_debug">Rexistro de depuración</string>
     <string name="sumh_debug_desc">Xerar información adicional de depuración de SUMHP</string>
     <string name="sumh_external_mount">%1$s xestiona as montaxes. As opcións de montaxe integradas non teñen efecto.</string>
     <string name="sumh_filter_active">SUMH está activo</string>
     <string name="sumh_filter_all">Todas</string>
-    <string name="sumh_fs_type_auto">Automático</string>
-    <string name="sumh_fs_type_erofs">Imaxe EROFS</string>
-    <string name="sumh_fs_type_ext4">Imaxe EXT4</string>
-    <string name="sumh_fs_type_title">Sistema de ficheiros de almacenamento</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Substitución global: %1$s</string>
     <string name="sumh_hide_aggressive">Agresivo</string>
     <string name="sumh_hide_normal">Normal</string>
-    <string name="sumh_info_active_mounts">Montaxes activas:</string>
     <string name="sumh_info_kernel">Kernel</string>
     <string name="sumh_kernel_debug">Depuración do kernel</string>
     <string name="sumh_kernel_debug_desc">Activar o rexistro de depuración do kernel de SUMH</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Rexistro do kernel</string>
     <string name="sumh_logs_search">Buscar nos rexistros</string>
     <string name="sumh_logs_actions">Accións dos rexistros</string>
-    <string name="sumh_mirror_path">Base de montaxe / ruta do espello</string>
-    <string name="sumh_mirror_path_desc">Deixa baleiro para que SUMHP escolla o directorio automaticamente.</string>
     <string name="sumh_mismatch_default">Detectouse unha incompatibilidade de protocolo. Actualiza o kernel ou o módulo.</string>
-    <string name="sumh_mount_config">Configuración de montaxe</string>
     <string name="sumh_mount_filter">Filtrar modos de montaxe</string>
-    <string name="sumh_mount_mode">Modo de montaxe</string>
-    <string name="sumh_mount_mode_auto">Automático</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Ningún</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Montaxes de módulos</string>
-    <string name="sumh_mountsource">Orixe de montaxe OverlayFS</string>
-    <string name="sumh_mountsource_invalid">O nome non pode estar baleiro nin conter espazos, barras invertidas ou caracteres de control.</string>
     <string name="sumh_no_conflicts">Non se atoparon conflitos de montaxe</string>
     <string name="sumh_retry_apply">Volver aplicar</string>
     <string name="sumh_rule_maps_spoof">Falsificar ino/dev/pathname en /proc/pid/maps</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Kernel demasiado antigo</string>
     <string name="sumh_status_module_too_old">A versión do protocolo do xestor é demasiado antiga. Actualiza o xestor.</string>
     <string name="sumh_status_not_present">Non presente</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Non montado</string>
-    <string name="sumh_tempdir">Punto de montaxe temporal</string>
-    <string name="sumh_tempdir_desc">Ruta base das montaxes temporais (deixa en branco para automático)</string>
     <string name="sumh_title">Configuración de SUMH</string>
     <string name="sumh_toast_load_error">Erro ao cargar os datos: %s</string>
     <string name="sumh_user_hide_add">Engadir</string>

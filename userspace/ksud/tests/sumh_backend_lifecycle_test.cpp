@@ -1,5 +1,5 @@
 // Execute the production mount orchestration with independent failures in
-// module installation, feature restoration and OverlayFS attribute handling.
+// module installation and feature restoration.
 #include "mount/backend.hpp"
 #include "mount/sumh.hpp"
 
@@ -24,7 +24,6 @@ bool mount_ok = true;
 bool features_ok = true;
 bool maps_ok = true;
 bool kstat_ok = true;
-bool xattr_ok = true;
 bool record_ok = true;
 bool mappings_active = false;
 int reset_calls = 0;
@@ -36,22 +35,20 @@ int feature_calls = 0;
 int maps_calls = 0;
 int kstat_calls = 0;
 int hide_restore_calls = 0;
-int xattr_calls = 0;
 int attempts = 0;
 std::vector<std::string> replayable;
 std::vector<sumhp::mount::ModuleEntry> modules{{"owned", "/modules/owned"},
-                                               {"fallback", "/modules/fallback"}};
+                                               {"skipped", "/modules/skipped"}};
 std::vector<std::string> installed_modules;
 sumhp::mount::ModuleModeMap configured_modes;
 sumhp::mount::ModuleRuleMap configured_rules;
 
 void reset() {
-    available = prepare_ok = mount_ok = features_ok = maps_ok = kstat_ok = xattr_ok = record_ok =
-        true;
+    available = prepare_ok = mount_ok = features_ok = maps_ok = kstat_ok = record_ok = true;
     configuration_ok = compile_ok = true;
     mappings_active = false;
     reset_calls = mount_calls = feature_calls = maps_calls = kstat_calls = hide_restore_calls =
-        xattr_calls = attempts = 0;
+        attempts = 0;
     compile_calls = namespace_call = current_namespace_call = 0;
     replayable = {"owned"};
     installed_modules.clear();
@@ -110,29 +107,8 @@ bool load_module_configuration(ModuleModeMap& modes, ModuleRuleMap& rules, std::
 }
 std::string resolve_module_backend(const ModuleEntry& module, const Config&, const ModuleModeMap&,
                                    bool) {
-    return module.id == "owned" && available ? "sumh" : "magic";
+    return module.id == "owned" && available ? "sumh" : "none";
 }
-
-namespace magic {
-bool mount_modules(const std::vector<ModuleEntry>&, const Config&) {
-    return true;
-}
-std::vector<std::string> active_mounts(const Config&) {
-    return {"/system"};
-}
-}  // namespace magic
-namespace overlay {
-std::vector<std::string> active_mounts(const Config&) {
-    return {"/vendor/lib"};
-}
-bool mount_modules(const std::vector<ModuleEntry>&, const Config&) {
-    return true;
-}
-bool restore_xattr_hiding(const Config&) {
-    ++xattr_calls;
-    return xattr_ok;
-}
-}  // namespace overlay
 
 namespace sumh {
 void invalidate_active_state() {
@@ -239,7 +215,7 @@ int main() {
     using sumhp::mount::refresh_sumh_modules;
     const sumhp::Config config;
     fixture_dir = fs::temp_directory_path() /
-                  ("sumh-backend-" +
+                  (fs::path("sumh-backend-") +
                    std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
 
     // Invalid saved configuration must fail before touching live mappings or
@@ -267,14 +243,12 @@ int main() {
     assert(mappings_active && reset_calls == 0 && mount_calls == 0);
     assert(hide_restore_calls == 0);
 
-    for (const auto* mode : {"hide", "none"}) {
-        reset();
-        available = false;
-        configured_modes["owned"] = "sumh";
-        configured_rules["owned"] = {{"/system/app/Hidden", mode}};
-        assert(!mount_all_enabled(config).ok);
-        assert(attempts == 0 && reset_calls == 0 && mount_calls == 0);
-    }
+    // Without a SUMH kernel the orchestrator refuses to mount anything.
+    reset();
+    available = false;
+    assert(!mount_all_enabled(config).ok);
+    assert(attempts == 0 && reset_calls == 0 && mount_calls == 0);
+    assert(replayable == std::vector<std::string>{"owned"});
 
     reset();
     maps_ok = false;
@@ -324,22 +298,27 @@ int main() {
 
     // Failures constructing the module view still remove partial rules and
     // must not try applying features on top of an incomplete mapping set.
-    for (int failure = 0; failure < 3; ++failure) {
+    for (int failure = 0; failure < 2; ++failure) {
         reset();
         prepare_ok = failure != 0;
         mount_ok = failure != 1;
-        xattr_ok = failure != 2;
         assert(!refresh_sumh_modules(config));
-        assert(reset_calls == 2 && !mappings_active && installed_modules.empty());
+        assert(!mappings_active && installed_modules.empty());
         assert(feature_calls == 0 && hide_restore_calls == 0);
     }
 
-    for (int failure = 0; failure < 4; ++failure) {
+    // A preflight failure happens before this boot is claimed: no cleanup,
+    // no counter bump, and the saved replay plan survives.
+    reset();
+    prepare_ok = false;
+    assert(!mount_all_enabled(config).ok);
+    assert(reset_calls == 0 && mount_calls == 0 && attempts == 0);
+    assert(replayable == std::vector<std::string>{"owned"});
+
+    for (int failure = 0; failure < 2; ++failure) {
         reset();
-        prepare_ok = failure != 0;
-        mount_ok = failure != 1;
-        record_ok = failure != 2;
-        xattr_ok = failure != 3;
+        mount_ok = failure != 0;
+        record_ok = failure != 1;
         assert(!mount_all_enabled(config).ok);
         assert(reset_calls == 2 && !mappings_active && installed_modules.empty());
         assert(feature_calls == 0 && replayable.empty());
@@ -347,9 +326,8 @@ int main() {
 
     reset();
     const auto successful = mount_all_enabled(config);
-    assert(successful.ok && successful.mounts == 2);
+    assert(successful.ok && successful.mounts == 0);
     assert(reset_calls == 1 && mappings_active && feature_calls == 1);
-    assert(xattr_calls == 1);
     reset();
     replayable.clear();
     assert(!refresh_sumh_modules(config));

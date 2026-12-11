@@ -75,39 +75,12 @@ internal fun SettingsTab(
         }
         when (section) {
             SUMHSection.Mount -> {
-                ConfigSection(stringResource(R.string.sumh_group_mount_backends), segmented = true, actions = headingActions) {
+                ConfigSection(stringResource(R.string.sumh_group_mount), segmented = true, actions = headingActions) {
                     if (config.externalOwner.isNotEmpty()) {
                         SUMHControlGroup {
                             AppText(stringResource(R.string.sumh_external_mount, config.externalOwner),
                                 color = CouiTheme.colorScheme.onSurfaceVariant)
                         }
-                    }
-                    GlobalMountBackendChoice(config.mountBackend, mountEnabled,
-                        sumhStatus == Controller.SUMHStatus.AVAILABLE) {
-                        onConfigChanged(config.copy(mountBackend = it))
-                    }
-                    SettingSwitch("OverlayFS", stringResource(R.string.sumh_backend_enable_desc), config.overlayfsEnabled,
-                        { onConfigChanged(config.copy(overlayfsEnabled = it)) }, mountEnabled, AppGlyph.Layers)
-                    SettingSwitch("Magic Mount", stringResource(R.string.sumh_backend_enable_desc), config.magicMountEnabled,
-                        { onConfigChanged(config.copy(magicMountEnabled = it)) }, mountEnabled, AppGlyph.AutoFixHigh)
-                }
-                // These values are shared by the mount backends, not owned by either switch.
-                ConfigSection(stringResource(R.string.sumh_group_mount_storage), segmented = true) {
-                    FileSystemChoice(config.fsType, mountEnabled) {
-                        onConfigChanged(config.copy(fsType = it))
-                    }
-                    SettingSwitch(stringResource(R.string.sumh_overlay_writable),
-                        stringResource(R.string.sumh_overlay_writable_desc), config.overlayWritable,
-                        { onConfigChanged(config.copy(overlayWritable = it)) }, mountEnabled, AppGlyph.Edit)
-                    MirrorImageSizeInput(config.mirrorImageSizeMb, mountEnabled) {
-                        onConfigChanged(config.copy(mirrorImageSizeMb = it))
-                    }
-                    MountSourceInput(config.mountsource, mountEnabled) { onConfigChanged(config.copy(mountsource = it)) }
-                    EditableConfigPath(R.string.sumh_tempdir, R.string.sumh_tempdir_desc, config.tempdir, mountEnabled, true) {
-                        onConfigChanged(config.copy(tempdir = it))
-                    }
-                    EditableConfigPath(R.string.sumh_mirror_path, R.string.sumh_mirror_path_desc, config.mirrorPath, mountEnabled, true) {
-                        onConfigChanged(config.copy(mirrorPath = it))
                     }
                     PartitionEditor(config.partitions, mountEnabled) {
                         onConfigChanged(config.copy(partitions = it))
@@ -213,64 +186,6 @@ private fun MapsRulesSettings(
 }
 
 @Composable
-private fun GlobalMountBackendChoice(value: String, enabled: Boolean, sumhAvailable: Boolean,
-    onSelect: (String) -> Unit) {
-    val labels = mapOf(
-        "auto" to stringResource(R.string.sumh_mount_mode_auto),
-        "sumh" to stringResource(R.string.sumh_mount_mode_sumh),
-        "overlay" to stringResource(R.string.sumh_mount_mode_overlay),
-        "magic" to stringResource(R.string.sumh_mount_mode_magic),
-        "none" to stringResource(R.string.sumh_mount_mode_none),
-    )
-    SUMHControlGroup {
-        ConfigChoiceField(
-            stringResource(R.string.sumh_global_backend), labels[value] ?: value,
-            SUMHManager.mountModes.filter { it != "sumh" || sumhAvailable }
-                .map { it to (labels[it] ?: it) }, enabled, onSelect,
-        )
-        AppText(stringResource(R.string.sumh_global_backend_desc),
-            style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
-        if (!sumhAvailable) AppText(stringResource(R.string.sumh_global_sumh_unavailable),
-            style = ZysuType.supporting, color = CouiTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun MirrorImageSizeInput(value: Int, enabled: Boolean, onSave: (Int) -> Unit) {
-    var draft by rememberSaveable(value) { mutableStateOf(value.toString()) }
-    val parsed = draft.toIntOrNull()?.takeIf { it > 0 }
-    val changed = draft != value.toString()
-    SUMHControlGroup {
-        FormField(
-            value = draft,
-            onValueChange = { draft = it },
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { AppText(stringResource(R.string.sumh_mirror_image_size)) },
-            isError = changed && parsed == null,
-            trailingIcon = if (changed) { {
-                GlyphButton(
-                    onClick = { parsed?.let(onSave) },
-                    enabled = enabled && parsed != null,
-                ) {
-                    Glyph(
-                        AppGlyph.Check,
-                        stringResource(R.string.sumh_rule_save),
-                    )
-                }
-            } } else null,
-            supportingText = {
-                AppText(stringResource(if (changed && parsed == null) R.string.sumh_mirror_image_size_invalid
-                    else R.string.sumh_mirror_image_size_desc))
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { if (enabled) parsed?.let(onSave) }),
-        )
-    }
-}
-
-@Composable
 private fun PartitionEditor(value: List<String>, enabled: Boolean, onSave: (List<String>) -> Unit) {
     var draft by rememberSaveable { mutableStateOf("") }
     val valid = validSUMHPartitionName(draft) && draft !in value
@@ -324,21 +239,6 @@ private fun PartitionEditor(value: List<String>, enabled: Boolean, onSave: (List
     }
 }
 @Composable
-private fun FileSystemChoice(value: String, enabled: Boolean, onSelect: (String) -> Unit) {
-    val labels = mapOf(
-        "auto" to stringResource(R.string.sumh_fs_type_auto),
-        "ext4" to stringResource(R.string.sumh_fs_type_ext4),
-        "erofs" to stringResource(R.string.sumh_fs_type_erofs),
-        "tmpfs" to stringResource(R.string.sumh_fs_type_tmpfs),
-    )
-    val current = value.ifEmpty { "auto" }
-    SUMHControlGroup {
-        ConfigChoiceField(stringResource(R.string.sumh_fs_type_title), labels[current] ?: current,
-            labels.toList(), enabled, onSelect)
-    }
-}
-
-@Composable
 internal fun ConfigSection(
     title: String = "",
     segmented: Boolean = false,
@@ -375,9 +275,8 @@ internal fun ConfigSection(
 @Composable
 internal fun ConfigChoice(title: String, value: String, values: List<String>, enabled: Boolean,
  selected: (String) -> Unit) {
-    val labels = mapOf("auto" to stringResource(R.string.sumh_mount_mode_auto), "sumh" to "SUMH",
-        "overlay" to "OverlayFS", "magic" to "Magic Mount", "none" to stringResource(R.string.sumh_mount_mode_none),
-        "normal" to stringResource(R.string.sumh_hide_normal), "aggressive" to stringResource(R.string.sumh_hide_aggressive), "magisk" to "Magisk",
+    val labels = mapOf("normal" to stringResource(R.string.sumh_hide_normal),
+        "aggressive" to stringResource(R.string.sumh_hide_aggressive), "magisk" to "Magisk",
         "all" to stringResource(R.string.sumh_filter_all), "sumh-active" to stringResource(R.string.sumh_filter_active))
     SUMHControlGroup {
         ConfigChoiceField(title, labels[value] ?: value, values.map { it to (labels[it] ?: it) }, enabled, selected)
@@ -395,65 +294,6 @@ internal fun ConfigChoiceField(
 ) {
     ChoiceField(title = title, options = choices, selected = choices.firstOrNull { it.second == valueLabel }?.first,
         currentLabel = valueLabel, enabled = enabled, onSelect = selected)
-}
-
-@Composable
-internal fun MountSourceInput(value: String, enabled: Boolean, onSave: (String) -> Unit) {
-    var draft by rememberSaveable(value) { mutableStateOf(value) }
-    val changed = draft != value
-    val valid = draft.isNotEmpty() && draft.none { it.isWhitespace() || it.isISOControl() || it == '\\' }
-
-    fun save() {
-        if (enabled && changed && valid) onSave(draft)
-    }
-
-    SUMHControlGroup {
-        FormField(
-            value = draft,
-            onValueChange = { draft = it },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-            singleLine = true,
-            isError = changed && !valid,
-            label = { AppText(stringResource(R.string.sumh_mountsource)) },
-            placeholder = { AppText("KSU") },
-            trailingIcon = if (changed) {
-                {
-                    GlyphButton(
-                        onClick = { save() },
-                        enabled = enabled && valid,
-                    ) {
-                        Glyph(
-                            AppGlyph.Check,
-                            stringResource(R.string.sumh_rule_save),
-                        )
-                    }
-                }
-            } else null,
-            supportingText = if (changed && !valid) {
-                { AppText(stringResource(R.string.sumh_mountsource_invalid)) }
-            } else null,
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { save() }),
-        )
-    }
-}
-
-@Composable
-private fun EditableConfigPath(title: Int, subtitle: Int, value: String, enabled: Boolean, allowEmpty: Boolean,
- save: (String) -> Unit) {
-    var draft by rememberSaveable(value) { mutableStateOf(value) }
-    var invalid by remember(value) { mutableStateOf(false) }
-    SettingTextField(stringResource(title), stringResource(subtitle), draft, { draft = it; invalid = false }, {
-        if (draft.startsWith('/') || (allowEmpty && draft.isEmpty())) save(draft)
-        else invalid = true
-    }, enabled)
-    if (invalid) AppText(
-        stringResource(R.string.sumh_absolute_path),
-        color = ZysuColors.danger,
-        style = ZysuType.supporting,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-    )
 }
 
 @Composable

@@ -69,72 +69,6 @@ void test_protocol_compatibility() {
     assert(calls.empty());
 }
 
-void test_managed_mounts() {
-    namespace sumh = sumhp::sumh;
-    for (const auto& path : std::vector<std::string>{
-             "",
-             "/",
-             "system/etc",
-             "/system/",
-             "/system//etc",
-             "//system/etc",
-             "/system/./etc",
-             "/system/../etc",
-             "/system/.",
-             "/system/..",
-             "/system/line\nbreak",
-             "/system/line\rbreak",
-             std::string("/system\0/bad", 12),
-         }) {
-        assert(!sumh::register_managed_mount(path) && errno == EINVAL);
-        assert(!sumh::unregister_managed_mount(path) && errno == EINVAL);
-    }
-    const std::string oversized = "/" + std::string(SUMH_MANAGED_MOUNT_PATH_MAX - 1, 'a');
-    assert(!sumh::register_managed_mount(oversized) && errno == ENAMETOOLONG);
-    assert(!sumh::unregister_managed_mount(oversized) && errno == ENAMETOOLONG);
-    assert(calls.empty());  // Invalid input never reaches a transport or old API.
-
-    for (const auto& path : std::vector<std::string>{
-             "/system/etc",
-             "/system/app/Space Name",
-             "/vendor/lib/libmodule.so",
-             "/" + std::string(SUMH_MANAGED_MOUNT_PATH_MAX - 2, 'a'),
-         }) {
-        for (const std::uint32_t operation :
-             {SUMH_MANAGED_MOUNT_REGISTER, SUMH_MANAGED_MOUNT_UNREGISTER}) {
-            expect_features(SUMH_FEATURE_MANAGED_MOUNTS);
-            expect(SUMH_IOC_UPDATE_MANAGED_MOUNT, [path, operation](void* value) {
-                const auto& arg = *static_cast<sumh_managed_mount_arg*>(value);
-                assert(arg.size == sizeof(arg) && arg.operation == operation);
-                assert(arg.reserved[0] == 0 && arg.reserved[1] == 0);
-                assert(std::string(arg.path) == path);
-                for (std::size_t i = path.size(); i < sizeof(arg.path); ++i)
-                    assert(arg.path[i] == '\0');
-                return 0;
-            });
-            assert(operation == SUMH_MANAGED_MOUNT_REGISTER ? sumh::register_managed_mount(path)
-                                                            : sumh::unregister_managed_mount(path));
-        }
-    }
-    expect_features(0);
-    assert(!sumh::register_managed_mount("/system/etc") && errno == EOPNOTSUPP);
-    expect_features(SUMH_FEATURE_MOUNT_HIDE);
-    assert(!sumh::unregister_managed_mount("/system/etc") && errno == EOPNOTSUPP);
-    expect_error(SUMH_IOC_GET_FEATURES, EIO);
-    assert(!sumh::register_managed_mount("/system/etc") && errno == EIO);
-    expect_error(SUMH_IOC_GET_FEATURES, EPERM);
-    assert(!sumh::unregister_managed_mount("/system/etc") && errno == EPERM);
-    expect_features(SUMH_FEATURE_MANAGED_MOUNTS);
-    expect_error(SUMH_IOC_UPDATE_MANAGED_MOUNT, ENOENT);
-    assert(!sumh::register_managed_mount("/system/etc") && errno == ENOENT);
-    expect_features(SUMH_FEATURE_MANAGED_MOUNTS);
-    expect_error(SUMH_IOC_UPDATE_MANAGED_MOUNT, EBUSY);
-    assert(!sumh::unregister_managed_mount("/system/etc") && errno == EBUSY);
-    assert((sumh::feature_names(SUMH_FEATURE_MANAGED_MOUNTS) ==
-            std::vector<std::string>{"managed_mounts"}));
-    assert(calls.empty());
-}
-
 void test_text_replies() {
     namespace sumh = sumhp::sumh;
     // The ABI reports its length separately and need not copy a terminator.
@@ -258,25 +192,6 @@ void test_active_modules() {
     auto unique = sumh::active_modules_from_rules(repeated);
     repeated.assign(repeated.size(), 'x');
     assert((unique == std::vector<std::string>{"a_module_name_longer_than_sso"}));
-}
-
-void test_feature_errors() {
-    namespace sumh = sumhp::sumh;
-    expect_error(SUMH_IOC_GET_FEATURES, EIO);
-    assert(!sumh::clear_overlay_xattr_hiding());
-    assert(errno == EIO);
-
-    expect_features(0);
-    assert(sumh::clear_overlay_xattr_hiding());
-    expect_features(SUMH_FEATURE_OVERLAY_XATTR_HIDE);
-    expect(SUMH_IOC_HIDE_OVERLAY_XATTRS, [](void* value) {
-        const auto& arg = *static_cast<sumh_syscall_arg*>(value);
-        assert(arg.src != nullptr && arg.src[0] == '\0');
-        return 0;
-    });
-    assert(sumh::clear_overlay_xattr_hiding());
-
-    assert(calls.empty());
 }
 
 void test_maps_paths() {
@@ -674,9 +589,7 @@ extern "C" int ksu_sumh_ioctl(unsigned long command, void* arg) {
 
 int main() {
     test_protocol_compatibility();
-    test_managed_mounts();
     test_text_replies();
-    test_feature_errors();
     test_maps_paths();
     test_managed_maps();
     test_managed_kstat();

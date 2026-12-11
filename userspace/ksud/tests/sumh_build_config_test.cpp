@@ -63,8 +63,6 @@ int feature_reset_calls = 0;
 bool replay_pending = false;
 bool replay_ok = true;
 int replay_calls = 0;
-int xattr_restore_calls = 0;
-bool xattr_restore_ok = true;
 int snapshot_calls = 0;
 std::vector<std::string> maps_operations;
 std::vector<sumhp::MapsPathRule> restored_maps;
@@ -214,9 +212,6 @@ bool delete_rule(const std::string&) {
 bool fix_mounts() {
     return false;
 }
-bool hide_overlay_xattrs(const std::string&) {
-    return false;
-}
 bool set_maps_spoof(bool enabled) {
     maps_operations.push_back(enabled ? "enable" : "disable");
     maps_enable_calls.push_back(enabled);
@@ -253,12 +248,6 @@ bool run_in_init_mount_ns(Callback callback) {
     return callback();
 }
 }  // namespace fsutil
-namespace overlay {
-bool restore_xattr_hiding(const Config&) {
-    ++xattr_restore_calls;
-    return xattr_restore_ok;
-}
-}  // namespace overlay
 }  // namespace mount
 namespace mount::sumh {
 void invalidate_active_state() {}
@@ -372,7 +361,11 @@ void test_builtin_protections_have_no_configuration() {
     const auto defaults = json::parse(default_config_json());
     const std::vector<std::string> retired_keys = {"enable_stealth", "enable_mount_hide",
                                                    "enable_overlay_xattr_hide",
-                                                   "enable_statfs_spoof", "mount_hide_mode"};
+                                                   "enable_statfs_spoof", "mount_hide_mode",
+                                                   "mount_backend", "overlayfs_enabled",
+                                                   "magic_mount_enabled", "mountsource",
+                                                   "work_dir", "mirror_dir", "fs_type",
+                                                   "mirror_img_size_mb", "overlay_writable"};
     JsonValue legacy = JsonValue::object();
     for (const auto& key : retired_keys) {
         assert(!defaults.find(key));
@@ -770,7 +763,7 @@ void test_cli() {
     assert(run_cli({"sumh", "kernel-build", "reset"}) == 0);
     assert(read_config_file(config, error) && !config.enable_kernel_build_spoof &&
            config.kernel_build_release.empty() && config.kernel_build_version == "#7 saved" &&
-           config.kernel_build_apply_stage == "post-fs-data" && config.mount_source == "MY-KSU");
+           config.kernel_build_apply_stage == "post-fs-data");
     assert(json::parse(*saved_config).find("future-setting")->n == 42);
     saved_config =
         R"({"mountsource":"MY-KSU","enable_kernel_build_spoof":true,"kernel_build_release":"invalid release"})";
@@ -778,7 +771,7 @@ void test_cli() {
     saved = false;
     assert(run_cli({"sumh", "kernel-build", "reset"}) != 0);
     assert(saved && read_config_file(config, error) && !config.enable_kernel_build_spoof &&
-           config.mount_source == "MY-KSU" && config.kernel_build_release.empty());
+           config.kernel_build_release.empty());
     capabilities_error = 0;
     // An invalid JSON document cannot be repaired without losing settings;
     // reset still restores the live identity and reports persistence failure.
@@ -1152,22 +1145,18 @@ void test_maps_lifecycle_and_config_wrapper() {
     // helper: its old outer cleanup turned a missing maps path into a global reset.
     saved_config =
         R"({"enable_maps_spoof":true,"enable_kernel_build_spoof":true,"kernel_build_release":"release","maps_rules":[{"target_path":"/target","replacement_path":"/replacement"}]})";
-    feature_reset_calls = snapshot_calls = xattr_restore_calls = 0;
+    feature_reset_calls = snapshot_calls = 0;
     replay_pending = false;
     maps_operations.clear();
     assert(apply_config_file() != 0);
-    assert(feature_reset_calls == 0 && snapshot_calls == 0 && xattr_restore_calls == 0);
+    assert(feature_reset_calls == 0 && snapshot_calls == 0);
     assert(live_build.enabled);
     assert((maps_operations == std::vector<std::string>{"restore"}));
     maps_restore_ok = true;
     maps_operations.clear();
     assert(apply_config_file() == 0);
-    assert(snapshot_calls == 1 && xattr_restore_calls == 1 && feature_reset_calls == 0);
+    assert(snapshot_calls == 1 && feature_reset_calls == 0);
     assert((maps_operations == std::vector<std::string>{"restore", "enable"}));
-    xattr_restore_ok = false;
-    assert(apply_config_file() != 0);
-    assert(feature_reset_calls == 1);  // Existing independent xattr failure cleanup remains.
-    xattr_restore_ok = true;
     replay_pending = true;
     replay_ok = false;
     replay_calls = 0;

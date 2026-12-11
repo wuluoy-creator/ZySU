@@ -13,8 +13,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object SUMHManager {
-    val mountModes = listOf("auto", "sumh", "overlay", "magic", "none")
-    val ruleModes = mountModes + "hide"
     // Keep multi-request reads from observing an in-progress Manager mutation.
     private val operations = Mutex()
     private val changes = MutableStateFlow(0L)
@@ -37,7 +35,6 @@ object SUMHManager {
     data class MountState(
         val modules: Map<String, ModuleInfo>,
         val available: Boolean,
-        val globalMode: String,
         val externalOwner: String,
         val activeSUMHIds: Set<String> = emptySet(),
     )
@@ -104,14 +101,13 @@ object SUMHManager {
         }
     }
 
-    private fun readMountState(config: JSONObject, kernel: JSONObject): MountState {
+    private fun readMountState(kernel: JSONObject): MountState {
         val meta = objectResult("api", "meta", "--control-only")
         check(meta.optBoolean("embedded") && meta.optBoolean("native_control")) {
             "Update ksud and restart the SUMHP controller"
         }
         return MountState(
             parseModules(objectResult("module", "list", "--all")), kernel.getBoolean("sumh_available"),
-            config.optString("mount_backend", "auto"),
             meta.optString("external_mount_owner"),
             if (kernel.optBoolean("enabled"))
                 Regex("/data/adb/modules/([^/\\s]+)").findAll(kernel.optString("rules")).map { it.groupValues[1] }.toSet()
@@ -120,8 +116,7 @@ object SUMHManager {
     }
 
     suspend fun getMountState(): MountState = read {
-        val config = objectResult("config", "show", "--stored")
-        readMountState(config, kernelSnapshot())
+        readMountState(kernelSnapshot())
     }
 
     private fun readHideRules(): List<String> {
@@ -219,9 +214,7 @@ object SUMHManager {
     suspend fun snapshot(): Snapshot = read {
         val system = kernelSnapshot()
         val config = objectResult("config", "show", "--stored")
-        val mountState = readMountState(config, system)
-        val mounts = objectResult("api", "mounts")
-        mounts.keys().forEach { key -> system.put(key, mounts.get(key)) }
+        val mountState = readMountState(system)
         if (mountState.available) {
             val kstatStatus = try { objectResult("sumh", "kstat", "status") }
                 catch (_: Exception) { null }
@@ -287,28 +280,6 @@ object SUMHManager {
     suspend fun clearLog() = mutate { Natives.sumhClearLog() }
 
     suspend fun applyConfig() = mutate { command("config", "apply") }
-
-    suspend fun saveModule(id: String, mode: String, rules: List<ModuleRule>) = mutate {
-        require(mode in mountModes)
-        require(validateSUMHModuleRules(rules) == null) { "Invalid module path rules" }
-        val meta = objectResult("api", "meta", "--control-only")
-        check(meta.optString("external_mount_owner").isEmpty()) { "An external metamodule owns mounting" }
-        check(meta.optBoolean("module_configure")) { "Update ksud and restart the SUMHP controller to save module settings atomically" }
-        val previous = parseModules(objectResult("module", "list", "--all"))[id]
-        check(previous != null) { "Module is no longer mountable" }
-        if (mode != previous.mode || rules != previous.rules)
-            command("module", "configure", id, mode, moduleRulesJson(rules).toString())
-    }
-
-    suspend fun saveModuleMode(id: String, mode: String) = mutate {
-        require(mode in mountModes)
-        val meta = objectResult("api", "meta", "--control-only")
-        check(meta.optString("external_mount_owner").isEmpty()) { "An external metamodule owns mounting" }
-        check(meta.optBoolean("module_configure")) { "Update ksud and restart the SUMHP controller to save module settings atomically" }
-        val previous = parseModules(objectResult("module", "list", "--all"))[id]
-        check(previous != null) { "Module is no longer mountable" }
-        if (mode != previous.mode) command("module", "set-mode", id, mode)
-    }
 
     suspend fun saveHide(path: String, remove: Boolean = false) = mutate {
         require(if (remove) path.startsWith('/') && '\u0000' !in path else validateSUMHHidePath(path) == null)

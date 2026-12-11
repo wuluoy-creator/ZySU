@@ -121,17 +121,6 @@ void embedded_mount_skipped(const std::string& reason) {
     logging::write(logging::Level::Info, "boot", "built-in mount skipped: " + reason);
 }
 
-bool embedded_register_umount(const std::string& path) {
-    const bool ok = sumh::register_managed_mount(path);
-    if (!ok)
-        logging::write(logging::Level::Error, "mount", "failed to register unmount path " + path);
-    return ok;
-}
-
-bool embedded_unregister_umount(const std::string& path) {
-    return sumh::unregister_managed_mount(path);
-}
-
 std::string embedded_external_mount_owner() {
     return ksud::metamodule_mount_owner();
 }

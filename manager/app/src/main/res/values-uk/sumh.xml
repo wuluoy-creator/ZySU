@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Введіть абсолютний шлях</string>
     <string name="sumh_apply_failed">Збережену конфігурацію ще не застосовано до ядра</string>
-    <string name="sumh_backend_enable_desc">Дозволити планувальнику монтування використовувати цей механізм</string>
     <string name="sumh_check_conflicts">Перевірити конфлікти монтування</string>
     <string name="sumh_debug">Журнал налагодження</string>
     <string name="sumh_debug_desc">Виводити додаткові відомості налагодження SUMHP</string>
     <string name="sumh_external_mount">Монтуванням керує %1$s. Налаштування вбудованого монтування не діють.</string>
     <string name="sumh_filter_active">SUMH діє</string>
     <string name="sumh_filter_all">Усі</string>
-    <string name="sumh_fs_type_auto">Автоматично</string>
-    <string name="sumh_fs_type_erofs">Образ EROFS</string>
-    <string name="sumh_fs_type_ext4">Образ EXT4</string>
-    <string name="sumh_fs_type_title">Файлова система сховища</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Глобальне перевизначення: %1$s</string>
     <string name="sumh_hide_aggressive">Агресивний</string>
     <string name="sumh_hide_normal">Звичайний</string>
-    <string name="sumh_info_active_mounts">Активні монтування:</string>
     <string name="sumh_info_kernel">Ядро</string>
     <string name="sumh_kernel_debug">Налагодження ядра</string>
     <string name="sumh_kernel_debug_desc">Увімкнути журнал налагодження ядра SUMH</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Журнал ядра</string>
     <string name="sumh_logs_search">Пошук у журналі</string>
     <string name="sumh_logs_actions">Дії з журналом</string>
-    <string name="sumh_mirror_path">База монтування / шлях дзеркала</string>
-    <string name="sumh_mirror_path_desc">Залиште порожнім, щоб SUMHP вибрав каталог автоматично.</string>
     <string name="sumh_mismatch_default">Виявлено невідповідність протоколу. Оновіть ядро або модуль.</string>
-    <string name="sumh_mount_config">Конфігурація монтування</string>
     <string name="sumh_mount_filter">Фільтр режимів монтування</string>
-    <string name="sumh_mount_mode">Режим монтування</string>
-    <string name="sumh_mount_mode_auto">Автоматично</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Немає</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Монтування модулів</string>
-    <string name="sumh_mountsource">Джерело монтування OverlayFS</string>
-    <string name="sumh_mountsource_invalid">Назва не може бути порожньою або містити пробільні символи, зворотну скісну риску чи керівні символи.</string>
     <string name="sumh_no_conflicts">Конфліктів монтування не виявлено</string>
     <string name="sumh_retry_apply">Повторити застосування</string>
     <string name="sumh_rule_maps_spoof">Підміняти ino/dev/pathname у /proc/pid/maps</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Ядро застаре</string>
     <string name="sumh_status_module_too_old">Версія протоколу менеджера застаріла. Оновіть менеджер</string>
     <string name="sumh_status_not_present">Відсутній</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Не змонтовано</string>
-    <string name="sumh_tempdir">Тимчасова точка монтування</string>
-    <string name="sumh_tempdir_desc">Базовий шлях для тимчасових монтувань (залиште порожнім для автоматичного)</string>
     <string name="sumh_title">Конфігурація SUMH</string>
     <string name="sumh_toast_load_error">Помилка завантаження даних: %s</string>
     <string name="sumh_user_hide_add">Додати</string>

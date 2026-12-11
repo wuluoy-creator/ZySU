@@ -63,14 +63,8 @@ private:
 
 std::string default_config_json() {
     return R"({
-  "mountsource": "KSU",
-  "work_dir": "/dev/sumhp",
-  "mirror_dir": "",
-  "mirror_img_size_mb": 2048,
-  "overlay_writable": false,
   "debug": false,
   "verbose": false,
-  "fs_type": "auto",
   "enable_kernel_debug": false,
   "enable_maps_spoof": false,
   "maps_rules": [],
@@ -79,9 +73,6 @@ std::string default_config_json() {
   "kernel_build_release": "",
   "kernel_build_version": "",
   "kernel_build_apply_stage": "post-fs-data",
-  "overlayfs_enabled": true,
-  "magic_mount_enabled": true,
-  "mount_backend": "auto",
   "partitions": []
 }
 )";
@@ -467,18 +458,6 @@ bool validate_config_patch(const json::Value& patch, std::string& error) {
         if (key == "kernel_build_apply_stage" && value.s != "post-fs-data" &&
             value.s != "boot-completed")
             return reject(key, "must be post-fs-data or boot-completed");
-        if (key == "mirror_img_size_mb" && (!std::isfinite(value.n) || value.n < 1 ||
-                                            value.n > INT_MAX || std::floor(value.n) != value.n))
-            return reject(key, "must be an integer between 1 and 2147483647");
-        if ((key == "work_dir" && (value.s.empty() || value.s.front() != '/')) ||
-            (key == "mirror_dir" && !value.s.empty() && value.s.front() != '/'))
-            return reject(key, "must be an absolute path");
-        if (key == "fs_type" && !value.s.empty() && value.s != "auto" && value.s != "tmpfs" &&
-            value.s != "ext4" && value.s != "erofs")
-            return reject(key, "must be auto, tmpfs, ext4 or erofs");
-        if (key == "mount_backend" && !value.s.empty() && value.s != "auto" && value.s != "sumh" &&
-            value.s != "overlay" && value.s != "magic" && value.s != "none")
-            return reject(key, "must be auto, sumh, overlay, magic or none");
         if (key == "partitions") {
             for (const auto& partition : value.a) {
                 if (!partition.is_string() || partition.s.empty() || partition.s == "." ||
@@ -639,12 +618,6 @@ bool parse_config_json(const std::string& json, Config& config, std::string& err
             return false;
     }
 
-    config.mount_source = json_string_or(&root, "mountsource", config.mount_source);
-    config.work_dir = json_string_or(&root, "work_dir", config.work_dir);
-    config.mirror_dir = json_string_or(&root, "mirror_dir", config.mirror_dir);
-    config.mirror_img_size_mb = json_int_or(&root, "mirror_img_size_mb", config.mirror_img_size_mb);
-    config.overlay_writable = json_bool_or(&root, "overlay_writable", config.overlay_writable);
-    config.fs_type = json_string_or(&root, "fs_type", config.fs_type);
     config.debug = json_bool_or(&root, "debug", config.debug);
     config.verbose = json_bool_or(&root, "verbose", config.verbose);
     logging::set_debug_enabled(config.debug || config.verbose);
@@ -658,10 +631,6 @@ bool parse_config_json(const std::string& json, Config& config, std::string& err
     config.kernel_build_version = build_version;
     config.kernel_build_apply_stage =
         json_string_or(&root, "kernel_build_apply_stage", config.kernel_build_apply_stage);
-    config.overlayfs_enabled = json_bool_or(&root, "overlayfs_enabled", config.overlayfs_enabled);
-    config.magic_mount_enabled =
-        json_bool_or(&root, "magic_mount_enabled", config.magic_mount_enabled);
-    config.mount_backend = json_string_or(&root, "mount_backend", config.mount_backend);
     config.partitions = json_string_array_or_empty(root.find("partitions"));
 
     return true;

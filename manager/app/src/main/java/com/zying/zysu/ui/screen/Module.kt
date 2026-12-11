@@ -73,7 +73,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zying.zysu.ui.webui.ModuleConfig
 import com.zying.zysu.ui.webui.ModuleConfig.Companion.asModuleConfig
-import com.zying.zysu.ui.sumh.SUMHMountConfigDialog
 import com.zying.zysu.ui.sumh.ConfigChoice
 import com.zying.zysu.ui.sumh.util.SUMHManager
 import kotlinx.coroutines.CancellationException
@@ -143,7 +142,6 @@ internal fun ModulePage(navigator: ManagerNavigator) {
     var showShortcutDialog by remember { mutableStateOf(false) }
     var showShortcutTypeDialog by remember { mutableStateOf(false) }
     val mountState = viewModel.mountState
-    var mountDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var mountFilter by rememberSaveable { mutableStateOf("all") }
     var moduleFilter by rememberSaveable { mutableStateOf(ModuleListFilter.All) }
     var mountConflicts by remember { mutableStateOf<List<SUMHManager.MountConflict>?>(null) }
@@ -151,18 +149,6 @@ internal fun ModulePage(navigator: ManagerNavigator) {
     val mountRevision by SUMHManager.revision.collectAsState()
     LaunchedEffect(mountRevision, viewModel.allModules, viewModel.hasLoaded) {
         if (viewModel.hasLoaded) viewModel.refreshMountState()
-    }
-    mountDialog?.let { (id, name) ->
-        val state = mountState
-        if (state != null) SUMHMountConfigDialog(
-            moduleId = id,
-            moduleName = name,
-            initialInfo = state.modules[id],
-            sumhAvailable = state.available,
-            globalMode = state.globalMode,
-            onDismiss = { mountDialog = null },
-            onSaved = { mountDialog = null },
-        )
     }
     mountConflicts?.let { conflicts ->
         ModalPanel(
@@ -462,7 +448,6 @@ internal fun ModulePage(navigator: ManagerNavigator) {
                     moduleFilter = moduleFilter,
                     onModuleFilter = { moduleFilter = it },
                     onClearFilters = { moduleFilter = ModuleListFilter.All; mountFilter = "all"; viewModel.search = "" },
-                    onMountConfig = { id, name -> mountDialog = id to name },
                     onRefreshMounts = { viewModel.refreshMountState(force = true) },
                     modifier = Modifier,
                     contentPadding = innerPadding,
@@ -802,7 +787,7 @@ private fun ModuleBottomSheetContent(
             )
             Divider(Modifier.padding(vertical = 8.dp))
             ConfigChoice(stringResource(R.string.sumh_mount_filter), mountFilter,
-                listOf("all", "auto", "sumh", "overlay", "magic", "none", "sumh-active"),
+                listOf("all", "sumh-active"),
                 mountState != null) { value ->
                 onMountFilter(value)
                 onDismiss()
@@ -827,7 +812,6 @@ private fun ModuleList(
     moduleFilter: ModuleListFilter,
     onModuleFilter: (ModuleListFilter) -> Unit,
     onClearFilters: () -> Unit,
-    onMountConfig: (String, String) -> Unit,
     onRefreshMounts: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -1113,8 +1097,6 @@ private fun ModuleList(
                             module = module,
                             updateUrl = updatedModule.first,
                             mountInfo = mountState?.modules?.get(module.dirId),
-                            mountConfigEnabled = mountState?.externalOwner?.isEmpty() == true,
-                            onMountConfig = { onMountConfig(module.dirId, module.name) },
                             onUninstallClicked = {
                                 scope.launch { onModuleUninstallClicked(module) }
                             },
@@ -1180,8 +1162,6 @@ fun ModuleItem(
     module: ModuleViewModel.ModuleInfo,
     updateUrl: String,
     mountInfo: SUMHManager.ModuleInfo? = null,
-    mountConfigEnabled: Boolean = false,
-    onMountConfig: () -> Unit = {},
     onUninstallClicked: (ModuleViewModel.ModuleInfo) -> Unit,
     onCheckChanged: suspend (Boolean) -> Boolean,
     onUpdate: (ModuleViewModel.ModuleInfo) -> Unit,
@@ -1227,7 +1207,7 @@ fun ModuleItem(
                 verticalAlignment = Alignment.Top,
             ) {
                 Column(Modifier.weight(1f)) {
-                    val showMountStrategy = mountInfo != null && mountConfigEnabled && !module.metamodule
+                    val showMountStrategy = mountInfo != null && !module.metamodule
                     val showStatus = module.remove || module.update || updateUrl.isNotEmpty()
                     if (showStatus || (!isHideTagRow && (module.metamodule || showMountStrategy))) {
                         FlowRow(
@@ -1258,8 +1238,6 @@ fun ModuleItem(
                                     val strategy = if (mountInfo.mode == "none") "none" else mountInfo.strategy
                                     ModuleTag(stringResource(when (strategy) {
                                         "sumh" -> R.string.sumh_mount_mode_sumh
-                                        "overlay" -> R.string.sumh_mount_mode_overlay
-                                        "magic" -> R.string.sumh_strategy_magic_mount
                                         else -> R.string.sumh_strategy_not_mounted
                                     }))
                                 }
@@ -1403,16 +1381,6 @@ fun ModuleItem(
                         )
                     }
 
-                    if (mountInfo != null && mountConfigEnabled && !module.metamodule) {
-                        ModuleActionButton(
-                            enabled = !module.remove && localEnabled,
-                            onClick = onMountConfig,
-                            imageVector = AppGlyph.Layers,
-                            contentDescription = stringResource(R.string.sumh_mount_config),
-                            iconOnly = true,
-                        )
-                    }
-
                     if (module.hasActionScript || module.hasWebUi) {
                         ModuleActionButton(
                             enabled = !module.remove,
@@ -1542,7 +1510,6 @@ private fun ModuleCardPreviewContent(
                         rules = emptyList(),
                         strategy = "sumh",
                     ),
-                    mountConfigEnabled = true,
                     onUninstallClicked = {},
                     onCheckChanged = { true },
                     onUpdate = {},

@@ -215,12 +215,9 @@ const std::vector<Command>& commands() {
         {"sumhp config sync-partitions", "Find additional module partitions", ""},
         {"sumhp api", "Query controller state as JSON", "<COMMAND>"},
         {"sumhp api system", "Read system information", ""},
-        {"sumhp api storage", "Read storage information", ""},
         {"sumhp api sumh", "Read SUMH information", ""},
         {"sumhp api features", "Read SUMH features", ""},
         {"sumhp api hooks", "Read active kernel hooks", ""},
-        {"sumhp api mounts", "Read mount state", ""},
-        {"sumhp api backends", "Read available mount backends", ""},
         {"sumhp api meta",
          "Read module mount metadata",
          "",
@@ -244,8 +241,8 @@ const std::vector<Command>& commands() {
          0,
          {{"--all", "", "", "", "Include disabled and pending modules"}},
          true},
-        {"sumhp module set-mode", "Set a module's mount backend", "<ID> <MODE>", 2, 2},
-        {"sumhp module configure", "Atomically save a module's backend and path rules",
+        {"sumhp module set-mode", "Set a module's mount mode", "<ID> <MODE>", 2, 2},
+        {"sumhp module configure", "Atomically save a module's mode and path rules",
          "<ID> <MODE> <RULES-JSON>", 3, 3},
         {"sumhp module add-rule", "Add a module path rule", "<ID> <ABSOLUTE-PATH> <MODE>", 3, 3},
         {"sumhp module remove-rule", "Remove a module path rule", "<ID> <ABSOLUTE-PATH>", 2, 2},
@@ -254,7 +251,6 @@ const std::vector<Command>& commands() {
         {"sumhp module check-conflicts", "Find conflicting module paths", ""},
         {"sumhp module mount-all", "Mount enabled modules during boot", ""},
         {"sumhp module unmount", "Unmount the controller's mounts", ""},
-        {"sumhp module normalize", "Normalize a module's metadata", "<PATH>", 1, 1},
         {"sumhp sumh", "Control SUMH", "<COMMAND>"},
         {"sumhp sumh version", "Read the SUMH version", ""},
         {"sumhp sumh list", "Read SUMH rules", ""},
@@ -656,9 +652,9 @@ int validate(const Command& command, const std::vector<std::string>& operands,
                 return bad(error);
         }
         if ((path == "sumhp module set-mode" || path == "sumhp module configure") &&
-            !one_of(operands[1], "auto|sumh|overlay|magic|none"))
+            !one_of(operands[1], "auto|sumh|none"))
             return bad("invalid mount mode '" + operands[1] +
-                       "'; expected auto, sumh, overlay, magic or none");
+                       "'; expected auto, sumh or none");
         if (path == "sumhp module configure") {
             json::Value rules;
             std::string error;
@@ -667,9 +663,9 @@ int validate(const Command& command, const std::vector<std::string>& operands,
                            (error.empty() ? std::string("expected an array") : error));
         }
         if (path == "sumhp module add-rule" &&
-            !one_of(operands[2], "auto|sumh|overlay|magic|none|hide"))
+            !one_of(operands[2], "auto|sumh|none|hide"))
             return bad("invalid rule mode '" + operands[2] +
-                       "'; expected auto, sumh, overlay, magic, none or hide");
+                       "'; expected auto, sumh, none or hide");
         if (path == "sumhp sumh maps-spoof" && !one_of(operands[0], "off|on"))
             return bad("invalid state '" + operands[0] + "'; expected off or on");
         if (path == "sumhp sumh kernel-build set") {
@@ -695,7 +691,7 @@ int validate(const Command& command, const std::vector<std::string>& operands,
                                "'; expected an unsigned integer");
         }
         if (path.rfind("sumhp module ", 0) == 0 && !operands.empty() &&
-            path != "sumhp module normalize" && !identifier(operands[0]))
+            !identifier(operands[0]))
             return bad("invalid module ID '" + operands[0] + "'");
     }
     if (command.usage.find("<ABSOLUTE-PATH>") != std::string_view::npos && path != "su-path set") {

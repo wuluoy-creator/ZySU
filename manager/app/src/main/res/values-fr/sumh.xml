@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Saisissez un chemin absolu</string>
     <string name="sumh_apply_failed">La configuration enregistrée n’a pas encore été appliquée au noyau</string>
-    <string name="sumh_backend_enable_desc">Autoriser le planificateur de montages à utiliser ce moteur</string>
     <string name="sumh_check_conflicts">Vérifier les conflits de montage</string>
     <string name="sumh_debug">Journalisation de débogage</string>
     <string name="sumh_debug_desc">Produire des informations de débogage SUMHP supplémentaires</string>
     <string name="sumh_external_mount">Les montages sont gérés par %1$s. Les options de montage intégrées sont sans effet.</string>
     <string name="sumh_filter_active">SUMH est actif</string>
     <string name="sumh_filter_all">Toutes</string>
-    <string name="sumh_fs_type_auto">Automatique</string>
-    <string name="sumh_fs_type_erofs">Image EROFS</string>
-    <string name="sumh_fs_type_ext4">Image EXT4</string>
-    <string name="sumh_fs_type_title">Système de fichiers de stockage</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Remplacement global : %1$s</string>
     <string name="sumh_hide_aggressive">Agressif</string>
     <string name="sumh_hide_normal">Normal</string>
-    <string name="sumh_info_active_mounts">Montages actifs :</string>
     <string name="sumh_info_kernel">Noyau</string>
     <string name="sumh_kernel_debug">Débogage du noyau</string>
     <string name="sumh_kernel_debug_desc">Activer la journalisation de débogage du noyau SUMH</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Journal du noyau</string>
     <string name="sumh_logs_search">Rechercher dans les journaux</string>
     <string name="sumh_logs_actions">Actions sur les journaux</string>
-    <string name="sumh_mirror_path">Base de montage / chemin du miroir</string>
-    <string name="sumh_mirror_path_desc">Laisser vide pour que SUMHP choisisse automatiquement le dossier.</string>
     <string name="sumh_mismatch_default">Non-concordance de protocole détectée. Veuillez mettre à jour le noyau ou le module.</string>
-    <string name="sumh_mount_config">Configuration de montage</string>
     <string name="sumh_mount_filter">Filtrer les modes de montage</string>
-    <string name="sumh_mount_mode">Mode de montage</string>
-    <string name="sumh_mount_mode_auto">Automatique</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Aucun</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Montages des modules</string>
-    <string name="sumh_mountsource">Source de montage OverlayFS</string>
-    <string name="sumh_mountsource_invalid">Le nom ne peut pas être vide ni contenir d’espaces, de barres obliques inverses ou de caractères de contrôle.</string>
     <string name="sumh_no_conflicts">Aucun conflit de montage détecté</string>
     <string name="sumh_retry_apply">Réessayer l’application</string>
     <string name="sumh_rule_maps_spoof">Usurper ino/dev/pathname dans /proc/pid/maps</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Noyau trop ancien</string>
     <string name="sumh_status_module_too_old">La version du protocole du gestionnaire est trop ancienne. Mettez le gestionnaire à jour.</string>
     <string name="sumh_status_not_present">Absent</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Non monté</string>
-    <string name="sumh_tempdir">Point de montage temporaire</string>
-    <string name="sumh_tempdir_desc">Chemin de base des montages temporaires (laissez vide pour automatique)</string>
     <string name="sumh_title">Configuration SUMH</string>
     <string name="sumh_toast_load_error">Erreur lors du chargement des données : %s</string>
     <string name="sumh_user_hide_add">Ajouter</string>

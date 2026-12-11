@@ -201,24 +201,8 @@ private fun SUMHRuntimeDetails(systemInfo: Controller.SystemInfo, includeKernel:
         if (includeKernel) {
             RuntimeInfo(stringResource(R.string.sumh_info_kernel), systemValueText(systemInfo.kernel), monospace = true)
         }
-        RuntimeInfo(
-            stringResource(R.string.sumh_mirror_path),
-            systemValueText(systemInfo.mountBase.ifBlank { "none" }),
-            monospace = true,
-        )
-        if (systemInfo.activeMounts.isNotEmpty()) {
-            RuntimeInfo(
-                stringResource(R.string.sumh_info_active_mounts),
-                systemInfo.activeMounts.joinToString("\n"),
-                monospace = true,
-            )
-        }
         if (systemInfo.hooks.isNotBlank()) {
             RuntimeInfo(stringResource(R.string.sumh_kernel_hooks), systemInfo.hooks, monospace = true)
-        }
-        systemInfo.mountStats?.let {
-            RuntimeInfo(stringResource(R.string.sumh_mount_total), it.totalMounts.toString())
-            RuntimeInfo("OverlayFS", it.overlayfsMounts.toString())
         }
     }
 }

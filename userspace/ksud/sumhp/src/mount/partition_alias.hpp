@@ -7,7 +7,7 @@ namespace sumhp::mount::fsutil {
 
 // The installer moves partition content to <module>/<part> and leaves
 // <module>/system/<part> -> ../<part>. Only follow this local directory alias;
-// arbitrary symlinks must retain the backends' normal replacement checks.
+// arbitrary symlinks must retain normal replacement checks.
 inline std::optional<std::filesystem::path> module_partition_alias(
     const std::filesystem::path& path) {
     namespace fs = std::filesystem;

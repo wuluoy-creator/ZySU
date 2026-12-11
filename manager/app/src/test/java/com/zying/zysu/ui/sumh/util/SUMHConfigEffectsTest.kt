@@ -22,10 +22,7 @@ class SUMHConfigEffectsTest {
 
     @Test
     fun mountChangesRequireRebootWithoutApplyingKernelFeatures() {
-        for (key in listOf(
-            "work_dir", "mountsource", "fs_type", "mirror_dir", "mount_backend",
-            "mirror_img_size_mb", "overlay_writable", "overlayfs_enabled", "magic_mount_enabled", "partitions",
-        )) {
+        for (key in listOf("partitions")) {
             val plan = planSUMHConfigSave(setOf(key), kernelAvailable = true)
             assertTrue(plan.effects.rebootRequired, key)
             assertFalse(plan.effects.runtimeRequired, key)
@@ -51,7 +48,7 @@ class SUMHConfigEffectsTest {
 
     @Test
     fun mixedChangesPreserveBothEffects() {
-        val plan = planSUMHConfigSave(setOf("mount_backend", "enable_maps_spoof", "debug"), kernelAvailable = true)
+        val plan = planSUMHConfigSave(setOf("partitions", "enable_maps_spoof", "debug"), kernelAvailable = true)
         assertTrue(plan.effects.runtimeRequired)
         assertTrue(plan.effects.rebootRequired)
         assertTrue(plan.applyRuntime)

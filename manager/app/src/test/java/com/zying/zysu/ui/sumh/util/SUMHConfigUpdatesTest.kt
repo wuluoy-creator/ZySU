@@ -36,52 +36,38 @@ class SUMHConfigUpdatesTest {
     }
 
     @Test
-    fun mountAndLogEditsDoNotSerializeTheRetiredMountHideMode() {
-        val updates = SUMHUiAdapter.configUpdates(configWithLegacyMode().copy(mountBackend = "magic", debug = true))
-        assertEquals(setOf("mount_backend", "debug"), updates.keys().asSequence().toSet())
+    fun logEditsDoNotSerializeTheRetiredMountHideMode() {
+        val updates = SUMHUiAdapter.configUpdates(configWithLegacyMode().copy(debug = true))
+        assertEquals(setOf("debug"), updates.keys().asSequence().toSet())
         val plan = planSUMHConfigSave(updates.keys().asSequence().toSet(), true)
         assertFalse(plan.applyRuntime)
-        assertEquals(SUMHConfigEffects(rebootRequired = true), plan.effects)
+        assertEquals(SUMHConfigEffects(), plan.effects)
     }
 
     @Test
-    fun mountOptionsRoundTripAndOnlySerializeChangedKeys() {
-        val raw = JSONObject("""{"mount_backend":"magic","overlay_writable":true,"mirror_img_size_mb":4096,"partitions":["odm"]}""")
+    fun partitionsRoundTripAndOnlySerializeChangedKeys() {
+        val raw = JSONObject("""{"partitions":["odm"]}""")
         val config = SUMHUiAdapter.config(raw, emptySet(), true, "")
-        assertEquals("magic", config.mountBackend)
-        assertTrue(config.overlayWritable)
-        assertEquals(4096, config.mirrorImageSizeMb)
         assertEquals(listOf("odm"), config.partitions)
         assertEquals(0, SUMHUiAdapter.configUpdates(config).length())
 
         val updates = SUMHUiAdapter.configUpdates(config.copy(
-            mountBackend = "sumh", overlayWritable = false,
-            mirrorImageSizeMb = 8192, partitions = listOf("odm", "my_partition"),
+            partitions = listOf("odm", "my_partition"),
         ))
-        assertEquals(setOf("mount_backend", "overlay_writable", "mirror_img_size_mb", "partitions"),
-            updates.keys().asSequence().toSet())
-        assertEquals(8192, updates.getInt("mirror_img_size_mb"))
+        assertEquals(setOf("partitions"), updates.keys().asSequence().toSet())
         assertEquals("my_partition", updates.getJSONArray("partitions").getString(1))
         assertEquals(SUMHConfigEffects(rebootRequired = true), sumhConfigEffects(updates.keys().asSequence().toSet()))
     }
 
     @Test
-    fun mountOptionValidationRejectsInvalidSizeAndPartitions() {
+    fun partitionValidationRejectsInvalidNames() {
         val config = SUMHUiAdapter.config(JSONObject(), emptySet(), false, "")
-        assertFailsWith<IllegalArgumentException> {
-            SUMHUiAdapter.configUpdates(config.copy(mirrorImageSizeMb = 0))
-        }
         for (names in listOf(listOf("."), listOf(".."), listOf("a/b"), listOf("odm", "odm"))) {
             assertFailsWith<IllegalArgumentException> {
                 SUMHUiAdapter.configUpdates(config.copy(partitions = names))
             }
         }
         assertTrue(validSUMHPartitionName("my_partition"))
-        assertFailsWith<IllegalArgumentException> {
-            SUMHUiAdapter.configUpdates(config.copy(mountBackend = "sumh"))
-        }
-        assertEquals("sumh", SUMHUiAdapter.configUpdates(config.copy(kernelAvailable = true,
-            mountBackend = "sumh")).getString("mount_backend"))
     }
 
     @Test

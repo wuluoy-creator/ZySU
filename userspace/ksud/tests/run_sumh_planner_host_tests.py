@@ -38,11 +38,10 @@ def main():
         body += source[begin:end]
         (build / "sumh_planner_under_test.inc").write_text(body, encoding="utf-8")
         common = (root / "userspace/ksud/sumhp/src/mount/mount_fs.cpp").read_text(encoding="utf-8")
-        magic = (root / "userspace/ksud/sumhp/src/mount/magic_mount.cpp").read_text(encoding="utf-8")
         (build / "sumh_whiteout_under_test.inc").write_text(
             function(common, "bool stat_is_whiteout(") +
             function(common, "bool path_is_whiteout(") +
-            function(magic, "NType type_from_lstat("), encoding="utf-8")
+            function(common, "NType type_from_lstat("), encoding="utf-8")
         (build / "sumh_decode_under_test.inc").write_text(
             function(common, "std::string decode_mount_path("), encoding="utf-8")
         binary = build / ("sumh_planner_test.exe" if os.name == "nt" else "sumh_planner_test")

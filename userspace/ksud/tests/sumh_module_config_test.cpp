@@ -77,8 +77,8 @@ std::string resolve_module_backend(const ModuleEntry& module, const Config&, con
                                    bool allow_sumh) {
     assert(!allow_sumh);
     if (fs::is_directory(module.path / "system"))
-        return "overlay";
-    return fs::is_directory(module.path / "vendor") ? "magic" : "none";
+        return "sumh";
+    return "none";
 }
 class ModuleConfigLock {
 public:
@@ -160,15 +160,15 @@ void test_pending_module_list() {
     const auto live_modules = listed_modules(false);
     assert(live_modules.size() == 4);
     assert(live_modules.at("updated").find("name")->s == "Old version");
-    assert(sumhp::run_module_update({"module", "set-mode", "new", "magic"}) == 0);
+    assert(sumhp::run_module_update({"module", "set-mode", "new", "sumh"}) == 0);
 
     const auto all_modules = listed_modules(true);
     assert(all_modules.size() == 4);
     const auto& pending = all_modules.at("new");
-    assert(pending.find("mode")->s == "magic" && pending.find("strategy")->s == "none");
+    assert(pending.find("mode")->s == "sumh" && pending.find("strategy")->s == "none");
     assert(fs::path(pending.find("path")->s) == staged / "new");
     const auto& updated = all_modules.at("updated");
-    assert(updated.find("name")->s == "New version" && updated.find("strategy")->s == "overlay");
+    assert(updated.find("name")->s == "New version" && updated.find("strategy")->s == "sumh");
     assert(all_modules.at("sumh_owned").find("strategy")->s == "sumh");
 }
 }  // namespace
@@ -184,6 +184,7 @@ int main() {
 
     // First commit imports both legacy files and commits mode plus replacement
     // rules with one write; unrelated modules and literal path text survive.
+    // Legacy overlay/magic modes normalize to SUMH on read.
     files[mode_file] = R"({"selected":"magic","other":"overlay","mode_only":"none"})";
     files[rules_file] =
         R"({"selected":[{"path":"/old","mode":"sumh"}],"other":[{"path":"/vendor/keep ","mode":"none"}],"rules_only":[{"path":"/literal\tpath","mode":"hide"}]})";
@@ -192,7 +193,7 @@ int main() {
                               R"([{"path":"/new path ","mode":"hide"}])"}) == 0);
     assert(writes == 1 && files[mode_file] == legacy_modes);
     assert(load_module_configuration(modes, rules, error));
-    assert(modes.at("selected") == "sumh" && modes.at("other") == "overlay");
+    assert(modes.at("selected") == "sumh" && modes.at("other") == "sumh");
     assert(modes.at("mode_only") == "none" && modes.count("rules_only") == 0);
     assert(rules.at("selected").size() == 1 && rules.at("selected")[0].path == "/new path ");
     assert(rules.at("other")[0].path == "/vendor/keep ");
@@ -261,10 +262,10 @@ int main() {
     assert(load_module_configuration(modes, rules, error));
     assert(stringify_json(module_rules_json(rules.at("old"))) ==
            stringify_json(module_rules_json(legacy_rules)));
-    assert(set_module_mode("old", "magic", error));
+    assert(set_module_mode("old", "sumh", error));
     assert(remove_module_rule("old", "/system/lib/", error));
     assert(load_module_configuration(modes, rules, error));
-    assert(rules.at("old").size() == 259 && modes.at("old") == "magic");
+    assert(rules.at("old").size() == 259 && modes.at("old") == "sumh");
     assert(!configure_module("old", "sumh", rules.at("old"), error));
     assert(configure_module("old", "sumh", {{"/system/lib", "hide"}}, error));
     assert(load_module_configuration(modes, rules, error));

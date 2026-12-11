@@ -77,7 +77,6 @@ namespace fs = fixture;
 bool read_config_file(Config& config, std::string& error) {
     errno = config_error;
     if (config_ok) {
-        config.mount_backend = "sumh";
         return true;
     }
     error = "injected config read/parse failure";
@@ -129,10 +128,10 @@ int main() {
     marker = fixture_dir / "run" / "hot_unmounted" / "example";
     Config config;
     std::string error;
-    assert(read_mount_config(config, error) && config.mount_backend == "sumh");
+    assert(read_mount_config(config, error));
     config_ok = false;
     config_error = ENOENT;
-    assert(read_mount_config(config, error) && config.mount_backend == "auto" && error.empty());
+    assert(read_mount_config(config, error) && error.empty());
     for (int failure : {0, EACCES, EIO}) {
         config_error = failure;
         assert(!read_mount_config(config, error) && !error.empty());

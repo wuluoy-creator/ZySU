@@ -17,8 +17,7 @@ private val runtimeConfigKeys = setOf(
 )
 
 private val rebootConfigKeys = setOf(
-    "work_dir", "mountsource", "fs_type", "mirror_dir", "mount_backend",
-    "mirror_img_size_mb", "overlay_writable", "overlayfs_enabled", "magic_mount_enabled", "partitions",
+    "partitions",
 )
 
 /** Logging changes are stored immediately; mount planning is consumed on the next boot. */

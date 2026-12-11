@@ -112,16 +112,16 @@ This path also accepts `--module`, `--superkey`, `--signature-bypass`, `--allow-
 
 `boot-restore` accepts `--boot` / `-b`, `--flash` / `-f`, and `--out-name`. Keep the stock firmware image available in case usable restore data is missing. `ramdisk-editor <CPIO>` and `boot-ramdisk-editor <SOURCE> <OUTPUT>` open binary editing sessions. [Ramdisk editor protocol](ramdisk-editor-protocol.md)
 
-## SUMHP and mount backends
+## SUMHP and module mounts
 
 SUMHP stores its state under `/data/adb/ksu/sumhp` and writes logs to `/data/adb/ksu/log/sumhp.log`.
 
 | Command group | Operations |
 | --- | --- |
 | `sumhp config` | `show`, `gen`, `merge-json <JSON>`, `apply`, `sync-partitions` |
-| `sumhp api` | `system`, `storage`, `sumh`, `features`, `hooks`, `mounts`, `backends`, `meta [--control-only]` |
+| `sumhp api` | `system`, `sumh`, `features`, `hooks`, `meta [--control-only]` |
 | `sumhp daemon` | `status`, `start`, `serve`, `ping`, `stop`, `call <COMMAND> [ARGS...]` |
-| `sumhp module` | `list [--all]`, `configure <ID> <MODE> <RULES-JSON>`, `set-mode <ID> <MODE>`, `add-rule <ID> <ABSOLUTE-PATH> <MODE>`, `remove-rule <ID> <ABSOLUTE-PATH>`, `check-conflicts`, `normalize <PATH>` |
+| `sumhp module` | `list [--all]`, `configure <ID> <MODE> <RULES-JSON>`, `set-mode <ID> <MODE>`, `add-rule <ID> <ABSOLUTE-PATH> <MODE>`, `remove-rule <ID> <ABSOLUTE-PATH>`, `check-conflicts` |
 | `sumhp module` runtime operations | `hot-mount <ID>`, `hot-unmount <ID>`, `mount-all`, `unmount` |
 | `sumhp sumh` | `version`, `list`, `features`, `clear`, `hide-path <ABSOLUTE-PATH>`, `delete-rule <ABSOLUTE-PATH>`, `fix-mounts`, `maps-spoof off\|on` |
 | `sumhp sumh maps` | `clear`, `add <TARGET-INO> <TARGET-DEV> <SPOOF-INO> <SPOOF-DEV> <PATH>`, `list-paths`, `add-path <TARGET-PATH> <REPLACEMENT-PATH>`, `remove-path <TARGET-PATH>`, `apply` |
@@ -131,9 +131,9 @@ SUMHP stores its state under `/data/adb/ksu/sumhp` and writes logs to `/data/adb
 | `sumhp debug` | `enable`, `disable` |
 | `sumhp recovery` | `status`, `reset` |
 
-Module modes are `auto`, `sumh`, `overlay`, `magic`, and `none`. The global `mount_backend` overrides module choices whenever it is set to a specific mode. `auto` tries OverlayFS, then Magic Mount, then skips mounting. Select SUMH explicitly. Use `sumhp api mounts` and the controller log to check actual mounts after boot.
+Module modes are `auto`, `sumh`, and `none`. SUMH is the only mount capability, so `auto` and `sumh` both mount module content through the kernel; `none` skips mounting. Use the controller log to check actual mounts after boot.
 
-`module configure` saves the mode and complete rule array together. Use `[]` to clear the module's path rules. Path rules apply to modules using SUMH. They accept `hide` as an additional mode. Reboot for backend changes. Hot operations replay eligible SUMH modules during the current boot, and `mount-all` runs at most once in the boot path. If recovery blocks mounting, read `recovery status`, address the module problem, clear recovery state, and reboot. [SUMH rules (Chinese)](../../zh/reference/sumh-rules.md) · [Mount troubleshooting (Chinese)](../../zh/guide/troubleshooting.md#挂载与规则)
+`module configure` saves the mode and complete rule array together. Use `[]` to clear the module's path rules. Path rules apply to modules using SUMH. They accept `hide` as an additional mode. Reboot for mount changes. Hot operations replay eligible SUMH modules during the current boot, and `mount-all` runs at most once in the boot path. If recovery blocks mounting, read `recovery status`, address the module problem, clear recovery state, and reboot. [SUMH rules (Chinese)](../../zh/reference/sumh-rules.md) · [Mount troubleshooting (Chinese)](../../zh/guide/troubleshooting.md#挂载与规则)
 
 `config merge-json` validates and saves the supplied settings. `config gen` writes defaults, and `config apply` applies supported runtime settings. For `kernel-build set`, `default` preserves one field's original string. Use `reset` to restore both.
 

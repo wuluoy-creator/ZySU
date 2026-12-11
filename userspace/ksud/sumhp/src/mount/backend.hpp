@@ -9,30 +9,13 @@
 
 namespace sumhp::mount {
 
-enum class BackendKind {
-    SUMH,
-    Overlayfs,
-    MagicMount,
-};
-
-struct BackendStatus {
-    BackendKind kind;
-    std::string name;
-    bool available;
-    bool preferred;
-    std::string detail;
-};
-
-std::vector<BackendStatus> backend_statuses();
-std::string backend_kind_name(BackendKind kind);
-
 // A regular module eligible for mounting: /data/adb/modules/<id>.
 struct ModuleEntry {
     std::string id;
     std::filesystem::path path;
 };
 
-// A path-specific backend override persisted in module_rules.json. The longest
+// A path-specific module rule persisted in module_rules.json. The longest
 // matching absolute path wins, matching the ZySU hymo control-plane contract.
 struct ModuleRule {
     std::string path;
@@ -67,16 +50,14 @@ bool set_module_mode(const std::string& id, const std::string& mode, std::string
 bool upsert_module_rule(const std::string& id, const ModuleRule& rule, std::string& error);
 bool remove_module_rule(const std::string& id, const std::string& path, std::string& error);
 
-// Resolve a module's effective backend ("overlay"|"magic"|"sumh"|"none") from
-// its configured mode (modes[id], the global override config.mount_backend, or
-// the auto fallback). Used by the orchestrator and to report a module's actual
-// mount method. `modes` contains the saved per-module modes. Set
-// allow_sumh=false when reporting a module without SUMH boot ownership.
+// Resolve a module's effective handling (\"sumh\"|\"none\") from its configured
+// mode (modes[id]; the default is auto, which mounts via SUMH). Used by the
+// orchestrator and to report a module's actual mount strategy.
 std::string resolve_module_backend(const ModuleEntry& module, const Config& config,
                                    const ModuleModeMap& modes, bool allow_sumh = true);
 
 // Rebuild only SUMH mappings in the init namespace. This is safe to expose
-// post-boot for the SUMH hot-mount controls; Overlay/Magic remain boot-only.
+// post-boot for the SUMH hot-mount controls.
 // mappings_applied reports whether the new mappings were retained, including
 // a Maps-only restoration failure; preflight failure preserves the old view.
 bool refresh_sumh_modules(const Config& config, bool* mappings_applied = nullptr);

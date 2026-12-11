@@ -251,10 +251,8 @@ bool compile_tree(const fs::path& source_root, const std::string& virtual_root,
             continue;
         }
         if (mode != "sumh" && mode != "auto") {
-            // A module selected for SUMH cannot safely create an OverlayFS or
-            // Magic subtree after boot. Keep the path visible through SUMH
-            // rather than silently dropping it; mixed-backend planning remains
-            // a boot-time concern for a later planner pass.
+            // Unknown rule modes never reach SUMH: keep the path visible
+            // through SUMH rather than silently dropping it.
             mode = "sumh";
         }
 
@@ -956,7 +954,7 @@ bool mount_modules(const std::vector<ModuleEntry>& modules, const Config& config
 }
 
 bool unmount_all(const Config& config) {
-    (void)config;  // shared storage is released centrally after OverlayFS too.
+    (void)config;  // SUMH holds no mirror storage of its own.
     bool ok = true;
     if (::sumhp::sumh::is_available()) {
         std::string error;

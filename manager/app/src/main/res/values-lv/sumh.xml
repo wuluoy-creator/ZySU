@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Ievadiet absolūto ceļu</string>
     <string name="sumh_apply_failed">Saglabātā konfigurācija vēl nav piemērota kodolam</string>
-    <string name="sumh_backend_enable_desc">Atļaut montēšanas plānotājam izmantot šo aizmugursistēmu</string>
     <string name="sumh_check_conflicts">Pārbaudīt montēšanas konfliktus</string>
     <string name="sumh_debug">Atkļūdošanas reģistrēšana</string>
     <string name="sumh_debug_desc">Izvadīt papildu SUMHP atkļūdošanas informāciju</string>
     <string name="sumh_external_mount">Montēšanu pārvalda %1$s; iebūvētās montēšanas opcijas nav spēkā.</string>
     <string name="sumh_filter_active">SUMH ir aktīvs</string>
     <string name="sumh_filter_all">Visas</string>
-    <string name="sumh_fs_type_auto">Automātiski</string>
-    <string name="sumh_fs_type_erofs">EROFS attēls</string>
-    <string name="sumh_fs_type_ext4">EXT4 attēls</string>
-    <string name="sumh_fs_type_title">Krātuves failu sistēma</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Globālā pārrakstīšana: %1$s</string>
     <string name="sumh_hide_aggressive">Agresīvs</string>
     <string name="sumh_hide_normal">Parasts</string>
-    <string name="sumh_info_active_mounts">Aktīvie montējumi:</string>
     <string name="sumh_info_kernel">Kodols</string>
     <string name="sumh_kernel_debug">Kodola atkļūdošana</string>
     <string name="sumh_kernel_debug_desc">Iespējot SUMH kodola atkļūdošanas reģistrēšanu</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Kodola žurnāls</string>
     <string name="sumh_logs_search">Meklēt žurnālos</string>
     <string name="sumh_logs_actions">Žurnāla darbības</string>
-    <string name="sumh_mirror_path">Montēšanas bāze / spoguļa ceļš</string>
-    <string name="sumh_mirror_path_desc">Atstājiet tukšu, lai SUMHP automātiski izvēlētos mapi.</string>
     <string name="sumh_mismatch_default">Atklāta protokola neatbilstība. Lūdzu, atjauniniet kodolu vai moduli.</string>
-    <string name="sumh_mount_config">Montēšanas konfigurācija</string>
     <string name="sumh_mount_filter">Filtrēt montēšanas režīmus</string>
-    <string name="sumh_mount_mode">Montēšanas režīms</string>
-    <string name="sumh_mount_mode_auto">Automātiski</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Nav</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Moduļu montējumi</string>
-    <string name="sumh_mountsource">OverlayFS montēšanas avots</string>
-    <string name="sumh_mountsource_invalid">Nosaukums nedrīkst būt tukšs vai saturēt atstarpes, slīpsvītras pa kreisi vai vadības rakstzīmes.</string>
     <string name="sumh_no_conflicts">Montēšanas konflikti nav atrasti</string>
     <string name="sumh_retry_apply">Mēģināt piemērot vēlreiz</string>
     <string name="sumh_rule_maps_spoof">Viltot ino/dev/pathname failā /proc/pid/maps</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Kodols pārāk vecs</string>
     <string name="sumh_status_module_too_old">Pārvaldnieka protokola versija ir pārāk veca. Atjauniniet pārvaldnieku.</string>
     <string name="sumh_status_not_present">Nav klāt</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Nav montēts</string>
-    <string name="sumh_tempdir">Pagaidu montēšanas punkts</string>
-    <string name="sumh_tempdir_desc">Pagaidu montējumu bāzes ceļš (atstājiet tukšu automātiskajam)</string>
     <string name="sumh_title">SUMH konfigurācija</string>
     <string name="sumh_toast_load_error">Kļūda, ielādējot datus: %s</string>
     <string name="sumh_user_hide_add">Pievienot</string>

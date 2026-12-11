@@ -94,7 +94,7 @@ fun SUMHWorkspace(
     var config by remember { mutableStateOf(Controller.SUMHPConfig()) }
     var rules by remember { mutableStateOf(emptyList<Controller.ActiveRule>()) }
     var rulesIncomplete by remember { mutableStateOf(false) }
-    var system by remember { mutableStateOf(Controller.SystemInfo("", "", emptyList(), emptyList(), false, null)) }
+    var system by remember { mutableStateOf(Controller.SystemInfo("", emptyList(), false, null)) }
     var features by remember { mutableStateOf<Controller.FeaturesResult?>(null) }
     var rulesRefreshing by remember { mutableStateOf(false) }
     var showKernelLog by rememberSaveable { mutableStateOf(false) }

@@ -47,12 +47,6 @@ struct KstatCustomValues {
 };
 
 struct Config {
-    std::string mount_source = "KSU";
-    std::string fs_type = "auto";
-    std::string work_dir = "/dev/sumhp";
-    std::string mirror_dir;
-    int mirror_img_size_mb = 2048;
-    bool overlay_writable = false;
     std::vector<std::string> partitions;
     bool debug = false;
     bool verbose = false;
@@ -64,9 +58,6 @@ struct Config {
     std::string kernel_build_release;
     std::string kernel_build_version;
     std::string kernel_build_apply_stage = "post-fs-data";
-    bool overlayfs_enabled = true;
-    bool magic_mount_enabled = true;
-    std::string mount_backend = "auto";
 };
 
 std::vector<std::string> load_user_hide_rules();

@@ -9,7 +9,7 @@
 | 范围 | 自动化入口 |
 | --- | --- |
 | 镜像修补、模块、preinit、早期 init | [ksud 与 ksuinit 回归](../../../.github/workflows/userspace-tests.yml) |
-| 内核视图、规则、控制器和挂载后端 | [SUMH 与挂载回归](../../../.github/workflows/sumh-tests.yml) |
+| 内核视图、规则、控制器和挂载 | [SUMH 与挂载回归](../../../.github/workflows/sumh-tests.yml) |
 | 内核侧 Manager 识别、签名和 SuperKey | [Manager 识别回归](../../../.github/workflows/manager-tests.yml) |
 | 构建计划、版本、JNI 和 APK 打包 | [Build ZySU](../../../.github/workflows/build.yml) |
 
@@ -32,4 +32,4 @@ cd manager
 
 ## 设备验证
 
-启动和挂载改动须在对应 KMI 的设备上确认。保留可恢复的原始镜像，记录固件、KMI、构建提交和三个组件版本。重启后核对 Manager 认证、模块后端和挂载结果。涉及镜像写入时确认修改的分区、槽位及原厂镜像恢复流程。 [安装与恢复](../guide/installation.md#恢复与卸载) · [诊断命令](../guide/troubleshooting.md)
+启动和挂载改动须在对应 KMI 的设备上确认。保留可恢复的原始镜像，记录固件、KMI、构建提交和三个组件版本。重启后核对 Manager 认证、模块挂载和挂载结果。涉及镜像写入时确认修改的分区、槽位及原厂镜像恢复流程。 [安装与恢复](../guide/installation.md#恢复与卸载) · [诊断命令](../guide/troubleshooting.md)

@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">أدخل مسارًا مطلقًا</string>
     <string name="sumh_apply_failed">لم يُطبّق الإعداد المحفوظ على النواة بعد</string>
-    <string name="sumh_backend_enable_desc">السماح لمخطط التركيب باستخدام هذه الواجهة الخلفية</string>
     <string name="sumh_check_conflicts">التحقق من تعارضات التركيب</string>
     <string name="sumh_debug">تسجيل تصحيح الأخطاء</string>
     <string name="sumh_debug_desc">إخراج معلومات إضافية لتصحيح أخطاء SUMHP</string>
     <string name="sumh_external_mount">يتولى %1$s إدارة التركيب. لا تسري خيارات التركيب المدمج.</string>
     <string name="sumh_filter_active">SUMH فعّال</string>
     <string name="sumh_filter_all">الكل</string>
-    <string name="sumh_fs_type_auto">تلقائي</string>
-    <string name="sumh_fs_type_erofs">صورة EROFS</string>
-    <string name="sumh_fs_type_ext4">صورة EXT4</string>
-    <string name="sumh_fs_type_title">نظام ملفات التخزين</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">التجاوز العام: %1$s</string>
     <string name="sumh_hide_aggressive">هجومي</string>
     <string name="sumh_hide_normal">عادي</string>
-    <string name="sumh_info_active_mounts">عمليات التركيب النشطة:</string>
     <string name="sumh_info_kernel">النواة</string>
     <string name="sumh_kernel_debug">تصحيح أخطاء النواة</string>
     <string name="sumh_kernel_debug_desc">تفعيل تسجيل تصحيح أخطاء نواة SUMH</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">سجل النواة</string>
     <string name="sumh_logs_search">البحث في السجلات</string>
     <string name="sumh_logs_actions">إجراءات السجلات</string>
-    <string name="sumh_mirror_path">قاعدة التركيب / مسار المرآة</string>
-    <string name="sumh_mirror_path_desc">اتركه فارغًا ليختار SUMHP المجلد تلقائيًا.</string>
     <string name="sumh_mismatch_default">تم اكتشاف عدم تطابق في البروتوكول. يرجى تحديث النواة أو الوحدة.</string>
-    <string name="sumh_mount_config">إعداد التركيب</string>
     <string name="sumh_mount_filter">تصفية أوضاع التركيب</string>
-    <string name="sumh_mount_mode">وضع التركيب</string>
-    <string name="sumh_mount_mode_auto">تلقائي</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">لا شيء</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">تركيب الوحدات</string>
-    <string name="sumh_mountsource">مصدر تركيب OverlayFS</string>
-    <string name="sumh_mountsource_invalid">يجب ألا يكون الاسم فارغًا أو يحتوي على مسافات بيضاء أو شرطة مائلة عكسية أو محارف تحكم.</string>
     <string name="sumh_no_conflicts">لم يُعثر على تعارضات في التركيب</string>
     <string name="sumh_retry_apply">إعادة محاولة التطبيق</string>
     <string name="sumh_rule_maps_spoof">تزييف ino/dev/pathname في /proc/pid/maps</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">النواة قديمة جداً</string>
     <string name="sumh_status_module_too_old">إصدار بروتوكول المدير قديم جدًا. يرجى تحديث المدير</string>
     <string name="sumh_status_not_present">غير موجود</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">غير مركّب</string>
-    <string name="sumh_tempdir">نقطة تركيب مؤقتة</string>
-    <string name="sumh_tempdir_desc">المسار الأساسي لعمليات التركيب المؤقتة (اتركه فارغاً للتلقائي)</string>
     <string name="sumh_title">إعداد SUMH</string>
     <string name="sumh_toast_load_error">خطأ في تحميل البيانات: %s</string>
     <string name="sumh_user_hide_add">إضافة</string>

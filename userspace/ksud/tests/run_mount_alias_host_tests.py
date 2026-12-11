@@ -1,4 +1,4 @@
-"""Run SUMHP partition alias planning regressions without mounts or symlink privileges."""
+"""Run SUMHP partition alias regressions without mounts or symlink privileges."""
 
 import argparse
 import os
@@ -28,24 +28,10 @@ def main():
         alias = function(source, "inline std::optional<std::filesystem::path> module_partition_alias(")
         alias = alias.replace("namespace fs = std::filesystem;", "namespace fs = fixture;")
         (build / "partition_alias_under_test.inc").write_text(alias, encoding="utf-8")
-        source = (mount / "magic_mount.cpp").read_text(encoding="utf-8")
-        (build / "magic_alias_under_test.inc").write_text(
-            function(source, "bool collect_into(") +
-            function(source, "std::optional<Node> collect_module_files("), encoding="utf-8")
         source = (mount / "mount_fs.cpp").read_text(encoding="utf-8")
         begin = source.index("const std::vector<std::string>& managed_partitions() {")
         end = source.index("\nvoid mlog(", begin)
         (build / "partitions_under_test.inc").write_text(source[begin:end], encoding="utf-8")
-        source = (mount / "backend.cpp").read_text(encoding="utf-8")
-        (build / "backend_alias_under_test.inc").write_text(
-            function(source, "bool dir_has_direct_files(") +
-            function(source, "bool module_needs_magic("), encoding="utf-8")
-        source = (mount / "overlayfs.cpp").read_text(encoding="utf-8")
-        (build / "overlay_alias_under_test.inc").write_text("\n".join(
-            function(source, signature) for signature in [
-                "bool is_sub_partition(", "void plan_partition_root(",
-                "std::map<std::string, std::vector<std::string>> plan_overlays(",
-                "bool validate_partition_tree("]), encoding="utf-8")
         binary = build / ("mount_partition_alias_test.exe" if os.name == "nt"
                           else "mount_partition_alias_test")
         subprocess.run([*compiler, "-std=c++17", "-Wall", "-Wextra", "-Werror",

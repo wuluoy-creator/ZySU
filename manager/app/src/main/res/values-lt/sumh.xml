@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Įveskite absoliutųjį kelią</string>
     <string name="sumh_apply_failed">Išsaugota konfigūracija dar nepritaikyta branduoliui</string>
-    <string name="sumh_backend_enable_desc">Leisti prijungimo planuoklei naudoti šią posistemę</string>
     <string name="sumh_check_conflicts">Tikrinti prijungimo konfliktus</string>
     <string name="sumh_debug">Derinimo registravimas</string>
     <string name="sumh_debug_desc">Išvesti papildomą SUMHP derinimo informaciją</string>
     <string name="sumh_external_mount">Prijungimą valdo %1$s; įtaisytosios prijungimo parinktys negalioja.</string>
     <string name="sumh_filter_active">SUMH aktyvus</string>
     <string name="sumh_filter_all">Visos</string>
-    <string name="sumh_fs_type_auto">Automatiškai</string>
-    <string name="sumh_fs_type_erofs">EROFS vaizdas</string>
-    <string name="sumh_fs_type_ext4">EXT4 vaizdas</string>
-    <string name="sumh_fs_type_title">Saugyklos failų sistema</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Visuotinis pakeitimas: %1$s</string>
     <string name="sumh_hide_aggressive">Agresyvus</string>
     <string name="sumh_hide_normal">Įprastas</string>
-    <string name="sumh_info_active_mounts">Aktyvūs prijungimai:</string>
     <string name="sumh_info_kernel">Branduolys</string>
     <string name="sumh_kernel_debug">Branduolio derinimas</string>
     <string name="sumh_kernel_debug_desc">Įjungti SUMH branduolio derinimo registravimą</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Branduolio žurnalas</string>
     <string name="sumh_logs_search">Ieškoti žurnaluose</string>
     <string name="sumh_logs_actions">Žurnalo veiksmai</string>
-    <string name="sumh_mirror_path">Prijungimo bazė / veidrodžio kelias</string>
-    <string name="sumh_mirror_path_desc">Palikite tuščią, kad SUMHP automatiškai parinktų katalogą.</string>
     <string name="sumh_mismatch_default">Aptiktas protokolo neatitikimas. Atnaujinkite branduolį arba modulį.</string>
-    <string name="sumh_mount_config">Prijungimo konfigūracija</string>
     <string name="sumh_mount_filter">Filtruoti prijungimo režimus</string>
-    <string name="sumh_mount_mode">Prijungimo režimas</string>
-    <string name="sumh_mount_mode_auto">Automatinis</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Nėra</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Modulių prijungimai</string>
-    <string name="sumh_mountsource">OverlayFS prijungimo šaltinis</string>
-    <string name="sumh_mountsource_invalid">Pavadinimas negali būti tuščias arba turėti tarpų, kairinių pasvirųjų brūkšnių ar valdymo ženklų.</string>
     <string name="sumh_no_conflicts">Prijungimo konfliktų nerasta</string>
     <string name="sumh_retry_apply">Bandyti pritaikyti dar kartą</string>
     <string name="sumh_rule_maps_spoof">Klastoti ino/dev/pathname faile /proc/pid/maps</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Branduolys per senas</string>
     <string name="sumh_status_module_too_old">Tvarkytuvės protokolo versija per sena. Atnaujinkite tvarkytuvę.</string>
     <string name="sumh_status_not_present">Nėra</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Neprijungta</string>
-    <string name="sumh_tempdir">Laikinasis prijungimo taškas</string>
-    <string name="sumh_tempdir_desc">Laikinųjų prijungimų pagrindinis kelias (palikite tuščią automatiniam)</string>
     <string name="sumh_title">SUMH konfigūracija</string>
     <string name="sumh_toast_load_error">Klaida įkeliant duomenis: %s</string>
     <string name="sumh_user_hide_add">Pridėti</string>

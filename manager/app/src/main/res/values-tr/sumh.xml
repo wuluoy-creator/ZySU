@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Mutlak bir yol girin</string>
     <string name="sumh_apply_failed">Kaydedilen yapılandırma henüz çekirdeğe uygulanmadı</string>
-    <string name="sumh_backend_enable_desc">Bağlama planlayıcısının bu arka ucu kullanmasına izin ver</string>
     <string name="sumh_check_conflicts">Bağlama çakışmalarını denetle</string>
     <string name="sumh_debug">Hata ayıklama günlüğü</string>
     <string name="sumh_debug_desc">Ek SUMHP hata ayıklama bilgileri üret</string>
     <string name="sumh_external_mount">Bağlamayı %1$s yönetiyor. Yerleşik bağlama seçenekleri etkisizdir.</string>
     <string name="sumh_filter_active">SUMH etkin</string>
     <string name="sumh_filter_all">Tümü</string>
-    <string name="sumh_fs_type_auto">Otomatik</string>
-    <string name="sumh_fs_type_erofs">EROFS görüntüsü</string>
-    <string name="sumh_fs_type_ext4">EXT4 görüntüsü</string>
-    <string name="sumh_fs_type_title">Depolama dosya sistemi</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Genel geçersiz kılma: %1$s</string>
     <string name="sumh_hide_aggressive">Agresif</string>
     <string name="sumh_hide_normal">Normal</string>
-    <string name="sumh_info_active_mounts">Etkin bağlamalar:</string>
     <string name="sumh_info_kernel">Kernel</string>
     <string name="sumh_kernel_debug">Kernel hata ayıklama</string>
     <string name="sumh_kernel_debug_desc">SUMH kernel hata ayıklama günlüğünü etkinleştir</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Kernel günlüğü</string>
     <string name="sumh_logs_search">Günlüklerde ara</string>
     <string name="sumh_logs_actions">Günlük işlemleri</string>
-    <string name="sumh_mirror_path">Bağlama temeli / yansı yolu</string>
-    <string name="sumh_mirror_path_desc">SUMHP\'nin dizini otomatik seçmesi için boş bırakın.</string>
     <string name="sumh_mismatch_default">Protokol uyuşmazlığı algılandı. Lütfen kerneli veya modülü güncelleyin.</string>
-    <string name="sumh_mount_config">Bağlama yapılandırması</string>
     <string name="sumh_mount_filter">Bağlama kiplerini filtrele</string>
-    <string name="sumh_mount_mode">Bağlama modu</string>
-    <string name="sumh_mount_mode_auto">Otomatik</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Yok</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Modül bağlamaları</string>
-    <string name="sumh_mountsource">OverlayFS bağlama kaynağı</string>
-    <string name="sumh_mountsource_invalid">Ad boş olamaz; boşluk, ters eğik çizgi veya denetim karakteri içeremez.</string>
     <string name="sumh_no_conflicts">Bağlama çakışması bulunamadı</string>
     <string name="sumh_retry_apply">Uygulamayı yeniden dene</string>
     <string name="sumh_rule_maps_spoof">/proc/pid/maps içinde ino/dev/pathname sahtele</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Kernel çok eski</string>
     <string name="sumh_status_module_too_old">Yönetici protokolü çok eski. Yöneticiyi güncelleyin</string>
     <string name="sumh_status_not_present">Mevcut değil</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Bağlanmadı</string>
-    <string name="sumh_tempdir">Geçici bağlama noktası</string>
-    <string name="sumh_tempdir_desc">Geçici bağlamalar için temel yol (otomatik için boş bırakın)</string>
     <string name="sumh_title">SUMH yapılandırması</string>
     <string name="sumh_toast_load_error">Veri yüklenirken hata: %s</string>
     <string name="sumh_user_hide_add">Ekle</string>

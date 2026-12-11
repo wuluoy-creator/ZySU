@@ -3,8 +3,7 @@
     <string name="sumh_workspace_status" tools:ignore="MissingTranslation">Status</string>
     <string name="sumh_workspace_mount" tools:ignore="MissingTranslation">Mount</string>
     <string name="sumh_workspace_isolation" tools:ignore="MissingTranslation">Standard</string>
-    <string name="sumh_group_mount_backends" tools:ignore="MissingTranslation">Mount backends</string>
-    <string name="sumh_group_mount_storage" tools:ignore="MissingTranslation">Mount storage and paths</string>
+    <string name="sumh_group_mount" tools:ignore="MissingTranslation">Mount</string>
     <string name="sumh_group_process_isolation" tools:ignore="MissingTranslation">Process isolation</string>
     <string name="sumh_workspace_rules" tools:ignore="MissingTranslation">Hidden paths</string>
     <string name="sumh_workspace_maps" tools:ignore="MissingTranslation">Maps rules</string>

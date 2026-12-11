@@ -27,12 +27,8 @@ class SUMHFeatureCleanupTest {
             kernelBuildRelease = "6.1.75-custom",
             kernelBuildVersion = "#1 SMP custom",
             kernelBuildApplyStage = "boot-completed",
-            tempdir = "/dev/custom",
-            mirrorPath = "/data/custom",
-            mountsource = "CUSTOM",
             partitions = listOf("system", "vendor"),
             debug = true,
-            magicMountEnabled = false,
             original = original,
         )
         val targets = unsupportedConfiguredFeatures(sumhFeatureStates(

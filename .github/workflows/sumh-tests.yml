@@ -30,12 +30,6 @@ on:
       - 'userspace/ksud/tests/run_sumhp_daemon_host_tests.py'
       - 'userspace/ksud/tests/mount_partition_alias_test.cpp'
       - 'userspace/ksud/tests/run_mount_alias_host_tests.py'
-      - 'userspace/ksud/tests/magic_mount_lifecycle_test.cpp'
-      - 'userspace/ksud/tests/magic_mount_traversal_test.cpp'
-      - 'userspace/ksud/tests/run_magic_mount_host_tests.py'
-      - 'userspace/ksud/tests/overlay_mount_test.cpp'
-      - 'userspace/ksud/tests/overlay_layer_selection_test.cpp'
-      - 'userspace/ksud/tests/run_overlay_mount_host_tests.py'
       - 'uapi/sumh.h'
       - 'scripts/ci/test_sumh*'
       - '.github/workflows/sumh-tests.yml'
@@ -67,12 +61,6 @@ on:
       - 'userspace/ksud/tests/run_sumhp_daemon_host_tests.py'
       - 'userspace/ksud/tests/mount_partition_alias_test.cpp'
       - 'userspace/ksud/tests/run_mount_alias_host_tests.py'
-      - 'userspace/ksud/tests/magic_mount_lifecycle_test.cpp'
-      - 'userspace/ksud/tests/magic_mount_traversal_test.cpp'
-      - 'userspace/ksud/tests/run_magic_mount_host_tests.py'
-      - 'userspace/ksud/tests/overlay_mount_test.cpp'
-      - 'userspace/ksud/tests/overlay_layer_selection_test.cpp'
-      - 'userspace/ksud/tests/run_overlay_mount_host_tests.py'
       - 'uapi/sumh.h'
       - 'scripts/ci/test_sumh*'
       - '.github/workflows/sumh-tests.yml'
@@ -124,7 +112,3 @@ jobs:
         run: python3 userspace/ksud/tests/run_mount_alias_host_tests.py --cxx g++
       - name: SUMH module path compilation and preflight
         run: python3 userspace/ksud/tests/run_sumh_planner_host_tests.py --cxx g++
-      - name: Magic Mount lifecycle, registration and traversal
-        run: python3 userspace/ksud/tests/run_magic_mount_host_tests.py --cxx g++
-      - name: OverlayFS parent and child attribute registration
-        run: python3 userspace/ksud/tests/run_overlay_mount_host_tests.py --cxx g++

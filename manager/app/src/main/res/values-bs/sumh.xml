@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Unesite apsolutnu putanju</string>
     <string name="sumh_apply_failed">Spremljena konfiguracija još nije primijenjena na jezgru</string>
-    <string name="sumh_backend_enable_desc">Dopusti planeru montiranja upotrebu ovog pozadinskog sustava</string>
     <string name="sumh_check_conflicts">Provjeri sukobe montiranja</string>
     <string name="sumh_debug">Bilježenje ispravljanja pogrešaka</string>
     <string name="sumh_debug_desc">Ispisuj dodatne informacije za otklanjanje pogrešaka u SUMHPju</string>
     <string name="sumh_external_mount">Montiranjem upravlja %1$s. Postavke ugrađenog montiranja nemaju učinka.</string>
     <string name="sumh_filter_active">SUMH je aktivan</string>
     <string name="sumh_filter_all">Svi</string>
-    <string name="sumh_fs_type_auto">Automatski</string>
-    <string name="sumh_fs_type_erofs">EROFS slika</string>
-    <string name="sumh_fs_type_ext4">EXT4 slika</string>
-    <string name="sumh_fs_type_title">Datotečni sustav pohrane</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Globalno nadjačavanje: %1$s</string>
     <string name="sumh_hide_aggressive">Agresivno</string>
     <string name="sumh_hide_normal">Uobičajeno</string>
-    <string name="sumh_info_active_mounts">Aktivna montiranja:</string>
     <string name="sumh_info_kernel">Jezgra</string>
     <string name="sumh_kernel_debug">Ispravljanje pogrešaka jezgre</string>
     <string name="sumh_kernel_debug_desc">Omogući bilježenje ispravljanja pogrešaka jezgre SUMH</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Zapisnik jezgre</string>
     <string name="sumh_logs_search">Pretraži zapisnik</string>
     <string name="sumh_logs_actions">Radnje zapisnika</string>
-    <string name="sumh_mirror_path">Osnova montiranja / putanja zrcala</string>
-    <string name="sumh_mirror_path_desc">Ostavite prazno da SUMHP automatski odabere direktorij.</string>
     <string name="sumh_mismatch_default">Otkrivena neusklađenost protokola. Ažurirajte jezgru ili modul.</string>
-    <string name="sumh_mount_config">Konfiguracija montiranja</string>
     <string name="sumh_mount_filter">Filtriraj načine montiranja</string>
-    <string name="sumh_mount_mode">Način montiranja</string>
-    <string name="sumh_mount_mode_auto">Automatski</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Nijedan</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Montiranje modula</string>
-    <string name="sumh_mountsource">Izvor montiranja OverlayFS</string>
-    <string name="sumh_mountsource_invalid">Naziv ne smije biti prazan niti sadržavati bjeline, obrnutu kosu crtu ili kontrolne znakove.</string>
     <string name="sumh_no_conflicts">Nisu pronađeni sukobi montiranja</string>
     <string name="sumh_retry_apply">Ponovi primjenu</string>
     <string name="sumh_rule_maps_spoof">Lažiraj ino/dev/pathname u /proc/pid/maps</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Jezgra prestara</string>
     <string name="sumh_status_module_too_old">Verzija protokola upravitelja je prestara. Ažurirajte upravitelj</string>
     <string name="sumh_status_not_present">Nije prisutan</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Nije montirano</string>
-    <string name="sumh_tempdir">Privremena točka montiranja</string>
-    <string name="sumh_tempdir_desc">Osnovna putanja za privremena montiranja (ostavite prazno za automatsko)</string>
     <string name="sumh_title">Konfiguracija SUMH</string>
     <string name="sumh_toast_load_error">Pogreška pri učitavanju podataka: %s</string>
     <string name="sumh_user_hide_add">Dodaj</string>

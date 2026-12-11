@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Introduceți o cale absolută</string>
     <string name="sumh_apply_failed">Configurația salvată nu a fost încă aplicată nucleului</string>
-    <string name="sumh_backend_enable_desc">Permite planificatorului de montări să utilizeze acest motor</string>
     <string name="sumh_check_conflicts">Verifică conflictele de montare</string>
     <string name="sumh_debug">Jurnalizare depanare</string>
     <string name="sumh_debug_desc">Generează informații suplimentare de depanare SUMHP</string>
     <string name="sumh_external_mount">Montările sunt gestionate de %1$s. Opțiunile de montare integrate nu au efect.</string>
     <string name="sumh_filter_active">SUMH este activ</string>
     <string name="sumh_filter_all">Toate</string>
-    <string name="sumh_fs_type_auto">Automat</string>
-    <string name="sumh_fs_type_erofs">Imagine EROFS</string>
-    <string name="sumh_fs_type_ext4">Imagine EXT4</string>
-    <string name="sumh_fs_type_title">Sistem de fișiere de stocare</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Suprascriere globală: %1$s</string>
     <string name="sumh_hide_aggressive">Agresiv</string>
     <string name="sumh_hide_normal">Normal</string>
-    <string name="sumh_info_active_mounts">Montări active:</string>
     <string name="sumh_info_kernel">Kernel</string>
     <string name="sumh_kernel_debug">Depanare kernel</string>
     <string name="sumh_kernel_debug_desc">Activează jurnalizarea depanării kernelului SUMH</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Jurnal kernel</string>
     <string name="sumh_logs_search">Caută în jurnale</string>
     <string name="sumh_logs_actions">Acțiuni pentru jurnale</string>
-    <string name="sumh_mirror_path">Bază de montare / cale oglindă</string>
-    <string name="sumh_mirror_path_desc">Lăsați gol pentru ca SUMHP să aleagă automat directorul.</string>
     <string name="sumh_mismatch_default">Nepotrivire de protocol detectată. Vă rugăm să actualizați kernelul sau modulul.</string>
-    <string name="sumh_mount_config">Configurare montare</string>
     <string name="sumh_mount_filter">Filtrează modurile de montare</string>
-    <string name="sumh_mount_mode">Mod de montare</string>
-    <string name="sumh_mount_mode_auto">Automat</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Niciunul</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Montări ale modulelor</string>
-    <string name="sumh_mountsource">Sursa de montare OverlayFS</string>
-    <string name="sumh_mountsource_invalid">Numele nu poate fi gol și nu poate conține spații albe, bare oblice inverse sau caractere de control.</string>
     <string name="sumh_no_conflicts">Nu s-au găsit conflicte de montare</string>
     <string name="sumh_retry_apply">Reîncearcă aplicarea</string>
     <string name="sumh_rule_maps_spoof">Falsifică ino/dev/pathname în /proc/pid/maps</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Kernel prea vechi</string>
     <string name="sumh_status_module_too_old">Versiunea protocolului administratorului este prea veche. Actualizați administratorul.</string>
     <string name="sumh_status_not_present">Nu este prezent</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Nemontat</string>
-    <string name="sumh_tempdir">Punct de montare temporar</string>
-    <string name="sumh_tempdir_desc">Calea de bază pentru montările temporare (lăsați gol pentru automat)</string>
     <string name="sumh_title">Configurare SUMH</string>
     <string name="sumh_toast_load_error">Eroare la încărcarea datelor: %s</string>
     <string name="sumh_user_hide_add">Adaugă</string>

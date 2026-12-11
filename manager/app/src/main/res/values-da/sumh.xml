@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Indtast en absolut sti</string>
     <string name="sumh_apply_failed">Den gemte konfiguration er endnu ikke anvendt på kernen</string>
-    <string name="sumh_backend_enable_desc">Tillad monteringsplanlæggeren at bruge denne backend</string>
     <string name="sumh_check_conflicts">Kontrollér monteringskonflikter</string>
     <string name="sumh_debug">Fejlfindingslogning</string>
     <string name="sumh_debug_desc">Udskriv yderligere fejlfindingsoplysninger fra SUMHP</string>
     <string name="sumh_external_mount">Monteringer styres af %1$s. De indbyggede monteringsindstillinger har ingen virkning.</string>
     <string name="sumh_filter_active">SUMH er aktiv</string>
     <string name="sumh_filter_all">Alle</string>
-    <string name="sumh_fs_type_auto">Automatisk</string>
-    <string name="sumh_fs_type_erofs">EROFS-image</string>
-    <string name="sumh_fs_type_ext4">EXT4-image</string>
-    <string name="sumh_fs_type_title">Lager-filsystem</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Global tilsidesættelse: %1$s</string>
     <string name="sumh_hide_aggressive">Aggressiv</string>
     <string name="sumh_hide_normal">Normal</string>
-    <string name="sumh_info_active_mounts">Aktive monteringer:</string>
     <string name="sumh_info_kernel">Kerne</string>
     <string name="sumh_kernel_debug">Kerne-fejlfinding</string>
     <string name="sumh_kernel_debug_desc">Aktivér SUMH-kerne-fejlfindingslogning</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Kernelog</string>
     <string name="sumh_logs_search">Søg i logge</string>
     <string name="sumh_logs_actions">Loghandlinger</string>
-    <string name="sumh_mirror_path">Monteringsbasis / mirror-sti</string>
-    <string name="sumh_mirror_path_desc">Lad feltet være tomt, så SUMHP automatisk vælger mappen.</string>
     <string name="sumh_mismatch_default">Protokol-uoverensstemmelse registreret. Opdater venligst kerne eller modul.</string>
-    <string name="sumh_mount_config">Monteringskonfiguration</string>
     <string name="sumh_mount_filter">Filtrer monteringstilstande</string>
-    <string name="sumh_mount_mode">Monteringstilstand</string>
-    <string name="sumh_mount_mode_auto">Auto</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Ingen</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Modulmonteringer</string>
-    <string name="sumh_mountsource">OverlayFS-monteringskilde</string>
-    <string name="sumh_mountsource_invalid">Navnet må ikke være tomt eller indeholde blanktegn, omvendte skråstreger eller kontroltegn.</string>
     <string name="sumh_no_conflicts">Ingen monteringskonflikter fundet</string>
     <string name="sumh_retry_apply">Prøv at anvende igen</string>
     <string name="sumh_rule_maps_spoof">Forfalsk /proc/pid/maps ino/dev/pathname</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Kernen er for gammel</string>
     <string name="sumh_status_module_too_old">Administratorens protokolversion er for gammel. Opdater administratoren.</string>
     <string name="sumh_status_not_present">Ikke til stede</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Ikke monteret</string>
-    <string name="sumh_tempdir">Midlertidigt monteringspunkt</string>
-    <string name="sumh_tempdir_desc">Basissti for midlertidige monteringer (lad være tom for auto)</string>
     <string name="sumh_title">SUMH-konfiguration</string>
     <string name="sumh_toast_load_error">Fejl ved indlæsning af data: %s</string>
     <string name="sumh_user_hide_add">Tilføj</string>

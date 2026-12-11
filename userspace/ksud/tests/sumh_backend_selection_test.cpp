@@ -1,5 +1,6 @@
-// Execute production backend selection over real module trees. No mounts or
-// root privileges are needed; directory symlink cases also run when permitted.
+// Execute production module handling selection over real module trees. No
+// mounts or root privileges are needed; directory symlink cases also run when
+// permitted.
 #include "mount/backend.hpp"
 #include "mount/partition_alias.hpp"
 
@@ -14,7 +15,6 @@
 
 namespace {
 namespace fs = std::filesystem;
-bool overlay_available = true;
 bool sumh_available = true;
 }  // namespace
 
@@ -39,11 +39,6 @@ namespace fsutil {
 void mlog(const std::string&, logging::Level = logging::Level::Info) {}
 #include "sumh_partitions_under_test.inc"
 }  // namespace fsutil
-namespace {
-bool proc_filesystems_has(const std::string&) {
-    return overlay_available;
-}
-}  // namespace
 #include "sumh_backend_selection_under_test.inc"
 }  // namespace sumhp::mount
 
@@ -55,24 +50,19 @@ int main() {
          std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const ModuleEntry module{"sample", root};
     sumhp::Config config;
-    config.overlayfs_enabled = config.magic_mount_enabled = true;
-    config.mount_backend = "auto";
     ModuleModeMap modes;
 
+    // No managed-partition tree contributes nothing.
     assert(resolve_module_backend(module, config, modes) == "none");
+
     fs::create_directories(root / "system" / "etc");
     std::ofstream(root / "system" / "etc" / "sample.conf").put('x');
-    assert(resolve_module_backend(module, config, modes) == "overlay");
+    // SUMH is the default and only mount capability.
+    assert(resolve_module_backend(module, config, modes) == "sumh");
 
-    // Root files cannot be represented by leaf overlays, including an explicit
-    // request for OverlayFS. Fallback must preserve the complete module tree.
+    // Root files are ordinary content for SUMH.
     std::ofstream(root / "system" / "build.prop").put('x');
-    assert(resolve_module_backend(module, config, modes) == "magic");
-    modes[module.id] = "overlay";
-    assert(resolve_module_backend(module, config, modes) == "magic");
-    config.magic_mount_enabled = false;
-    assert(resolve_module_backend(module, config, modes) == "none");
-    config.magic_mount_enabled = true;
+    assert(resolve_module_backend(module, config, modes) == "sumh");
     fs::remove(root / "system" / "build.prop");
 
     // Configured partitions extend defaults consistently and are deduplicated.
@@ -83,36 +73,29 @@ int main() {
     assert(std::count(partitions.begin(), partitions.end(), "system") == 1);
     fs::create_directories(root / "custom");
     std::ofstream(root / "custom" / "default.prop").put('x');
-    assert(resolve_module_backend(module, config, modes) == "magic");
+    assert(resolve_module_backend(module, config, modes) == "sumh");
     fs::remove(root / "custom" / "default.prop");
 
-    // A normalized installer alias is not a replacement entry. Its root files
-    // still count, while arbitrary symlinks must use Magic's replacement path.
+    // A normalized installer alias resolves the same content tree.
     fs::create_directories(root / "vendor" / "etc");
     std::error_code link_error;
     fs::create_directory_symlink(fs::path("..") / "vendor", root / "system" / "vendor", link_error);
     if (!link_error) {
-        assert(resolve_module_backend(module, config, modes) == "overlay");
-        std::ofstream(root / "vendor" / "build.prop").put('x');
-        assert(resolve_module_backend(module, config, modes) == "magic");
-        fs::remove(root / "vendor" / "build.prop");
-        fs::create_directory_symlink(fs::path("..") / "vendor" / "etc",
-                                     root / "system" / "custom-link");
-        assert(resolve_module_backend(module, config, modes) == "magic");
-        fs::remove(root / "system" / "custom-link");
+        assert(resolve_module_backend(module, config, modes) == "sumh");
     } else {
         std::cout << "symlink fixtures unavailable: " << link_error.message() << '\n';
     }
 
     modes[module.id] = "sumh";
     assert(resolve_module_backend(module, config, modes) == "sumh");
-    assert(resolve_module_backend(module, config, modes, false) == "overlay");
-    sumh_available = false;
-    assert(resolve_module_backend(module, config, modes) == "overlay");
-    overlay_available = false;
-    assert(resolve_module_backend(module, config, modes) == "magic");
-    config.mount_backend = "none";
+    // Reporting without SUMH boot ownership reports not mounted.
+    assert(resolve_module_backend(module, config, modes, false) == "none");
+    modes[module.id] = "none";
     assert(resolve_module_backend(module, config, modes) == "none");
+    modes.clear();
+    sumh_available = false;
+    assert(resolve_module_backend(module, config, modes) == "none");
+    assert(resolve_module_backend(module, config, modes, false) == "none");
 
     fs::remove_all(root);
     std::cout << "sumh_backend_selection_test: all checks passed\n";

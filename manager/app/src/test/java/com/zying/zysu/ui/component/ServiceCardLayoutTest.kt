@@ -38,7 +38,7 @@ class ServiceCardLayoutTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val longVersion = "v3.6.2-release-2026-build-with-extra-runtime-diagnostics"
     private val longProtocol = "13-runtime-protocol-with-extra-driver-diagnostics"
-    private val system = SUMHUiAdapter.SystemInfo("6.12.0", "/dev/sumh", emptyList(), emptyList(), false, null,
+    private val system = SUMHUiAdapter.SystemInfo("6.12.0", emptyList(), false, null,
         viewsEnabled = true)
 
     @Test fun mainCardSpansBothServiceCardsAndOpensInstallInBothStates() {
@@ -161,7 +161,6 @@ class ServiceCardLayoutTest {
                 modifier = Modifier.fillMaxWidth(), includeRuntimeDetails = true, includeKernel = true)
         }
         compose.onNodeWithText(system.kernel).assertIsDisplayed()
-        compose.onNodeWithText(system.mountBase).assertIsDisplayed()
     }
 
     @Composable

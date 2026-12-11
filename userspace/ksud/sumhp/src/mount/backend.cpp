@@ -3,18 +3,13 @@
 
 #include "core/json.hpp"
 #include "core/runtime.hpp"
-#include "mount/magic_mount.hpp"
 #include "mount/mount_fs.hpp"
-#include "mount/overlayfs.hpp"
-#include "mount/partition_alias.hpp"
-#include "mount/storage.hpp"
 #include "mount/sumh.hpp"
 #include "sumhp/sumh_client.hpp"
 #include "utils.hpp"
 
 #include <algorithm>
 #include <cerrno>
-#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -33,38 +28,7 @@ namespace sumhp::mount {
 
 namespace fs = std::filesystem;
 
-std::string backend_kind_name(BackendKind kind) {
-    switch (kind) {
-    case BackendKind::SUMH:
-        return "sumh";
-    case BackendKind::Overlayfs:
-        return "overlayfs";
-    case BackendKind::MagicMount:
-        return "magic_mount";
-    }
-    return "unknown";
-}
-
 namespace {
-bool proc_filesystems_has(const std::string& name) {
-    std::ifstream in("/proc/filesystems");
-    std::string line;
-    while (std::getline(in, line)) {
-        std::istringstream parts(line);
-        std::string first;
-        std::string second;
-        parts >> first >> second;
-        if (first == name || second == name) {
-            return true;
-        }
-    }
-    return false;
-}
-
-int count_committed_mounts() {
-    return static_cast<int>(magic::active_mounts(Config{}).size());
-}
-
 bool apply_sumh_features(const Config& config, bool& rule_restore_ok) {
     rule_restore_ok = true;
     if (!::sumhp::sumh::is_available()) {
@@ -123,30 +87,6 @@ void write_boot_attempts(int n) {
     out << n << "\n";
 }
 }  // namespace
-
-std::vector<BackendStatus> backend_statuses() {
-    const auto version = ::sumhp::sumh::version_info();
-    const bool sumh_available = version.status == ::sumhp::sumh::Status::Available;
-    std::ostringstream sumh_detail;
-    sumh_detail << "protocol expected=" << version.expected_protocol
-                << " kernel=" << version.kernel_protocol << " uid=" << version.process_uid
-                << " euid=" << version.process_euid
-                << " status=" << static_cast<int>(version.status);
-
-    const bool overlayfs_available = proc_filesystems_has("overlay");
-
-    const int magic_mounts = count_committed_mounts();
-    std::ostringstream magic_detail;
-    magic_detail << "Magisk-style systemless mount; live mounts=" << magic_mounts;
-
-    return {
-        {BackendKind::SUMH, "SUMH", sumh_available, true, sumh_detail.str()},
-        {BackendKind::Overlayfs, "OverlayFS", overlayfs_available, false,
-         overlayfs_available ? "overlay filesystem registered"
-                             : "overlay filesystem is not registered"},
-        {BackendKind::MagicMount, "Magic Mount", true, false, magic_detail.str()},
-    };
-}
 
 std::vector<ModuleEntry> enumerate_mountable_modules() {
     std::vector<ModuleEntry> out;
@@ -214,8 +154,14 @@ struct ModuleConfigRecord {
 using ModuleConfiguration = std::map<std::string, ModuleConfigRecord>;
 
 bool valid_module_mode(const std::string& mode, bool path_rule = false) {
-    return mode == "auto" || mode == "sumh" || mode == "overlay" || mode == "magic" ||
-           mode == "none" || (path_rule && mode == "hide");
+    return mode == "auto" || mode == "sumh" || mode == "none" ||
+           (path_rule && mode == "hide");
+}
+
+// Persisted configurations from the OverlayFS/Magic Mount era used these
+// backends; both mounted module content, so SUMH is their direct replacement.
+std::string normalized_legacy_mode(const std::string& mode) {
+    return mode == "overlay" || mode == "magic" ? std::string("sumh") : mode;
 }
 
 bool valid_stored_module_rule_path(const std::string& path) {
@@ -279,11 +225,17 @@ bool parse_module_rules_value(const JsonValue& value, std::vector<ModuleRule>& r
             error = "module rules require path and mode strings";
             return false;
         }
-        if (!valid_stored_module_rule_path(path->s) || !valid_module_mode(mode->s, true)) {
-            error = "invalid saved module path or mode";
+        if (!valid_stored_module_rule_path(path->s)) {
+            error = "invalid saved module path";
             return false;
         }
-        parsed.push_back({path->s, mode->s});
+        const std::string rule_mode =
+            strict ? mode->s : normalized_legacy_mode(mode->s);
+        if (!valid_module_mode(rule_mode, true)) {
+            error = "invalid saved module mode";
+            return false;
+        }
+        parsed.push_back({path->s, rule_mode});
     }
     if (strict && !validate_module_rules(parsed, error))
         return false;
@@ -322,11 +274,15 @@ bool read_module_configuration(ModuleConfiguration& records, std::string& error)
         const auto* configured = rules.find(id);
         if (configured && configured->is_object())
             continue;
-        if (!valid_module_id(id) || !value.is_string() || !valid_module_mode(value.s)) {
+        if (!valid_module_id(id) || !value.is_string()) {
             error = "invalid legacy module mode for " + id;
             return false;
         }
-        parsed[id].mode = value.s;
+        parsed[id].mode = normalized_legacy_mode(value.s);
+        if (!valid_module_mode(parsed[id].mode)) {
+            error = "invalid legacy module mode for " + id;
+            return false;
+        }
     }
     for (const auto& [id, value] : rules.o) {
         if (!valid_module_id(id)) {
@@ -338,12 +294,15 @@ bool read_module_configuration(ModuleConfiguration& records, std::string& error)
         if (value.is_object()) {
             const auto* mode = value.find("mode");
             entries = value.find("rules");
-            if (value.o.size() != 2 || !mode || !mode->is_string() || !valid_module_mode(mode->s) ||
-                !entries) {
+            if (value.o.size() != 2 || !mode || !mode->is_string() || !entries) {
                 error = "invalid module configuration for " + id;
                 return false;
             }
-            record.mode = mode->s;
+            record.mode = normalized_legacy_mode(mode->s);
+            if (!valid_module_mode(record.mode)) {
+                error = "invalid module configuration for " + id;
+                return false;
+            }
         }
         // Existing controllers accepted noncanonical prefixes and unbounded
         // arrays. Preserve their exact matching behavior so users can repair
@@ -496,46 +455,6 @@ bool remove_module_rule(const std::string& id, const std::string& path, std::str
 }
 
 namespace {
-bool dir_has_direct_files(const fs::path& dir, const std::vector<std::string>& parts,
-                          bool system_root = false) {
-    std::error_code ec;
-    const auto status = fs::symlink_status(dir, ec);
-    if (ec == std::errc::no_such_file_or_directory || status.type() == fs::file_type::not_found) {
-        return false;
-    }
-    if (ec)
-        return true;
-    if (!fs::is_directory(status))
-        return !fsutil::module_partition_alias(dir).has_value();
-    for (fs::directory_iterator it(dir, ec), end; it != end && !ec; it.increment(ec)) {
-        const auto& entry = *it;
-        if (system_root &&
-            std::find(parts.begin(), parts.end(), entry.path().filename().string()) !=
-                parts.end() &&
-            fsutil::module_partition_alias(entry.path())) {
-            continue;  // canonical installer alias is scanned through the top-level tree
-        }
-        if (!fs::is_directory(entry.symlink_status(ec))) {
-            return true;  // files and arbitrary symlinks cannot form overlay leaves
-        }
-    }
-    return static_cast<bool>(ec);
-}
-
-// A module needs magic mount when it places files directly at a partition root
-// (e.g. system/build.prop): overlay only stacks on leaf subdirs, never on a
-// partition root. Directory trees remain subject to OverlayFS target validation.
-bool module_needs_magic(const ModuleEntry& m, const Config& config) {
-    const auto parts = fsutil::managed_partitions(config.partitions);
-    if (dir_has_direct_files(m.path / "system", parts, true)) {
-        return true;
-    }
-    return std::any_of(parts.begin(), parts.end(), [&](const auto& part) {
-        return part != "system" && (dir_has_direct_files(m.path / part, parts) ||
-                                    dir_has_direct_files(m.path / "system" / part, parts));
-    });
-}
-
 // True if the module has any managed-partition tree (i.e. contributes mounts).
 bool module_has_content(const ModuleEntry& m, const Config& config) {
     for (const auto& part : fsutil::managed_partitions(config.partitions)) {
@@ -551,14 +470,6 @@ bool sumh_usable() {
     const auto version = ::sumhp::sumh::version_info();
     return version.status == ::sumhp::sumh::Status::Available;
 }
-
-std::string fallback_backend(const ModuleEntry& m, const Config& config) {
-    if (config.overlayfs_enabled && proc_filesystems_has("overlay") &&
-        !module_needs_magic(m, config)) {
-        return "overlay";
-    }
-    return config.magic_mount_enabled ? "magic" : "none";
-}
 }  // namespace
 
 std::string resolve_module_backend(const ModuleEntry& m, const Config& config,
@@ -567,38 +478,14 @@ std::string resolve_module_backend(const ModuleEntry& m, const Config& config,
         return "none";  // no managed-partition tree → contributes no mounts
     }
     std::string mode = "auto";
-    const std::string& global = config.mount_backend;
-    if (!global.empty() && global != "auto") {
-        mode = global;  // global override forces every module
-    } else {
-        const auto it = modes.find(m.id);
-        if (it != modes.end() && !it->second.empty()) {
-            mode = it->second;
-        }
+    const auto it = modes.find(m.id);
+    if (it != modes.end() && !it->second.empty()) {
+        mode = it->second;
     }
-    // SUMH is available independently of the fallback backends. `auto`
-    // preserves SUMHP's established OverlayFS -> Magic Mount path; an
-    // explicit module/global "sumh" selection reaches the LKM backend.
-    if (mode == "sumh") {
-        return allow_sumh && sumh_usable() ? "sumh" : fallback_backend(m, config);
+    if (mode == "none") {
+        return "none";
     }
-    if (mode == "auto") {
-        return fallback_backend(m, config);
-    }
-    if (mode == "overlay") {
-        if (config.overlayfs_enabled && proc_filesystems_has("overlay") &&
-            !module_needs_magic(m, config)) {
-            return "overlay";
-        }
-        const auto fallback = fallback_backend(m, config);
-        fsutil::mlog("module=" + m.id + " cannot use leaf OverlayFS; selected backend=" + fallback,
-                     logging::Level::Warning);
-        return fallback;
-    }
-    if (mode == "magic") {
-        return config.magic_mount_enabled ? "magic" : fallback_backend(m, config);
-    }
-    return mode == "none" ? "none" : fallback_backend(m, config);
+    return allow_sumh && sumh_usable() ? "sumh" : "none";
 }
 
 MountReport mount_all_enabled(const Config& config) {
@@ -611,56 +498,35 @@ MountReport mount_all_enabled(const Config& config) {
         return report;
     }
 
-    const bool manage_sumh = ::sumhp::sumh::is_available();
+    if (!::sumhp::sumh::is_available()) {
+        report.detail = "SUMH is unavailable; refusing module mount-all";
+        fsutil::mlog(report.detail, logging::Level::Error);
+        return report;
+    }
+
     const auto modules = enumerate_mountable_modules();
     report.modules = static_cast<int>(modules.size());
 
-    // Orchestrate per module: a global override (config.mount_backend != "auto")
-    // forces every module; otherwise each module's saved mode (default
-    // "auto") decides, with auto following OverlayFS -> Magic Mount -> none.
-    // SUMH is selected only by an explicit module/global setting.
-    std::vector<ModuleEntry> overlay_set;
-    std::vector<ModuleEntry> magic_set;
+    // SUMH is the only mount capability: every module with managed-partition
+    // content mounts through the kernel, unless its saved mode is "none".
     std::vector<ModuleEntry> sumh_set;
     for (const auto& m : modules) {
         const std::string mode = resolve_module_backend(m, config, modes);
-        const auto configured = modes.find(m.id);
-        auto requested = configured == modes.end() ? "auto" : configured->second;
-        if (!config.mount_backend.empty() && config.mount_backend != "auto")
-            requested = config.mount_backend;
-        const auto path_rules = rules.find(m.id);
-        if (requested == "sumh" && mode != "sumh" && path_rules != rules.end() &&
-            std::any_of(path_rules->second.begin(), path_rules->second.end(), [](const auto& rule) {
-                return rule.mode == "hide" || rule.mode == "none";
-            })) {
-            report.detail = "module " + m.id +
-                            " requires SUMH for hidden/excluded paths; "
-                            "refusing fallback backend " +
-                            mode;
-            fsutil::mlog(report.detail, logging::Level::Error);
-            return report;
-        }
         fsutil::mlog("selected module=" + m.id + " backend=" + mode);
-        if (mode == "overlay") {
-            overlay_set.push_back(m);
-        } else if (mode == "magic") {
-            magic_set.push_back(m);
-        } else if (mode == "sumh") {
+        if (mode == "sumh") {
             sumh_set.push_back(m);
         }
         // "none" → skip
     }
 
-    fsutil::mlog("orchestrator: overlay=" + std::to_string(overlay_set.size()) + " magic=" +
-                 std::to_string(magic_set.size()) + " sumh=" + std::to_string(sumh_set.size()));
+    fsutil::mlog("orchestrator: sumh=" + std::to_string(sumh_set.size()));
 
-    if (manage_sumh && !fsutil::run_in_init_mount_ns(
-                           [&]() {
-                               sumh::ModuleMountPlan plan;
-                               return sumh::prepare_modules(sumh_set, config, rules, plan,
-                                                            report.detail);
-                           },
-                           report.detail)) {
+    if (!fsutil::run_in_init_mount_ns(
+            [&]() {
+                sumh::ModuleMountPlan plan;
+                return sumh::prepare_modules(sumh_set, config, rules, plan, report.detail);
+            },
+            report.detail)) {
         fsutil::mlog("sumh: mount preflight failed: " + report.detail, logging::Level::Error);
         return report;
     }
@@ -673,21 +539,16 @@ MountReport mount_all_enabled(const Config& config) {
     sumh::invalidate_active_state();
     sumh::clear_replayable_mappings();
 
-    const bool sumh_present = manage_sumh;
-
     // Bootloop protection: refuse to mount if previous boots never confirmed
     // completion, so a bad mount cannot brick boot. The counter is bumped here
     // and cleared by recovery_boot_completed() once boot_completed is reached.
     std::error_code ec;
     fs::create_directories(recovery_attempts_file().parent_path(), ec);
     if (fs::exists(recovery_disabled_file(), ec)) {
-        bool cleanup_ok = true;
-        if (sumh_present) {
-            std::string error;
-            cleanup_ok = sumh::reset_runtime_state(error);
-            if (!cleanup_ok) {
-                fsutil::mlog("sumh: bootloop cleanup failed: " + error, logging::Level::Error);
-            }
+        std::string error;
+        const bool cleanup_ok = sumh::reset_runtime_state(error);
+        if (!cleanup_ok) {
+            fsutil::mlog("sumh: bootloop cleanup failed: " + error, logging::Level::Error);
         }
         report.ok = cleanup_ok;
         report.detail =
@@ -697,13 +558,10 @@ MountReport mount_all_enabled(const Config& config) {
     }
     const int attempts = read_boot_attempts();
     if (attempts >= kMaxBootAttempts) {
-        bool cleanup_ok = true;
-        if (sumh_present) {
-            std::string error;
-            cleanup_ok = sumh::reset_runtime_state(error);
-            if (!cleanup_ok) {
-                fsutil::mlog("sumh: bootloop cleanup failed: " + error, logging::Level::Error);
-            }
+        std::string error;
+        const bool cleanup_ok = sumh::reset_runtime_state(error);
+        if (!cleanup_ok) {
+            fsutil::mlog("sumh: bootloop cleanup failed: " + error, logging::Level::Error);
         }
         std::ofstream(recovery_disabled_file().string(), std::ios::trunc).put('\n');
         report.ok = cleanup_ok;
@@ -716,22 +574,8 @@ MountReport mount_all_enabled(const Config& config) {
     }
     write_boot_attempts(attempts + 1);
 
-    bool non_sumh_mounts_ok = true;
     bool sumh_rules_ok = true;
-    if (!overlay_set.empty() || !magic_set.empty()) {
-        non_sumh_mounts_ok = fsutil::run_in_init_mount_ns([&]() {
-            bool r = true;
-            // Preserve backend layering: OverlayFS is applied above Magic Mount.
-            if (!magic_set.empty()) {
-                r = magic::mount_modules(magic_set, config) && r;
-            }
-            if (!overlay_set.empty()) {
-                r = overlay::mount_modules(overlay_set, config) && r;
-            }
-            return r;
-        });
-    }
-    if (manage_sumh) {
+    {
         std::string error;
         sumh_rules_ok = fsutil::run_in_init_mount_ns(
             [&]() {
@@ -749,15 +593,6 @@ MountReport mount_all_enabled(const Config& config) {
             error);
         if (!sumh_rules_ok)
             fsutil::mlog("sumh: rebuild failed: " + error, logging::Level::Error);
-        // The native reset also clears OverlayFS attribute-hiding state. The
-        // fallback mounts above are already attached, so rebind their markers.
-        if (sumh_rules_ok && !fsutil::run_in_init_mount_ns(
-                                 [&]() { return overlay::restore_xattr_hiding(config); })) {
-            sumh_rules_ok = false;
-            (void)sumh::reset_runtime_state(error);
-            fsutil::mlog("sumh: failed to restore overlay attributes after rebuild",
-                         logging::Level::Error);
-        }
         if (sumh_rules_ok && !sumh_set.empty() && !sumh::record_replayable_mappings(sumh_set)) {
             sumh_rules_ok = false;
             (void)sumh::reset_runtime_state(error);
@@ -766,33 +601,27 @@ MountReport mount_all_enabled(const Config& config) {
         if (!sumh_rules_ok || sumh_set.empty()) {
             sumh::clear_replayable_mappings();
         }
-    } else {
-        sumh::clear_replayable_mappings();
     }
 
     bool features_ok = true;
     bool rule_restore_ok = true;
-    if (manage_sumh && sumh_rules_ok) {
+    if (sumh_rules_ok) {
         features_ok = apply_sumh_features(config, rule_restore_ok);
-    } else if (manage_sumh) {
+    } else {
         features_ok = false;
     }
-    const bool sumh_ok = features_ok && sumh_rules_ok;
     // A failed path-rule restore must not erase module rules that were successfully
     // rebuilt. Base feature failures retain the existing transaction cleanup.
-    if (manage_sumh && sumh_rules_ok && !features_ok && rule_restore_ok) {
+    if (sumh_rules_ok && !features_ok && rule_restore_ok) {
         std::string error;
         (void)sumh::reset_runtime_state(error);
     }
-    const bool ok = non_sumh_mounts_ok && features_ok && sumh_ok;
+    const bool ok = features_ok && sumh_rules_ok;
 
-    report.backend = "hybrid(overlay=" + std::to_string(overlay_set.size()) +
-                     ",magic=" + std::to_string(magic_set.size()) +
-                     ",sumh=" + std::to_string(sumh_set.size()) + ")";
+    report.backend = "sumh(" + std::to_string(sumh_set.size()) + ")";
     report.ok = ok;
-    report.mounts = static_cast<int>(magic::active_mounts(config).size() +
-                                     overlay::active_mounts(config).size());
-    report.detail = ok ? "ok" : "some backends reported errors (see controller log)";
+    report.mounts = 0;  // SUMH redirects in-kernel; no mount points are created
+    report.detail = ok ? "ok" : "SUMH reported errors (see controller log)";
     fsutil::mlog("mount plan complete backend=" + report.backend + " modules=" +
                      std::to_string(report.modules) + " result=" + (ok ? "ok" : "failed"),
                  ok ? logging::Level::Info : logging::Level::Error);
@@ -800,15 +629,7 @@ MountReport mount_all_enabled(const Config& config) {
 }
 
 bool unmount_all(const Config& config) {
-    // Unwind the hybrid plan from its topmost backend.
-    return fsutil::run_in_init_mount_ns([&]() {
-        bool r = true;
-        r = sumh::unmount_all(config) && r;
-        r = overlay::unmount_all(config) && r;
-        r = magic::unmount_all(config) && r;
-        r = storage::teardown_shared(config) && r;
-        return r;
-    });
+    return fsutil::run_in_init_mount_ns([&]() { return sumh::unmount_all(config); });
 }
 
 bool refresh_sumh_modules(const Config& config, bool* mappings_applied) {
@@ -859,11 +680,9 @@ bool refresh_sumh_modules(const Config& config, bool* mappings_applied) {
         fsutil::mlog("sumh: refresh failed: " + error, logging::Level::Error);
         return false;
     }
-    const bool mappings_ok =
-        fsutil::run_in_init_mount_ns([&]() { return overlay::restore_xattr_hiding(config); });
     bool rule_restore_ok = true;
-    const bool features_ok = mappings_ok && apply_sumh_features(config, rule_restore_ok);
-    if (!mappings_ok || (!features_ok && rule_restore_ok)) {
+    const bool features_ok = apply_sumh_features(config, rule_restore_ok);
+    if (!features_ok && rule_restore_ok) {
         std::string cleanup_error;
         (void)sumh::reset_runtime_state(cleanup_error);
     } else {
@@ -871,7 +690,7 @@ bool refresh_sumh_modules(const Config& config, bool* mappings_applied) {
             *mappings_applied = true;
         (void)sumh::restore_persisted_hide_rules(error);
     }
-    return mappings_ok && features_ok;
+    return features_ok;
 }
 
 void recovery_boot_completed() {

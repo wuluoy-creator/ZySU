@@ -11,7 +11,7 @@ ZySU 是基于 KernelSU 的 Android Root 项目，从 SukiSU-Ultra 分叉。
 ## 功能
 
 - 按应用授予 Root，使用 App Profile 设置权限和模块隔离策略。
-- 管理模块、模块仓库和 WebUI。内置 SUMHP，支持 OverlayFS、Magic Mount、SUMH 和不挂载模式。
+- 管理模块、模块仓库和 WebUI。内置 SUMHP，通过 SUMH 内核能力挂载模块。
 - 修补和恢复启动镜像，支持普通 ramdisk LKM 修补和向 `boot` 内核直接注入 LKM。
 
 ## 设备要求

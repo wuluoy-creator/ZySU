@@ -81,12 +81,6 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_zying_zysu_Natives_sumhReadLog(
   return result(env,
                 [&] { return call(Operation::ReadLog, {kernel ? "1" : "0"}); });
 }
-extern "C" JNIEXPORT jbyteArray JNICALL
-Java_com_zying_zysu_Natives_sumhStorageInfo(JNIEnv *env, jobject /*unused*/,
-                                            jbyteArray path) {
-  return result(
-      env, [&] { return call(Operation::StorageInfo, {bytes(env, path)}); });
-}
 extern "C" JNIEXPORT void JNICALL
 Java_com_zying_zysu_Natives_sumhClearLog(JNIEnv *env, jobject /*unused*/) {
   discard(env, result(env, [] { return call(Operation::ClearLog); }));

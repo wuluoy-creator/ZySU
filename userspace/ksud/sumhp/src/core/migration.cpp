@@ -20,32 +20,9 @@ bool migrate_backend_value(JsonValue& value) {
     return true;
 }
 
-bool migrate_work_path(JsonValue& value) {
-    const std::string old_root = "/dev/kagami";
-    if (!value.is_string() ||
-        (value.s != old_root && value.s.compare(0, old_root.size() + 1, old_root + "/") != 0))
-        return false;
-    value.s.replace(0, old_root.size(), "/dev/sumhp");
-    return true;
-}
-
 bool migrate_config_document(const std::string& name, JsonValue& root) {
     bool changed = false;
-    if (name == "config.json") {
-        if (auto it = root.o.find("mount_backend"); it != root.o.end())
-            changed |= migrate_backend_value(it->second);
-        for (const auto* key : {"work_dir", "mirror_dir"}) {
-            if (auto it = root.o.find(key); it != root.o.end()) {
-                if (std::string(key) == "mirror_dir" && it->second.is_string() &&
-                    it->second.s == "/dev/kagami_mirror") {
-                    it->second.s = "/dev/sumhp_mirror";
-                    changed = true;
-                } else {
-                    changed |= migrate_work_path(it->second);
-                }
-            }
-        }
-    } else if (name == "module_mode.json") {
+    if (name == "module_mode.json") {
         for (auto& [id, value] : root.o)
             changed |= migrate_backend_value(value);
     } else if (name == "module_rules.json") {
@@ -204,10 +181,6 @@ bool migrate_legacy_state(const std::filesystem::path& legacy_dir,
     }
     if (!legacy_exists)
         return true;
-    for (const auto* name : {"mirror.img", "mirror.erofs"}) {
-        if (!import_data_record(legacy_dir, data_dir, name, error))
-            return false;
-    }
     const auto run_status = std::filesystem::symlink_status(legacy_dir / "run", ec);
     if (ec && ec != std::errc::no_such_file_or_directory) {
         error = "inspect legacy recovery state: " + ec.message();

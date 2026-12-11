@@ -33,7 +33,6 @@ object Natives {
     external fun sumhAddMapsRule(numbers: LongArray, path: ByteArray)
     external fun sumhReadLog(kernel: Boolean): ByteArray
     external fun sumhClearLog()
-    external fun sumhStorageInfo(path: ByteArray): ByteArray
     external fun getSuPath(): ByteArray?
     external fun saveSuPath(ksudPath: ByteArray, path: ByteArray): ByteArray
 

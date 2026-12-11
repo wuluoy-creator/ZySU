@@ -9,7 +9,5 @@ void embedded_post_fs_data();
 void embedded_restore_kernel_build(bool boot_completed = false);
 void embedded_mount_skipped(const std::string& reason);
 void embedded_boot_completed();
-bool embedded_register_umount(const std::string& path);
-bool embedded_unregister_umount(const std::string& path);
 std::string embedded_external_mount_owner();
 }  // namespace sumhp

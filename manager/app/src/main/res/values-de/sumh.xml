@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Absoluten Pfad eingeben</string>
     <string name="sumh_apply_failed">Die gespeicherte Konfiguration wurde noch nicht auf den Kernel angewendet</string>
-    <string name="sumh_backend_enable_desc">Diesem Backend die Nutzung durch den Mount-Planer erlauben</string>
     <string name="sumh_check_conflicts">Mount-Konflikte prüfen</string>
     <string name="sumh_debug">Debug-Protokollierung</string>
     <string name="sumh_debug_desc">Zusätzliche SUMHP-Debuginformationen ausgeben</string>
     <string name="sumh_external_mount">Mounts werden von %1$s verwaltet. Die integrierten Mount-Optionen sind unwirksam.</string>
     <string name="sumh_filter_active">SUMH ist aktiv</string>
     <string name="sumh_filter_all">Alle</string>
-    <string name="sumh_fs_type_auto">Automatisch</string>
-    <string name="sumh_fs_type_erofs">EROFS-Image</string>
-    <string name="sumh_fs_type_ext4">EXT4-Image</string>
-    <string name="sumh_fs_type_title">Speicher-Dateisystem</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Globale Überschreibung: %1$s</string>
     <string name="sumh_hide_aggressive">Aggressiv</string>
     <string name="sumh_hide_normal">Normal</string>
-    <string name="sumh_info_active_mounts">Aktive Mounts:</string>
     <string name="sumh_info_kernel">Kernel</string>
     <string name="sumh_kernel_debug">Kernel-Debug</string>
     <string name="sumh_kernel_debug_desc">SUMH-Kernel-Debug-Protokollierung aktivieren</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Kernel-Protokoll</string>
     <string name="sumh_logs_search">Protokolle durchsuchen</string>
     <string name="sumh_logs_actions">Protokollaktionen</string>
-    <string name="sumh_mirror_path">Mount-Basis / Spiegelpfad</string>
-    <string name="sumh_mirror_path_desc">Leer lassen, damit SUMHP das Verzeichnis automatisch auswählt.</string>
     <string name="sumh_mismatch_default">Protokoll-Nichtübereinstimmung erkannt. Bitte aktualisiere Kernel oder Modul.</string>
-    <string name="sumh_mount_config">Mount-Konfiguration</string>
     <string name="sumh_mount_filter">Mount-Modi filtern</string>
-    <string name="sumh_mount_mode">Mount-Modus</string>
-    <string name="sumh_mount_mode_auto">Automatisch</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Keiner</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Modul-Mounts</string>
-    <string name="sumh_mountsource">OverlayFS-Einhängequelle</string>
-    <string name="sumh_mountsource_invalid">Der Name darf nicht leer sein und keine Leerzeichen, Rückstriche oder Steuerzeichen enthalten.</string>
     <string name="sumh_no_conflicts">Keine Mount-Konflikte gefunden</string>
     <string name="sumh_retry_apply">Erneut anwenden</string>
     <string name="sumh_rule_maps_spoof">ino/dev/pathname in /proc/pid/maps fälschen</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Kernel zu alt</string>
     <string name="sumh_status_module_too_old">Die Protokollversion des Managers ist zu alt. Bitte den Manager aktualisieren.</string>
     <string name="sumh_status_not_present">Nicht vorhanden</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Nicht eingehängt</string>
-    <string name="sumh_tempdir">Temporärer Einhängepunkt</string>
-    <string name="sumh_tempdir_desc">Basispfad für temporäre Einhängungen (leer lassen für automatisch)</string>
     <string name="sumh_title">SUMH-Konfiguration</string>
     <string name="sumh_toast_load_error">Fehler beim Laden der Daten: %s</string>
     <string name="sumh_user_hide_add">Hinzufügen</string>

@@ -338,69 +338,6 @@ bool fix_mounts() {
     return execute(SUMH_IOC_REORDER_MNT_ID, nullptr) == 0;
 }
 
-namespace {
-bool update_managed_mount(const std::string& path, std::uint32_t operation) {
-    if (path.size() >= SUMH_MANAGED_MOUNT_PATH_MAX) {
-        errno = ENAMETOOLONG;
-        return false;
-    }
-    if (path.size() < 2 || path.front() != '/' || path.back() == '/' ||
-        path.find('\0') != std::string::npos || path.find_first_of("\r\n") != std::string::npos) {
-        errno = EINVAL;
-        return false;
-    }
-    for (std::size_t start = 1; start < path.size();) {
-        const auto slash = path.find('/', start);
-        const auto end = slash == std::string::npos ? path.size() : slash;
-        const std::string_view component(path.data() + start, end - start);
-        if (component.empty() || component == "." || component == "..") {
-            errno = EINVAL;
-            return false;
-        }
-        start = end + 1;
-    }
-    const auto caps = feature_capabilities();
-    if (!caps.ok) {
-        errno = caps.last_errno;
-        return false;
-    }
-    if (!(caps.bitmask & SUMH_FEATURE_MANAGED_MOUNTS)) {
-        errno = EOPNOTSUPP;
-        return false;
-    }
-    sumh_managed_mount_arg arg = {};
-    arg.size = sizeof(arg);
-    arg.operation = operation;
-    std::memcpy(arg.path, path.c_str(), path.size() + 1);
-    return execute(SUMH_IOC_UPDATE_MANAGED_MOUNT, &arg) == 0;
-}
-}  // namespace
-
-bool register_managed_mount(const std::string& path) {
-    return update_managed_mount(path, SUMH_MANAGED_MOUNT_REGISTER);
-}
-
-bool unregister_managed_mount(const std::string& path) {
-    return update_managed_mount(path, SUMH_MANAGED_MOUNT_UNREGISTER);
-}
-
-bool hide_overlay_xattrs(const std::string& path) {
-    sumh_syscall_arg arg = {};
-    arg.src = path.c_str();
-    return execute(SUMH_IOC_HIDE_OVERLAY_XATTRS, &arg) == 0;
-}
-
-bool clear_overlay_xattr_hiding() {
-    const auto caps = feature_capabilities();
-    if (!caps.ok) {
-        errno = caps.last_errno;
-        return false;
-    }
-    if (!(caps.bitmask & SUMH_FEATURE_OVERLAY_XATTR_HIDE))
-        return true;
-    return hide_overlay_xattrs("");
-}
-
 bool set_maps_spoof(bool enable) {
     sumh_maps_spoof_arg arg = {};
     arg.enable = enable ? 1 : 0;

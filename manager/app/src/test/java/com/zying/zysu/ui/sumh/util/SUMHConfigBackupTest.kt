@@ -39,8 +39,6 @@ class SUMHConfigBackupTest {
         for (config in listOf(
             JSONObject().put("unknown", true),
             JSONObject().put("debug", "true"),
-            JSONObject().put("mirror_img_size_mb", 1.5),
-            JSONObject().put("mount_backend", "invalid"),
             JSONObject().put("partitions", JSONArray().put("system").put("system")),
             JSONObject().put("kernel_build_release", "bad release"),
         )) assertFailsWith<Exception> { SUMHConfigBackup.parse(backup(config)) }

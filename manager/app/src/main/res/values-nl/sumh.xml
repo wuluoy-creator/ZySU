@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sumh_absolute_path">Voer een absoluut pad in</string>
     <string name="sumh_apply_failed">De opgeslagen configuratie is nog niet op de kernel toegepast</string>
-    <string name="sumh_backend_enable_desc">De koppelplanner toestaan deze backend te gebruiken</string>
     <string name="sumh_check_conflicts">Koppelconflicten controleren</string>
     <string name="sumh_debug">Foutopsporingslogboek</string>
     <string name="sumh_debug_desc">Extra SUMHP-foutopsporingsinformatie uitvoeren</string>
     <string name="sumh_external_mount">Koppelingen worden beheerd door %1$s. De ingebouwde koppelopties hebben geen effect.</string>
     <string name="sumh_filter_active">SUMH is actief</string>
     <string name="sumh_filter_all">Alle</string>
-    <string name="sumh_fs_type_auto">Automatisch</string>
-    <string name="sumh_fs_type_erofs">EROFS-image</string>
-    <string name="sumh_fs_type_ext4">EXT4-image</string>
-    <string name="sumh_fs_type_title">Opslagbestandssysteem</string>
-    <string name="sumh_fs_type_tmpfs">Tmpfs (RAM)</string>
-    <string name="sumh_global_override">Globale overschrijving: %1$s</string>
     <string name="sumh_hide_aggressive">Agressief</string>
     <string name="sumh_hide_normal">Normaal</string>
-    <string name="sumh_info_active_mounts">Actieve koppelingen:</string>
     <string name="sumh_info_kernel">Kernel</string>
     <string name="sumh_kernel_debug">Kernel-foutopsporing</string>
     <string name="sumh_kernel_debug_desc">Schakel het foutopsporingslogboek van de SUMH-kernel in</string>
@@ -38,20 +29,10 @@
     <string name="sumh_logs_kernel">Kernel-logboek</string>
     <string name="sumh_logs_search">Logboeken doorzoeken</string>
     <string name="sumh_logs_actions">Logboekacties</string>
-    <string name="sumh_mirror_path">Koppelbasis / spiegelpad</string>
-    <string name="sumh_mirror_path_desc">Laat leeg om SUMHP automatisch de map te laten kiezen.</string>
     <string name="sumh_mismatch_default">Protocolmismatch gedetecteerd. Werk de kernel of module bij.</string>
-    <string name="sumh_mount_config">Koppelconfiguratie</string>
     <string name="sumh_mount_filter">Koppelmodi filteren</string>
-    <string name="sumh_mount_mode">Koppelmodus</string>
-    <string name="sumh_mount_mode_auto">Automatisch</string>
     <string name="sumh_mount_mode_sumh">SUMH</string>
-    <string name="sumh_mount_mode_magic">Magic</string>
     <string name="sumh_mount_mode_none">Geen</string>
-    <string name="sumh_mount_mode_overlay">Overlay</string>
-    <string name="sumh_mount_total">Modulekoppelingen</string>
-    <string name="sumh_mountsource">OverlayFS-koppelbron</string>
-    <string name="sumh_mountsource_invalid">De naam mag niet leeg zijn en geen witruimte, backslashes of besturingstekens bevatten.</string>
     <string name="sumh_no_conflicts">Geen koppelconflicten gevonden</string>
     <string name="sumh_retry_apply">Opnieuw toepassen</string>
     <string name="sumh_rule_maps_spoof">Vervals ino/dev/pathname in /proc/pid/maps</string>
@@ -72,10 +53,7 @@
     <string name="sumh_status_kernel_too_old">Kernel te oud</string>
     <string name="sumh_status_module_too_old">De protocolversie van de beheerder is te oud. Werk de beheerder bij.</string>
     <string name="sumh_status_not_present">Niet aanwezig</string>
-    <string name="sumh_strategy_magic_mount">Magic Mount</string>
     <string name="sumh_strategy_not_mounted">Niet gekoppeld</string>
-    <string name="sumh_tempdir">Tijdelijk koppelpunt</string>
-    <string name="sumh_tempdir_desc">Basispad voor tijdelijke koppelingen (laat leeg voor automatisch)</string>
     <string name="sumh_title">SUMH-configuratie</string>
     <string name="sumh_toast_load_error">Fout bij het laden van gegevens: %s</string>
     <string name="sumh_user_hide_add">Toevoegen</string>

@@ -31,8 +31,7 @@ private fun SUMHSampleCard(sample: Int, modifier: Modifier) {
             else -> "1"
         },
         systemInfo = Controller.SystemInfo(
-            kernel = "6.12.52-android16", mountBase = "none",
-            activeMounts = emptyList(), sumhModuleIds = emptyList(),
+            kernel = "6.12.52-android16", sumhModuleIds = emptyList(),
             sumhMismatch = sample == 5, mismatchMessage = null,
             viewsEnabled = when (sample) { 1 -> false; 2 -> null; else -> true },
         ),
