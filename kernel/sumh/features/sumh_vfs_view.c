@@ -412,7 +412,7 @@ static size_t sumh_view_ns_mount_count(struct mnt_namespace *ns)
 	struct mount *mnt, *node;
 
 	rbtree_postorder_for_each_entry_safe(mnt, node, &ns->mounts, mnt_node)
-		count++;
+	    count++;
 #else
 	struct mount *mnt;
 
@@ -473,8 +473,8 @@ static int sumh_view_classify_rows(struct mnt_namespace *ns,
 			goto out;
 		}
 		/* Mounts unreachable from the reader's root are absent from the
-		 * native table as well; treat them visible so one odd mount never
-		 * disables the whole projection. */
+		 * native table as well; treat them visible so one odd mount
+		 * never disables the whole projection. */
 		if (ret == SEQ_SKIP) {
 			rows[count].state = SUMH_VIEW_VISIBLE;
 		} else if (ret) {
@@ -534,10 +534,10 @@ static int sumh_view_propagate(struct sumh_view_row *rows, size_t count)
 
 		while (row && row->state == SUMH_VIEW_UNVISITED) {
 			row->state = SUMH_VIEW_VISITING;
-			row = row->id == row->parent
-				      ? NULL
-				      : sumh_view_row_find(rows, count,
-							  row->parent);
+			row =
+			    row->id == row->parent
+				? NULL
+				: sumh_view_row_find(rows, count, row->parent);
 		}
 		if (row && row->state == SUMH_VIEW_VISITING)
 			return -EINVAL;
@@ -585,15 +585,15 @@ sumh_view_hidden_set_build(struct mnt_namespace *ns, const struct path *root)
 			rows = grown;
 			capacity = count;
 		}
-		ret = sumh_view_classify_rows(ns, root, rows, capacity,
-					      SUMH_VIEW_STACK_SIZE,
-					      &overflowed);
+		ret =
+		    sumh_view_classify_rows(ns, root, rows, capacity,
+					    SUMH_VIEW_STACK_SIZE, &overflowed);
 		/* A line exceeded the stack buffer; rerun the whole pass
 		 * with the large buffer. */
 		if (!ret && overflowed)
-			ret = sumh_view_classify_rows(
-			    ns, root, rows, capacity, SUMH_VIEW_LINE_MAX,
-			    &overflowed);
+			ret = sumh_view_classify_rows(ns, root, rows, capacity,
+						      SUMH_VIEW_LINE_MAX,
+						      &overflowed);
 		up_read(sumh_namespace_sem);
 		if (ret <= 0 || overflowed)
 			goto out_null;
@@ -907,8 +907,10 @@ static SUMH_NOCFI long sumh_view_sys_statx(const struct pt_regs *regs)
 		    (kbuf.stx_mask & STATX_MNT_ID_UNIQUE))
 			kbuf.stx_mnt_id =
 			    real_mount(proj.projected.mnt)->mnt_id_unique;
-		else if ((mask & STATX_MNT_ID) && (kbuf.stx_mask & STATX_MNT_ID))
-			kbuf.stx_mnt_id = real_mount(proj.projected.mnt)->mnt_id;
+		else if ((mask & STATX_MNT_ID) &&
+			 (kbuf.stx_mask & STATX_MNT_ID))
+			kbuf.stx_mnt_id =
+			    real_mount(proj.projected.mnt)->mnt_id;
 		else
 			goto out_paths;
 		if (copy_to_user(buffer, &kbuf, sizeof(kbuf)))
@@ -1300,9 +1302,9 @@ static SUMH_NOCFI int sumh_view_do_statx(int dfd, struct filename *filename,
 			    real_mount(proj.projected.mnt)->mnt_id_unique;
 		else
 #endif
-		    if ((mask & STATX_MNT_ID) &&
-			(kbuf.stx_mask & STATX_MNT_ID))
-			kbuf.stx_mnt_id = real_mount(proj.projected.mnt)->mnt_id;
+		    if ((mask & STATX_MNT_ID) && (kbuf.stx_mask & STATX_MNT_ID))
+			kbuf.stx_mnt_id =
+			    real_mount(proj.projected.mnt)->mnt_id;
 		else
 			goto out_paths;
 		if (copy_to_user(buffer, &kbuf, sizeof(kbuf)))
@@ -1338,7 +1340,8 @@ int sumh_view_projected_mount_ids(struct path *path, u64 *mnt_id_out,
 	*mnt_id_out = real_mount(proj.projected.mnt)->mnt_id;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 	if (mnt_id_unique_out)
-		*mnt_id_unique_out = real_mount(proj.projected.mnt)->mnt_id_unique;
+		*mnt_id_unique_out =
+		    real_mount(proj.projected.mnt)->mnt_id_unique;
 #endif
 	sumh_view_proj_put(&proj);
 	return 0;
@@ -1408,16 +1411,16 @@ sumh_view_sys_name_to_handle_at(const struct pt_regs *regs)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0) &&                          \
     defined(AT_HANDLE_MNT_ID_UNIQUE)
 		if (flag & AT_HANDLE_MNT_ID_UNIQUE) {
-			if (put_user(
-				(u64)real_mount(proj.projected.mnt)
-				    ->mnt_id_unique,
-				(u64 __user *)mnt_id_ptr))
+			if (put_user((u64)real_mount(proj.projected.mnt)
+					 ->mnt_id_unique,
+				     (u64 __user *)mnt_id_ptr))
 				goto out_paths;
 		} else
 #endif
 		{
-			if (put_user((int)real_mount(proj.projected.mnt)->mnt_id,
-				     (int __user *)mnt_id_ptr))
+			if (put_user(
+				(int)real_mount(proj.projected.mnt)->mnt_id,
+				(int __user *)mnt_id_ptr))
 				goto out_paths;
 		}
 	}
@@ -1559,8 +1562,8 @@ int sumh_vfs_view_init(void)
 		sumh_view_getattr_registered = !ret;
 		WRITE_ONCE(sumh_getattr_ready, !ret);
 	}
-	WRITE_ONCE(sumh_view_ids_ready,
-		   READ_ONCE(sumh_statfs_ready) || READ_ONCE(sumh_getattr_ready));
+	WRITE_ONCE(sumh_view_ids_ready, READ_ONCE(sumh_statfs_ready) ||
+					    READ_ONCE(sumh_getattr_ready));
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 	if (sumh_view_sys_statx_orig && sumh_filename_lookup &&
 	    sumh_namespace_sem && sumh_proc_proxy_registered &&

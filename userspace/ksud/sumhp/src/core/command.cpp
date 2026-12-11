@@ -1381,9 +1381,7 @@ std::string operation_description(const std::vector<std::string>& args) {
         std::string error;
         if (parse_json(args[2], patch, error) && patch.is_object()) {
             result += " keys=";
-            const std::set<std::string> public_values = {"debug",
-                                                         "verbose",
-                                                         "enable_kernel_debug",
+            const std::set<std::string> public_values = {"debug", "verbose", "enable_kernel_debug",
                                                          "enable_maps_spoof",
                                                          "enable_kernel_build_spoof"};
             for (const auto& item : patch.o) {

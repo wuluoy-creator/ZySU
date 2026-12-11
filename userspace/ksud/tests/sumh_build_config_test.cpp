@@ -359,13 +359,20 @@ void test_builtin_protections_have_no_configuration() {
     Config config;
     std::string error;
     const auto defaults = json::parse(default_config_json());
-    const std::vector<std::string> retired_keys = {"enable_stealth", "enable_mount_hide",
+    const std::vector<std::string> retired_keys = {"enable_stealth",
+                                                   "enable_mount_hide",
                                                    "enable_overlay_xattr_hide",
-                                                   "enable_statfs_spoof", "mount_hide_mode",
-                                                   "mount_backend", "overlayfs_enabled",
-                                                   "magic_mount_enabled", "mountsource",
-                                                   "work_dir", "mirror_dir", "fs_type",
-                                                   "mirror_img_size_mb", "overlay_writable"};
+                                                   "enable_statfs_spoof",
+                                                   "mount_hide_mode",
+                                                   "mount_backend",
+                                                   "overlayfs_enabled",
+                                                   "magic_mount_enabled",
+                                                   "mountsource",
+                                                   "work_dir",
+                                                   "mirror_dir",
+                                                   "fs_type",
+                                                   "mirror_img_size_mb",
+                                                   "overlay_writable"};
     JsonValue legacy = JsonValue::object();
     for (const auto& key : retired_keys) {
         assert(!defaults.find(key));

@@ -93,9 +93,8 @@ int main() {
     assert(fsutil::module_partition_alias(module / "system/vendor") == module / "vendor");
 
     // Non-canonical destinations and wrong parents are never followed.
-    for (const auto& destination :
-         {fs::path("../missing"), fs::path("../product"), fs::path("vendor"),
-          fs::path("../system/vendor")}) {
+    for (const auto& destination : {fs::path("../missing"), fs::path("../product"),
+                                    fs::path("vendor"), fs::path("../system/vendor")}) {
         fixture::links[fixture::key(module / "system/vendor")] = destination;
         assert(!fsutil::module_partition_alias(module / "system/vendor"));
     }

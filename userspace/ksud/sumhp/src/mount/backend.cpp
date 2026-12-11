@@ -154,8 +154,7 @@ struct ModuleConfigRecord {
 using ModuleConfiguration = std::map<std::string, ModuleConfigRecord>;
 
 bool valid_module_mode(const std::string& mode, bool path_rule = false) {
-    return mode == "auto" || mode == "sumh" || mode == "none" ||
-           (path_rule && mode == "hide");
+    return mode == "auto" || mode == "sumh" || mode == "none" || (path_rule && mode == "hide");
 }
 
 // Persisted configurations from the OverlayFS/Magic Mount era used these
@@ -229,8 +228,7 @@ bool parse_module_rules_value(const JsonValue& value, std::vector<ModuleRule>& r
             error = "invalid saved module path";
             return false;
         }
-        const std::string rule_mode =
-            strict ? mode->s : normalized_legacy_mode(mode->s);
+        const std::string rule_mode = strict ? mode->s : normalized_legacy_mode(mode->s);
         if (!valid_module_mode(rule_mode, true)) {
             error = "invalid saved module mode";
             return false;

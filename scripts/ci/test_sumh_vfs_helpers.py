@@ -37,9 +37,6 @@ typedef _Bool bool;
 #define NULL ((void *)0)
 #define SUMH_NOCFI
 #define CHECK(test) do { if (!(test)) return __LINE__; } while (0)
-#define offsetof(type, member) __builtin_offsetof(type, member)
-#define container_of(ptr, type, member) \
-    ((type *)((char *)(ptr) - offsetof(type, member)))
 void *memset(void *dst, int value, size_t n) {
     char *d = dst; for (size_t i = 0; i < n; i++) d[i] = value; return dst;
 }
@@ -90,13 +87,6 @@ struct sumh_view_proj {
     bool changed;
     bool hidden;
 };
-struct sumh_view_hidden_set { unsigned long long generation; };
-static struct sumh_view_hidden_set fake_set;
-static unsigned int hidden_ids[8];
-static int hidden_count;
-static int set_generation = 2;
-static int set_available = 1;
-static int flip_on_hit;
 static unsigned long long ksu_mount_policy_generation(void) {
     return (unsigned long long)set_generation;
 }
@@ -135,15 +125,20 @@ struct mount {
     int mnt_id_unique;
     int refs;
 };
+struct path { struct vfsmount *mnt; void *dentry; };
+struct sumh_view_hidden_set { unsigned long long generation; };
 static struct super_block sb_visible, sb_hidden, sb_nested;
 static char allocation[65536];
+static struct sumh_view_hidden_set fake_set;
+static unsigned int hidden_ids[8];
+static int hidden_count, set_generation, set_available, flip_on_hit;
 static struct mount *real_mount(struct vfsmount *m);
 static void path_get(struct path *p);
 static void path_put(struct path *p);
 """
 MOUNT_MODEL = r"""
 static struct mount *real_mount(struct vfsmount *m) {
-    return container_of(m, struct mount, mnt);
+    return (struct mount *)((char *)m - __builtin_offsetof(struct mount, mnt));
 }
 static void path_get(struct path *p) { real_mount(p->mnt)->refs++; }
 static void path_put(struct path *p) {
@@ -354,7 +349,6 @@ def statfs_source():
 #define KERNEL_VERSION(a, b, c) (((a) << 16) | ((b) << 8) | (c))
 #define LINUX_VERSION_CODE KERNEL_VERSION(6, 6, 0)
 struct sumh_view_guard { int unused; };
-struct path { struct vfsmount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
@@ -579,7 +573,6 @@ typedef unsigned int u32;
 #define STATX_BASIC_STATS 1
 #define AT_STATX_SYNC_AS_STAT 2
 struct sumh_view_guard { int unused; };
-struct path { struct vfsmount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
@@ -804,7 +797,6 @@ struct filename { int unused; };
 struct fd { unsigned long word; };
 static bool fd_empty(struct fd f) { return !f.word; }
 struct sumh_view_guard { int unused; };
-struct path { struct vfsmount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
@@ -1061,7 +1053,6 @@ typedef unsigned long long u64;
 #define READ_ONCE(v) (v)
 #define CONFIG_ARM64
 struct sumh_view_guard { int unused; };
-struct path { struct vfsmount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
@@ -1183,7 +1174,6 @@ typedef unsigned long long u64;
 #define STATX_MNT_ID 0x1000
 #define KERNEL_VERSION(a, b, c) (((a) << 16) | ((b) << 8) | (c))
 #define LINUX_VERSION_CODE KERNEL_VERSION(6, 12, 0)
-struct path { struct vfsmount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
@@ -1372,7 +1362,6 @@ typedef unsigned long long u64;
 #define STATX_MNT_ID_UNIQUE 0x4000
 struct filename { int unused; };
 struct sumh_view_guard { int unused; };
-struct path { struct vfsmount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
@@ -1599,7 +1588,6 @@ struct filename { int unused; };
 struct fd { unsigned long word; };
 static bool fd_empty(struct fd f) { return !f.word; }
 struct sumh_view_guard { int unused; };
-struct path { struct vfsmount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
@@ -1852,7 +1840,6 @@ typedef unsigned int u32;
 struct filename { const char *name; };
 struct fd { struct file *file; };
 struct sumh_view_guard { int unused; };
-struct path { struct vfsmount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };
@@ -2063,7 +2050,6 @@ typedef unsigned int u32;
 #define SUMH_VIEW_LINE_MAX 128
 #define SUMH_VIEW_MAX_DEPTH 8
 #define READ_ONCE(v) (v)
-struct path { struct vfsmount *mnt; void *dentry; };
 struct fs_struct { struct path root; };
 struct nsproxy { void *mnt_ns; };
 struct task_struct { struct fs_struct *fs; struct nsproxy *nsproxy; void *mm; };

@@ -653,8 +653,7 @@ int validate(const Command& command, const std::vector<std::string>& operands,
         }
         if ((path == "sumhp module set-mode" || path == "sumhp module configure") &&
             !one_of(operands[1], "auto|sumh|none"))
-            return bad("invalid mount mode '" + operands[1] +
-                       "'; expected auto, sumh or none");
+            return bad("invalid mount mode '" + operands[1] + "'; expected auto, sumh or none");
         if (path == "sumhp module configure") {
             json::Value rules;
             std::string error;
@@ -662,8 +661,7 @@ int validate(const Command& command, const std::vector<std::string>& operands,
                 return bad("invalid module rules JSON: " +
                            (error.empty() ? std::string("expected an array") : error));
         }
-        if (path == "sumhp module add-rule" &&
-            !one_of(operands[2], "auto|sumh|none|hide"))
+        if (path == "sumhp module add-rule" && !one_of(operands[2], "auto|sumh|none|hide"))
             return bad("invalid rule mode '" + operands[2] +
                        "'; expected auto, sumh, none or hide");
         if (path == "sumhp sumh maps-spoof" && !one_of(operands[0], "off|on"))
@@ -690,8 +688,7 @@ int validate(const Command& command, const std::vector<std::string>& operands,
                     return bad("invalid maps value '" + operands[i] +
                                "'; expected an unsigned integer");
         }
-        if (path.rfind("sumhp module ", 0) == 0 && !operands.empty() &&
-            !identifier(operands[0]))
+        if (path.rfind("sumhp module ", 0) == 0 && !operands.empty() && !identifier(operands[0]))
             return bad("invalid module ID '" + operands[0] + "'");
     }
     if (command.usage.find("<ABSOLUTE-PATH>") != std::string_view::npos && path != "su-path set") {
