@@ -214,9 +214,10 @@ int main() {
     using sumhp::mount::mount_all_enabled;
     using sumhp::mount::refresh_sumh_modules;
     const sumhp::Config config;
-    fixture_dir = fs::temp_directory_path() /
-                  (fs::path("sumh-backend-") +
-                   std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fixture_dir =
+        fs::temp_directory_path() /
+        fs::path("sumh-backend-" +
+                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
 
     // Invalid saved configuration must fail before touching live mappings or
     // marking this boot as mounted; replay cannot silently discard path rules.
@@ -308,9 +309,11 @@ int main() {
     }
 
     // A preflight failure happens before this boot is claimed: no cleanup,
-    // no counter bump, and the saved replay plan survives.
+    // no counter bump, and the saved replay plan survives. The preflight is
+    // the prepare_modules compile step, so fail that, not the later
+    // runtime-state reset.
     reset();
-    prepare_ok = false;
+    compile_ok = false;
     assert(!mount_all_enabled(config).ok);
     assert(reset_calls == 0 && mount_calls == 0 && attempts == 0);
     assert(replayable == std::vector<std::string>{"owned"});

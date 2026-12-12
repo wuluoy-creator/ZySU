@@ -1168,7 +1168,9 @@ void test_maps_lifecycle_and_config_wrapper() {
     replay_ok = false;
     replay_calls = 0;
     assert(apply_config_file() != 0 && replay_calls == 1);
-    assert(feature_reset_calls == 1);
+    /* A failed replay reports the error and stops; it must not tear down
+     * unrelated feature state the way the old outer cleanup did. */
+    assert(feature_reset_calls == 0);
     replay_ok = true;
     assert(apply_config_file() == 0 && replay_calls == 2);
     replay_pending = false;

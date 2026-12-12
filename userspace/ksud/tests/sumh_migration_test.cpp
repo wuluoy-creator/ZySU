@@ -81,13 +81,15 @@ bool marker_matches_current_boot(const fs::path& path) {
 }  // namespace sumhp
 
 int main() {
-    const auto root = fs::temp_directory_path() /
-                      (fs::path("sumh-migration-test-") +
-                       std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const auto root =
+        fs::temp_directory_path() /
+        fs::path("sumh-migration-test-" +
+                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto legacy = root / "kagami";
     const auto current = root / "sumhp";
     const auto reset = [&] {
-        fs::remove_all(root);
+        std::error_code ignored;
+        fs::remove_all(root, ignored);
         fs::create_directories(current / "run");
         fail_write = false;
         fail_sync = false;
@@ -131,7 +133,10 @@ int main() {
     assert(fs::exists(legacy / "mirror.img"));
     assert(fs::exists(legacy));
     const auto canonical = get(current / "config.json");
-    fs::remove_all(legacy);
+    {
+        std::error_code ignored;
+        fs::remove_all(legacy, ignored);
+    }
     put(legacy / "config.json", R"({"mount_backend":"magic"})");
     assert(sumhp::migrate_legacy_state(legacy, current, error));
     assert(get(current / "config.json") == canonical);
@@ -212,6 +217,9 @@ int main() {
     assert(!sumhp::migrate_legacy_state(legacy, current, error));
     assert(!fs::exists(current / "config.json"));
 
-    fs::remove_all(root);
+    {
+        std::error_code ignored;
+        fs::remove_all(root, ignored);
+    }
     std::cout << "SUMHP configuration migration tests passed\n";
 }

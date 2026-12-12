@@ -74,7 +74,7 @@ bool write_file_atomic(const realfs::path& path, const std::string& content) {
 
 namespace sumhp {
 namespace fs = fixture;
-bool read_config_file(Config& config, std::string& error) {
+bool read_config_file(Config&, std::string& error) {
     errno = config_error;
     if (config_ok) {
         return true;

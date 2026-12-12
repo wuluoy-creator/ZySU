@@ -77,8 +77,12 @@ def main():
         end = source.index("\nMountReport mount_all_enabled(", begin)
         (build / "sumh_backend_selection_under_test.inc").write_text(source[begin:end])
         begin = source.index("namespace {\nstruct ModuleConfigRecord")
-        end = source.index("\nbool valid_module_id(", begin)
-        (build / "sumh_module_config_under_test.inc").write_text(source[begin:end])
+        # End before module_has_content/sumh_usable: only the production
+        # callers (mounted above this span) use those, and the test stubs
+        # replace them. Close the anonymous namespace manually.
+        end = source.index("\nbool module_has_content(", begin)
+        (build / "sumh_module_config_under_test.inc").write_text(
+            source[begin:end] + "\n}  // namespace\n")
         begin = source.index("bool apply_sumh_features(")
         end = source.index("\n}  // namespace", begin)
         (build / "sumh_backend_features_under_test.inc").write_text(source[begin:end])
