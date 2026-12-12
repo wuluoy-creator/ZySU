@@ -243,8 +243,8 @@ int lstat(const fs::path::value_type* name, struct stat* st) {
 fs::path active_file() {
     return fixture::root / "run" / "active";
 }
-bool write_boot_marker(const fs::path& path) {
-    std::ofstream(path) << "active";
+bool write_boot_marker(const fs::path& path, const std::string& detail) {
+    std::ofstream(path) << "active\n" << detail;
     return true;
 }
 #include "sumh_planner_under_test.inc"
@@ -435,7 +435,7 @@ int main() {
     assert(prepare_modules(modules, config, saved, plan, error));
     fixture::opaque.clear();
     fixture::metadata_errors.insert(fixture::key(fixture::root / "m/vendor/etc/a"));
-    assert(!prepare_modules(modules, config, {}, plan, error));
+    assert(!prepare_modules(modules, config, {}, plan, error, true));
     fixture::metadata_errors.clear();
     const auto previous_hide = plan.hide;
     fixture::resolution_errors["/system/vendor/etc"] =
@@ -455,6 +455,28 @@ int main() {
     fixture::links[fixture::key(fixture::root / "m/vendor")] = "../elsewhere";
     assert(!prepare_modules(modules, config, {}, plan, error));
     assert(error.find("real directory") != std::string::npos && fixture::operations.empty());
+
+    // Reject the incompatible module as a unit, including its already compiled
+    // system partition and explicit rules. Retain the other module.
+    for (bool opaque : {false, true}) {
+        fixture::reset();
+        fixture::file("good/system/healthy");
+        fixture::file("m/system/partially_compiled");
+        fixture::file("m/vendor/etc/sub/item");
+        if (opaque)
+            fixture::opaque.insert(fixture::key(fixture::root / "m/vendor/etc/sub"));
+        else
+            fixture::file("m/vendor/etc/sub/.replace");
+        const std::vector<ModuleEntry> mixed{{"good", fixture::root / "good"}, modules.front()};
+        assert(prepare_modules(mixed, config, {{"m", {{"/system/omit", "hide"}}}}, plan, error,
+                               true));
+        assert(error.empty() && plan.rejected_replacements.size() == 1);
+        assert(plan.rejected_replacements.front().find("m: unsupported") == 0);
+        assert(plan.modules.size() == 1 && plan.modules.front().id == "good");
+        assert(plan.active_ids == std::vector<std::string>{"good"});
+        assert(plan.hide.empty() && plan.mappings.size() == 1);
+        assert(plan.mappings.front().path == "/system/healthy" && fixture::operations.empty());
+    }
 
     // Installer-created relative aliases are compiled only through /vendor.
     fixture::reset();

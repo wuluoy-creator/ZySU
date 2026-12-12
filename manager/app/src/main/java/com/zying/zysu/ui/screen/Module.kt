@@ -1235,8 +1235,7 @@ fun ModuleItem(
                             if (!isHideTagRow) {
                                 if (module.metamodule) ModuleTag("META")
                                 if (showMountStrategy) {
-                                    val strategy = if (mountInfo.mode == "none") "none" else mountInfo.strategy
-                                    ModuleTag(stringResource(when (strategy) {
+                                    ModuleTag(stringResource(when (mountInfo.strategy) {
                                         "sumh" -> R.string.sumh_mount_mode_sumh
                                         else -> R.string.sumh_strategy_not_mounted
                                     }))

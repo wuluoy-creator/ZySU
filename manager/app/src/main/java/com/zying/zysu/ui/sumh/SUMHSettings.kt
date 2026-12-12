@@ -82,6 +82,14 @@ internal fun SettingsTab(
                                 color = CouiTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                    SettingSwitch(
+                        stringResource(R.string.sumh_module_mount_enabled),
+                        stringResource(R.string.sumh_module_mount_enabled_desc),
+                        config.moduleMountEnabled,
+                        { onConfigChanged(config.copy(moduleMountEnabled = it)) },
+                        mountEnabled && config.canSetModuleMount,
+                        AppGlyph.Layers,
+                    )
                     PartitionEditor(config.partitions, mountEnabled) {
                         onConfigChanged(config.copy(partitions = it))
                     }

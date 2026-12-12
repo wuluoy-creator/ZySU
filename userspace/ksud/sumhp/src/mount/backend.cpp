@@ -88,6 +88,16 @@ void write_boot_attempts(int n) {
 }
 }  // namespace
 
+fs::path hot_unmount_marker(const std::string& id) {
+    return runtime_data_dir() / "run" / "hot_unmounted" / id;
+}
+
+bool module_hot_unmounted(const std::string& id) {
+    const auto path = hot_unmount_marker(id);
+    std::error_code ec;
+    return fs::is_regular_file(fs::symlink_status(path, ec)) && marker_matches_current_boot(path);
+}
+
 std::vector<ModuleEntry> enumerate_mountable_modules() {
     std::vector<ModuleEntry> out;
     const fs::path root = runtime_modules_dir();
@@ -104,8 +114,7 @@ std::vector<ModuleEntry> enumerate_mountable_modules() {
             continue;
         }
         if (fs::exists(p / "disable", ec) || fs::exists(p / "remove", ec) ||
-            fs::exists(p / "skip_mount", ec) ||
-            fs::exists(runtime_data_dir() / "run" / "hot_unmounted" / p.filename(), ec)) {
+            fs::exists(p / "skip_mount", ec) || module_hot_unmounted(p.filename().string())) {
             continue;
         }
         out.push_back({p.filename().string(), p});
@@ -471,8 +480,8 @@ bool sumh_usable() {
 }  // namespace
 
 std::string resolve_module_backend(const ModuleEntry& m, const Config& config,
-                                   const ModuleModeMap& modes, bool allow_sumh) {
-    if (!module_has_content(m, config)) {
+                                   const ModuleModeMap& modes) {
+    if (!config.module_mount_enabled || !module_has_content(m, config)) {
         return "none";  // no managed-partition tree → contributes no mounts
     }
     std::string mode = "auto";
@@ -483,7 +492,7 @@ std::string resolve_module_backend(const ModuleEntry& m, const Config& config,
     if (mode == "none") {
         return "none";
     }
-    return allow_sumh && sumh_usable() ? "sumh" : "none";
+    return sumh_usable() ? "sumh" : "none";
 }
 
 MountReport mount_all_enabled(const Config& config) {
@@ -491,18 +500,26 @@ MountReport mount_all_enabled(const Config& config) {
     fsutil::mlog("mount plan begin config=" + runtime_config_file().string());
     ModuleModeMap modes;
     ModuleRuleMap rules;
-    if (!load_module_configuration(modes, rules, report.detail)) {
+    if (config.module_mount_enabled && !load_module_configuration(modes, rules, report.detail)) {
         fsutil::mlog(report.detail, logging::Level::Error);
         return report;
     }
 
     if (!::sumhp::sumh::is_available()) {
-        report.detail = "SUMH is unavailable; refusing module mount-all";
-        fsutil::mlog(report.detail, logging::Level::Error);
+        if (!config.module_mount_enabled) {
+            report.ok = report.skipped = true;
+            report.backend = "none";
+            report.detail = "built-in module mounting is disabled by configuration";
+            fsutil::mlog(report.detail);
+        } else {
+            report.detail = "SUMH is unavailable; refusing module mount-all";
+            fsutil::mlog(report.detail, logging::Level::Error);
+        }
         return report;
     }
 
-    const auto modules = enumerate_mountable_modules();
+    const auto modules = config.module_mount_enabled ? enumerate_mountable_modules()
+                                                     : std::vector<ModuleEntry>{};
     report.modules = static_cast<int>(modules.size());
 
     // SUMH is the only mount capability: every module with managed-partition
@@ -522,7 +539,7 @@ MountReport mount_all_enabled(const Config& config) {
     if (!fsutil::run_in_init_mount_ns(
             [&]() {
                 sumh::ModuleMountPlan plan;
-                return sumh::prepare_modules(sumh_set, config, rules, plan, report.detail);
+                return sumh::prepare_modules(sumh_set, config, rules, plan, report.detail, true);
             },
             report.detail)) {
         fsutil::mlog("sumh: mount preflight failed: " + report.detail, logging::Level::Error);
@@ -548,7 +565,7 @@ MountReport mount_all_enabled(const Config& config) {
         if (!cleanup_ok) {
             fsutil::mlog("sumh: bootloop cleanup failed: " + error, logging::Level::Error);
         }
-        report.ok = cleanup_ok;
+        report.ok = report.skipped = cleanup_ok;
         report.detail =
             cleanup_ok ? "mounting disabled by bootloop protection; run 'ksud sumhp recovery reset'"
                        : "mounting disabled, but SUMH cleanup failed (see controller log)";
@@ -562,7 +579,7 @@ MountReport mount_all_enabled(const Config& config) {
             fsutil::mlog("sumh: bootloop cleanup failed: " + error, logging::Level::Error);
         }
         std::ofstream(recovery_disabled_file().string(), std::ios::trunc).put('\n');
-        report.ok = cleanup_ok;
+        report.ok = report.skipped = cleanup_ok;
         report.detail =
             cleanup_ok
                 ? "bootloop protection tripped after " + std::to_string(attempts) +
@@ -578,10 +595,15 @@ MountReport mount_all_enabled(const Config& config) {
         sumh_rules_ok = fsutil::run_in_init_mount_ns(
             [&]() {
                 sumh::ModuleMountPlan plan;
-                if (!sumh::prepare_modules(sumh_set, config, rules, plan, error))
+                if (!sumh::prepare_modules(sumh_set, config, rules, plan, error, true))
                     return false;
-                if (sumh::reset_runtime_state(error) && sumh::apply_modules(plan))
-                    return true;
+                for (const auto& rejection : plan.rejected_replacements)
+                    fsutil::mlog("sumh: skipping module " + rejection, logging::Level::Warning);
+                if (sumh::reset_runtime_state(error) && sumh::apply_modules(plan)) {
+                    if (sumh::record_replayable_mappings(plan.modules))
+                        return true;
+                    error = "failed to commit the boot mapping plan";
+                }
                 std::string cleanup_error;
                 (void)sumh::reset_runtime_state(cleanup_error);
                 if (error.empty())
@@ -589,14 +611,9 @@ MountReport mount_all_enabled(const Config& config) {
                 return false;
             },
             error);
-        if (!sumh_rules_ok)
-            fsutil::mlog("sumh: rebuild failed: " + error, logging::Level::Error);
-        if (sumh_rules_ok && !sumh_set.empty() && !sumh::record_replayable_mappings(sumh_set)) {
-            sumh_rules_ok = false;
-            (void)sumh::reset_runtime_state(error);
-            fsutil::mlog("sumh: failed to commit the boot mapping plan", logging::Level::Error);
-        }
-        if (!sumh_rules_ok || sumh_set.empty()) {
+        if (!sumh_rules_ok) {
+            report.detail = "SUMH rebuild failed: " + error;
+            fsutil::mlog(report.detail, logging::Level::Error);
             sumh::clear_replayable_mappings();
         }
     }
@@ -616,10 +633,25 @@ MountReport mount_all_enabled(const Config& config) {
     }
     const bool ok = features_ok && sumh_rules_ok;
 
-    report.backend = "sumh(" + std::to_string(sumh_set.size()) + ")";
+    const auto accepted = sumh_rules_ok ? sumh::replayable_module_ids().size() : 0;
+    report.skipped_replacements = sumh_rules_ok && accepted < sumh_set.size()
+                                      ? sumh_set.size() - accepted
+                                      : 0;
+    report.backend = config.module_mount_enabled ? "sumh(" + std::to_string(accepted) + ")" : "none";
     report.ok = ok;
+    report.skipped = ok && (!config.module_mount_enabled ||
+                            (accepted == 0 && report.skipped_replacements > 0));
     report.mounts = 0;  // SUMH redirects in-kernel; no mount points are created
-    report.detail = ok ? "ok" : "SUMH reported errors (see controller log)";
+    if (report.detail.empty()) {
+        if (!ok)
+            report.detail = "SUMH configuration could not be applied (see controller log)";
+        else if (!config.module_mount_enabled)
+            report.detail = "built-in module mounting is disabled by configuration";
+        else if (report.skipped_replacements != 0)
+            report.detail = "modules with directory replacement were skipped (see controller log)";
+        else
+            report.detail = "ok";
+    }
     fsutil::mlog("mount plan complete backend=" + report.backend + " modules=" +
                      std::to_string(report.modules) + " result=" + (ok ? "ok" : "failed"),
                  ok ? logging::Level::Info : logging::Level::Error);
@@ -633,7 +665,7 @@ bool unmount_all(const Config& config) {
 bool refresh_sumh_modules(const Config& config, bool* mappings_applied) {
     if (mappings_applied)
         *mappings_applied = false;
-    if (!sumh_usable()) {
+    if (!config.module_mount_enabled || !sumh_usable()) {
         return false;
     }
     const auto replayable = sumh::replayable_module_ids();

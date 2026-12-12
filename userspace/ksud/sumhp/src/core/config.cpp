@@ -73,12 +73,22 @@ std::string default_config_json() {
   "kernel_build_release": "",
   "kernel_build_version": "",
   "kernel_build_apply_stage": "post-fs-data",
+  "module_mount_enabled": true,
   "partitions": []
 }
 )";
 }
 
+static void migrate_module_mount_setting(JsonValue& config) {
+    const auto* backend = config.find("mount_backend");
+    if (!config.find("module_mount_enabled") && backend && backend->is_string() &&
+        backend->s == "none") {
+        config.o["module_mount_enabled"] = false;
+    }
+}
+
 void prune_config_fields(json::Value& config) {
+    migrate_module_mount_setting(config);
     static const auto defaults = json::parse(default_config_json());
     for (auto it = config.o.begin(); it != config.o.end();) {
         if (!defaults.find(it->first))
@@ -585,17 +595,17 @@ bool parse_config_json(const std::string& json, Config& config, std::string& err
         return false;
     }
 
+    migrate_module_mount_setting(root);
     // Validate these fields even when loading a manually edited config. Invalid
     // definitions must never be applied or silently replaced by an empty set.
-    JsonValue build_fields;
-    build_fields.type = JsonValue::Type::Object;
+    JsonValue checked_fields = JsonValue::object();
     for (const auto* key :
          {"enable_kernel_build_spoof", "kernel_build_release", "kernel_build_version",
-          "kernel_build_apply_stage", "enable_maps_spoof"}) {
+          "kernel_build_apply_stage", "enable_maps_spoof", "module_mount_enabled"}) {
         if (const auto* value = root.find(key))
-            build_fields.o[key] = *value;
+            checked_fields.o[key] = *value;
     }
-    if (!validate_config_patch(build_fields, error))
+    if (!validate_config_patch(checked_fields, error))
         return false;
     const bool build_enabled =
         json_bool_or(&root, "enable_kernel_build_spoof", config.enable_kernel_build_spoof);
@@ -632,6 +642,7 @@ bool parse_config_json(const std::string& json, Config& config, std::string& err
     config.kernel_build_apply_stage =
         json_string_or(&root, "kernel_build_apply_stage", config.kernel_build_apply_stage);
     config.partitions = json_string_array_or_empty(root.find("partitions"));
+    config.module_mount_enabled = json_bool_or(&root, "module_mount_enabled", true);
 
     return true;
 }

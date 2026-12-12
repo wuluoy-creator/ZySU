@@ -48,10 +48,14 @@ struct ModuleMountPlan {
     };
     std::vector<Mapping> mappings;
     std::set<std::string> hide;
+    std::vector<ModuleEntry> modules;
+    std::vector<std::string> active_ids;
+    std::vector<std::string> rejected_replacements;
 };
 
 bool prepare_modules(const std::vector<ModuleEntry>& modules, const Config& config,
-                     const ModuleRuleMap& rules, ModuleMountPlan& plan, std::string& error);
+                     const ModuleRuleMap& rules, ModuleMountPlan& plan, std::string& error,
+                     bool skip_replacements = false);
 bool apply_modules(const ModuleMountPlan& batch);
 
 // Compiles each enabled module's /data/adb/modules tree into ADD/MERGE/HIDE
@@ -66,6 +70,7 @@ bool mount_modules(const std::vector<ModuleEntry>& modules, const Config& config
 bool unmount_all(const Config& config);
 
 bool is_active();
+std::vector<std::string> active_module_ids();
 void invalidate_active_state();
 bool has_replayable_mappings();
 std::vector<std::string> replayable_module_ids();

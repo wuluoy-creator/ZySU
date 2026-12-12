@@ -28,8 +28,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="sumh-planner-") as temporary:
         build = Path(temporary)
         begin = header.index("struct ModuleMountPlan {")
-        end = header.index("\nbool prepare_modules(", begin)
-        body = header[begin:end]
+        end = header.index("\nbool apply_modules(", begin)
+        body = header[begin:end] + "\n"
         begin = source.index("bool path_matches_rule(")
         end = source.index("\nbool disable_kernel_features(", begin)
         body += source[begin:end]

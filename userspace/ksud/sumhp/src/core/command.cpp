@@ -210,7 +210,7 @@ bool read_mount_config(Config& config, std::string& error) {
 
 bool write_hot_mount_marker(const fs::path& marker, bool unmounted, std::string& error) {
     if (unmounted) {
-        if (ksud::write_file_atomic(marker, "\n"))
+        if (write_boot_marker(marker))
             return true;
         error = "write hot-mount state: " + std::string(std::strerror(errno ? errno : EIO));
         return false;
@@ -226,19 +226,20 @@ bool write_hot_mount_marker(const fs::path& marker, bool unmounted, std::string&
 
 bool change_module_mount_state(const std::string& id, bool unmounting, const Config& config,
                                std::string& error) {
-    const fs::path marker = data_dir() / "run" / "hot_unmounted" / id;
+    const fs::path marker = mount::hot_unmount_marker(id);
     std::error_code ec;
     const auto status = fs::symlink_status(marker, ec);
     if (ec && ec != std::errc::no_such_file_or_directory) {
         error = "read hot-mount state: " + ec.message();
         return false;
     }
-    const bool existed = fs::exists(status);
-    if (existed && !fs::is_regular_file(status)) {
+    const bool has_marker = fs::exists(status);
+    if (has_marker && !fs::is_regular_file(status)) {
         error = "hot-mount state is not a regular file: " + marker.string();
         return false;
     }
-    if (existed != unmounting) {
+    const bool was_unmounted = mount::module_hot_unmounted(id);
+    if (unmounting ? !was_unmounted : has_marker) {
         if (unmounting) {
             ec.clear();
             fs::create_directories(marker.parent_path(), ec);
@@ -259,9 +260,9 @@ bool change_module_mount_state(const std::string& id, bool unmounting, const Con
         return false;
     }
     error = "failed to refresh SUMH mappings";
-    if (existed != unmounting) {
+    if (was_unmounted != unmounting) {
         std::string rollback_error;
-        if (!write_hot_mount_marker(marker, existed, rollback_error))
+        if (!write_hot_mount_marker(marker, was_unmounted, rollback_error))
             error += "; previous hot-mount state could not be restored: " + rollback_error;
     }
     return false;
@@ -337,7 +338,8 @@ int apply_config_file() {
 
     // Rebuild module mappings only when this boot already established that
     // SUMH owns them and they were torn down (e.g. a hot-unmount).
-    if (mount::sumh::has_replayable_mappings() && !mount::sumh::is_active()) {
+    if (config.module_mount_enabled && mount::sumh::has_replayable_mappings() &&
+        !mount::sumh::is_active()) {
         if (!mount::refresh_sumh_modules(config)) {
             std::cerr << "failed to replay persisted SUMH configuration\n";
             return 1;
@@ -384,6 +386,7 @@ int print_meta_json() {
               << "\"embedded\":true,\"native_control\":true,\"module_configure\":true,\"external_"
                  "mount_owner\":"
               << json_quote(embedded_external_mount_owner()) << ","
+              << "\"boot_mount\":" << embedded_mount_result_json() << ","
               << "\"version\":" << json_quote(ksud::VERSION_NAME) << ","
               << "\"data_dir\":" << json_quote(runtime_data_dir().string()) << ","
               << "\"modules_dir\":" << json_quote(runtime_modules_dir().string()) << ","
@@ -479,6 +482,8 @@ int handle_config(const std::vector<std::string>& args) {
             return 1;
         }
         prune_config_fields(stored);
+        if (!stored.find("module_mount_enabled"))
+            stored.o["module_mount_enabled"] = true;
         std::cout << stringify_json(stored, 2);
         return 0;
     }
@@ -605,8 +610,8 @@ int handle_module(const std::vector<std::string>& args) {
             return 1;
         }
         const bool include_disabled = args.size() == 3 && args[2] == "--all";
-        const auto replayable = mount::sumh::replayable_module_ids();
-        const std::set<std::string> sumh_boot_plan(replayable.begin(), replayable.end());
+        const auto active = mount::sumh::active_module_ids();
+        const std::set<std::string> active_ids(active.begin(), active.end());
         Config cfg;
         if (!read_mount_config(cfg, error)) {
             std::cerr << error << "\n";
@@ -630,15 +635,16 @@ int handle_module(const std::vector<std::string>& args) {
             const auto& path = module.second;
             const auto live = module_root / id;
             const bool staged = path != live;
-            const auto hot_unmounted = data_dir() / "run" / "hot_unmounted" / id;
+            const bool hot_unmounted = mount::module_hot_unmounted(id);
             std::error_code ec;
             if (fs::exists(path / "remove", ec) || fs::exists(path / "skip_mount", ec) ||
                 (staged && fs::exists(live / "remove", ec)) ||
                 (!include_disabled &&
-                 (fs::exists(path / "disable", ec) || fs::exists(hot_unmounted, ec)))) {
+                 (fs::exists(path / "disable", ec) || hot_unmounted))) {
                 continue;
             }
-            if (std::none_of(partitions.begin(), partitions.end(),
+            if (active_ids.count(id) == 0 &&
+                std::none_of(partitions.begin(), partitions.end(),
                              [&](const auto& part) { return fs::is_directory(path / part, ec); })) {
                 continue;
             }
@@ -650,16 +656,7 @@ int handle_module(const std::vector<std::string>& args) {
             const std::string mode = mode_it == modes.end() ? "auto" : mode_it->second;
             const auto rules_it = rule_map.find(id);
 
-            // A pending module supplies configuration data. The current plan
-            // and installed tree determine which strategy is reported.
-            std::string strategy = "none";
-            if (sumh_boot_plan.count(id) != 0) {
-                strategy = "sumh";
-            } else if (!staged ||
-                       (has_module_metadata(live) && !fs::exists(live / "disable", ec) &&
-                        !fs::exists(live / "skip_mount", ec) && !fs::exists(hot_unmounted, ec))) {
-                strategy = mount::resolve_module_backend({id, live}, cfg, modes, false);
-            }
+            const char* strategy = active_ids.count(id) != 0 && !hot_unmounted ? "sumh" : "none";
             std::cout << "{"
                       << "\"id\":" << json_quote(id) << ","
                       << "\"name\":" << json_quote(props.count("name") ? props.at("name") : id)
@@ -751,6 +748,10 @@ int handle_module(const std::vector<std::string>& args) {
             std::cerr << error << "\n";
             return 1;
         }
+        if (!cfg.module_mount_enabled) {
+            std::cerr << "built-in module mounting is disabled by configuration\n";
+            return 1;
+        }
         const fs::path module_root = modules_dir();
         const fs::path module_path = module_root / id;
         if (!fs::is_directory(module_path) || !fs::exists(module_path / "module.prop")) {
@@ -822,17 +823,16 @@ int handle_module(const std::vector<std::string>& args) {
             return 1;
         }
         Config config;
-        std::string cfg_err;
-        if (!read_mount_config(config, cfg_err)) {
-            std::cerr << cfg_err << "\n";
-            return 1;
-        }
-        const auto report = mount::mount_all_enabled(config);
+        mount::MountReport report;
+        if (read_mount_config(config, report.detail))
+            report = mount::mount_all_enabled(config);
         std::cout << "{"
                   << "\"ok\":" << (report.ok ? "true" : "false") << ","
                   << "\"backend\":" << json_quote(report.backend) << ","
                   << "\"modules\":" << report.modules << ","
                   << "\"mounts\":" << report.mounts << ","
+                  << "\"skipped\":" << (report.skipped ? "true" : "false") << ","
+                  << "\"skipped_replacements\":" << report.skipped_replacements << ","
                   << "\"detail\":" << json_quote(report.detail) << "}\n";
         return report.ok ? 0 : 1;
     }

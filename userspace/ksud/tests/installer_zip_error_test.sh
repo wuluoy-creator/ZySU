@@ -48,6 +48,7 @@ unzip() {
 run_case() {
   mock_case=$1
   expected_status=$2
+  expected_error=${3:-'! Unable to extract zip file!'}
   case_dir="$work_dir/$mock_case"
   mkdir -p "$case_dir"
   if (
@@ -59,6 +60,10 @@ run_case() {
     export PROPFILE=false
     export POSTFSDATA=false
     export LATESTARTSERVICE=false
+    REPLACE=''
+    if [ "$mock_case" = replace_unsupported ]; then
+      REPLACE='/system/app/example'
+    fi
     install_module
   ) > "$case_dir/output" 2>&1; then
     actual_status=0
@@ -75,9 +80,10 @@ run_case() {
     grep -q '^- Done$' "$case_dir/output" || exit 1
     [ -f "$case_dir/data/modules/test/module.prop" ] || exit 1
   else
-    grep -q '^! Unable to extract zip file!$' "$case_dir/output" || exit 1
+    grep -Fq "$expected_error" "$case_dir/output" || exit 1
+    [ ! -e "$case_dir/data/modules/test/update" ] || exit 1
     if grep -q '^- Done$' "$case_dir/output"; then
-      printf '%s: reported success after unzip failed\n' "$mock_case" >&2
+      printf '%s: reported success after an installer error\n' "$mock_case" >&2
       exit 1
     fi
     [ ! -e "$case_dir/data/modules_update/test" ] || exit 1
@@ -87,6 +93,7 @@ run_case() {
 run_case metadata_failure 1
 run_case legacy_failure 1
 run_case files_failure 1
+run_case replace_unsupported 1 '! The built-in installer does not support REPLACE (/system/app/example).'
 run_case legacy_success 0
 run_case success 0
 printf 'Installer ZIP error tests passed\n'

@@ -67,6 +67,16 @@ class SUMHConfigBackupTest {
     }
 
     @Test
+    fun legacyBackupPreservesGlobalMountDisable() {
+        val legacy = JSONObject().put("mount_backend", "none")
+        val restored = SUMHConfigBackup.parse(backup(legacy)).config
+        assertFalse(restored.has("mount_backend"))
+        assertFalse(restored.getBoolean("module_mount_enabled"))
+        val canonical = SUMHConfigBackup.parse(backup(legacy.put("module_mount_enabled", true)))
+        assertTrue(canonical.config.getBoolean("module_mount_enabled"))
+    }
+
+    @Test
     fun backupWithOnlyRetiredSettingsBecomesAConfigurationNoOp() {
         val raw = JSONObject().apply { retiredSUMHConfigKeys.forEach { put(it, false) } }
         val parsed = SUMHConfigBackup.parse(backup(raw, listOf("/data/hidden")))

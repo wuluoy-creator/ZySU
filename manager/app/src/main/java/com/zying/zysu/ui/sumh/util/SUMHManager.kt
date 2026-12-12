@@ -1,7 +1,9 @@
 package com.zying.zysu.ui.sumh.util
 
+import android.util.Log
 import com.zying.zysu.Natives
 import com.zying.zysu.ui.util.getKsud
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,11 +34,13 @@ object SUMHManager {
         val id: String, val mode: String, val rules: List<ModuleRule>,
         val name: String = id, val strategy: String = "none",
     )
+    data class BootMountResult(val state: String, val owner: String, val detail: String)
     data class MountState(
         val modules: Map<String, ModuleInfo>,
         val available: Boolean,
         val externalOwner: String,
         val activeSUMHIds: Set<String> = emptySet(),
+        val bootMount: BootMountResult? = null,
     )
     data class Snapshot(
         val system: JSONObject,
@@ -101,18 +105,51 @@ object SUMHManager {
         }
     }
 
-    private fun readMountState(kernel: JSONObject): MountState {
-        val meta = objectResult("api", "meta", "--control-only")
-        check(meta.optBoolean("embedded") && meta.optBoolean("native_control")) {
+    private fun readMountMeta(): JSONObject = objectResult("api", "meta", "--control-only").also {
+        check(it.optBoolean("embedded") && it.optBoolean("native_control")) {
             "Update ksud and restart the SUMHP controller"
         }
-        return MountState(
-            parseModules(objectResult("module", "list", "--all")), kernel.getBoolean("sumh_available"),
-            meta.optString("external_mount_owner"),
-            if (kernel.optBoolean("enabled"))
-                Regex("/data/adb/modules/([^/\\s]+)").findAll(kernel.optString("rules")).map { it.groupValues[1] }.toSet()
-            else emptySet(),
-        )
+    }
+
+    private fun readMountState(kernel: JSONObject): MountState {
+        val meta = readMountMeta()
+        val reported = parseModules(objectResult("module", "list", "--all"))
+        val available = kernel.getBoolean("sumh_available")
+        val active = when {
+            !available || !kernel.optBoolean("enabled") -> emptySet()
+            meta.has("boot_mount") -> reported.values.filter { it.strategy == "sumh" }.map { it.id }.toSet()
+            else -> Regex("/data/adb/modules/([^/\\s]+)").findAll(kernel.optString("rules"))
+                .map { it.groupValues[1] }.toSet()
+        }
+        val modules = reported.mapValues { (id, module) ->
+            when {
+                id in active -> module.copy(strategy = "sumh")
+                module.strategy == "sumh" -> module.copy(strategy = "none")
+                else -> module
+            }
+        }
+        return MountState(modules, available, meta.optString("external_mount_owner"), active,
+            parseBootMount(meta.optJSONObject("boot_mount")))
+    }
+
+    internal suspend fun summarySnapshot(): Pair<JSONObject, BootMountResult?> = read {
+        val kernel = kernelSnapshot()
+        val boot = try {
+            parseBootMount(readMountMeta().optJSONObject("boot_mount"))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w("SUMHManager", "Unable to read the boot mount result", error)
+            null
+        }
+        kernel to boot
+    }
+
+    internal fun parseBootMount(result: JSONObject?): BootMountResult? {
+        result ?: return null
+        val state = result.optString("state")
+        if (state !in setOf("completed", "partial", "skipped", "failed")) return null
+        return BootMountResult(state, result.optString("owner"), result.optString("detail"))
     }
 
     suspend fun getMountState(): MountState = read {

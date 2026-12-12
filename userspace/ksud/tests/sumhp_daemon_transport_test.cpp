@@ -1,3 +1,4 @@
+#include "core/daemon.hpp"
 #include "core/json.hpp"
 #include "core/log.hpp"
 #include "terminal.hpp"

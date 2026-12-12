@@ -17,7 +17,7 @@ private val runtimeConfigKeys = setOf(
 )
 
 private val rebootConfigKeys = setOf(
-    "partitions",
+    "partitions", "module_mount_enabled",
 )
 
 /** Logging changes are stored immediately; mount planning is consumed on the next boot. */

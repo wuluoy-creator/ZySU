@@ -160,7 +160,7 @@ bool resolve_module_rules(const std::vector<ModuleRule>& input, std::vector<Modu
 // partition aliases. Fall back to the same compiler's ADD/HIDE walk for those
 // trees. Unsupported replacement metadata still fails before any ioctl.
 bool merge_tree_supported(const fs::path& root, const std::string& virtual_root, bool& merge,
-                          std::string& error) {
+                          std::string& error, bool& replacement) {
     merge = true;
     std::error_code ec;
     for (fs::recursive_directory_iterator it(root, ec), end; it != end && !ec; it.increment(ec)) {
@@ -169,9 +169,12 @@ bool merge_tree_supported(const fs::path& root, const std::string& virtual_root,
         if (ec)
             break;
         bool opaque = false;
-        if (source.filename() == ".replace" ||
-            (fs::is_directory(status) &&
-             (!fsutil::directory_is_opaque(source.string(), opaque) || opaque))) {
+        if (fs::is_directory(status) && !fsutil::directory_is_opaque(source.string(), opaque)) {
+            error = "cannot read directory metadata: " + source.string();
+            return false;
+        }
+        if (source.filename() == ".replace" || opaque) {
+            replacement = true;
             error = "unsupported replacement metadata: " + source.string();
             return false;
         }
@@ -195,7 +198,7 @@ bool merge_tree_supported(const fs::path& root, const std::string& virtual_root,
 
 bool compile_tree(const fs::path& source_root, const std::string& virtual_root,
                   const std::vector<ModuleRule>& rules, ModuleMountPlan& batch,
-                  std::string& error) {
+                  std::string& error, bool& replacement) {
     std::error_code ec;
     const auto root_status = fs::symlink_status(source_root, ec);
     if (ec == std::errc::no_such_file_or_directory || (!ec && !fs::exists(root_status)))
@@ -214,8 +217,13 @@ bool compile_tree(const fs::path& source_root, const std::string& virtual_root,
     const auto root_mode = effective_mode(resolved_root, rules);
     if (root_mode == "hide" || (root_mode == "none" && !has_nested_rule(resolved_root, rules)))
         return true;
-    bool root_opaque;
-    if (!fsutil::directory_is_opaque(source_root.string(), root_opaque) || root_opaque) {
+    bool root_opaque = false;
+    if (!fsutil::directory_is_opaque(source_root.string(), root_opaque)) {
+        error = "cannot read directory metadata: " + source_root.string();
+        return false;
+    }
+    if (root_opaque) {
+        replacement = true;
         error = "unsupported partition replacement: " + source_root.string();
         return false;
     }
@@ -257,6 +265,7 @@ bool compile_tree(const fs::path& source_root, const std::string& virtual_root,
         }
 
         if (source.filename() == ".replace") {
+            replacement = true;
             error = "unsupported replacement marker: " + source.string();
             return false;
         }
@@ -276,7 +285,12 @@ bool compile_tree(const fs::path& source_root, const std::string& virtual_root,
         }
         if (S_ISDIR(st.st_mode)) {
             bool opaque = false;
-            if (!fsutil::directory_is_opaque(source.string(), opaque) || opaque) {
+            if (!fsutil::directory_is_opaque(source.string(), opaque)) {
+                error = "cannot read directory metadata: " + source.string();
+                return false;
+            }
+            if (opaque) {
+                replacement = true;
                 error = "unsupported replacement metadata: " + source.string();
                 return false;
             }
@@ -284,7 +298,7 @@ bool compile_tree(const fs::path& source_root, const std::string& virtual_root,
             if (fs::is_directory(virtual_path, target_ec) && !target_ec &&
                 !has_nested_rule(virtual_path, rules)) {
                 bool merge = false;
-                if (!merge_tree_supported(source, virtual_path, merge, error))
+                if (!merge_tree_supported(source, virtual_path, merge, error, replacement))
                     return false;
                 if (merge) {
                     batch.mappings.push_back({virtual_path, source.string(), true});
@@ -856,41 +870,50 @@ bool reset_runtime_state(std::string& error) {
 }
 
 bool prepare_modules(const std::vector<ModuleEntry>& modules, const Config& config,
-                     const ModuleRuleMap& rules, ModuleMountPlan& plan, std::string& error) {
+                     const ModuleRuleMap& rules, ModuleMountPlan& plan, std::string& error,
+                     bool skip_replacements) {
     if (!::sumhp::sumh::is_available()) {
         error = "SUMH backend requested but protocol is unavailable";
         return false;
     }
     const auto partitions = fsutil::managed_partitions(config.partitions);
     ModuleMountPlan batch;
-    ModuleRuleMap resolved_rules;
-    for (const auto& module : modules) {
-        const auto rule_it = rules.find(module.id);
-        if (rule_it == rules.end())
-            continue;
-        auto& module_rules = resolved_rules[module.id];
-        if (!resolve_module_rules(rule_it->second, module_rules, error)) {
-            error.insert(0, ": ");
-            error.insert(0, module.id);
+    // Kernel rules use last-write-wins semantics. Enumerated modules are sorted
+    // by id, so emit them backwards to retain the existing module priority.
+    for (auto it = modules.rbegin(); it != modules.rend(); ++it) {
+        ModuleMountPlan module_plan;
+        std::vector<ModuleRule> module_rules;
+        const auto rule_it = rules.find(it->id);
+        if (rule_it != rules.end() && !resolve_module_rules(rule_it->second, module_rules, error)) {
+            error = it->id + ": " + error;
             return false;
         }
         for (const auto& rule : module_rules) {
             if (rule.mode == "hide")
-                batch.hide.insert(rule.path);
+                module_plan.hide.insert(rule.path);
         }
-    }
-    // Kernel rules use last-write-wins semantics. Enumerated modules are sorted
-    // by id, so emit them backwards to retain the existing module priority.
-    for (auto it = modules.rbegin(); it != modules.rend(); ++it) {
-        const auto& module_rules = resolved_rules[it->id];
+        bool replacement = false;
         for (const auto& partition : partitions) {
-            if (!compile_tree(it->path / partition, "/" + partition, module_rules, batch, error)) {
-                error.insert(0, ": ");
-                error.insert(0, it->id);
-                return false;
+            if (!compile_tree(it->path / partition, "/" + partition, module_rules, module_plan,
+                              error, replacement)) {
+                error = it->id + ": " + error;
+                if (!skip_replacements || !replacement)
+                    return false;
+                break;
             }
         }
+        if (replacement) {
+            batch.rejected_replacements.push_back(error);
+            continue;
+        }
+        if (!module_plan.mappings.empty() || !module_plan.hide.empty())
+            batch.active_ids.push_back(it->id);
+        for (auto& mapping : module_plan.mappings)
+            batch.mappings.push_back(std::move(mapping));
+        batch.hide.merge(module_plan.hide);
+        batch.modules.push_back(*it);
     }
+    std::reverse(batch.modules.begin(), batch.modules.end());
     plan = std::move(batch);
     error.clear();
     return true;
@@ -928,7 +951,10 @@ bool apply_modules(const ModuleMountPlan& batch) {
     }
     std::error_code ec;
     fs::create_directories(active_file().parent_path(), ec);
-    if (ok && !write_boot_marker(active_file())) {
+    std::ostringstream active_ids;
+    for (const auto& id : batch.active_ids)
+        active_ids << id << '\n';
+    if (ok && !write_boot_marker(active_file(), active_ids.str())) {
         ok = false;
         mlog("sumh: failed to record restored runtime state", logging::Level::Error);
     }
@@ -979,20 +1005,26 @@ void invalidate_active_state() {
     fs::remove(active_file(), ec);
 }
 
-std::vector<std::string> replayable_module_ids() {
+static std::vector<std::string> marked_module_ids(const fs::path& marker) {
     std::vector<std::string> ids;
-    if (!marker_matches_current_boot(mapping_plan_file())) {
-        return ids;
-    }
-    std::ifstream in(mapping_plan_file());
+    const auto boot_id = runtime_boot_id();
+    std::ifstream in(marker);
     std::string line;
-    std::getline(in, line);  // boot id
+    if (boot_id.empty() || !std::getline(in, line) || line != boot_id)
+        return ids;
     while (std::getline(in, line)) {
-        if (!line.empty()) {
+        if (!line.empty())
             ids.push_back(line);
-        }
     }
     return ids;
+}
+
+std::vector<std::string> active_module_ids() {
+    return marked_module_ids(active_file());
+}
+
+std::vector<std::string> replayable_module_ids() {
+    return marked_module_ids(mapping_plan_file());
 }
 
 bool has_replayable_mappings() {

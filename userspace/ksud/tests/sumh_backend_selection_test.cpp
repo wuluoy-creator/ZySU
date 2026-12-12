@@ -88,14 +88,14 @@ int main() {
 
     modes[module.id] = "sumh";
     assert(resolve_module_backend(module, config, modes) == "sumh");
-    // Reporting without SUMH boot ownership reports not mounted.
-    assert(resolve_module_backend(module, config, modes, false) == "none");
+    config.module_mount_enabled = false;
+    assert(resolve_module_backend(module, config, modes) == "none");
+    config.module_mount_enabled = true;
     modes[module.id] = "none";
     assert(resolve_module_backend(module, config, modes) == "none");
     modes.clear();
     sumh_available = false;
     assert(resolve_module_backend(module, config, modes) == "none");
-    assert(resolve_module_backend(module, config, modes, false) == "none");
 
     fs::remove_all(root);
     std::cout << "sumh_backend_selection_test: all checks passed\n";

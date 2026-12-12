@@ -529,7 +529,7 @@ int start_background(bool report_status) {
 }
 }  // namespace
 
-int run_via_daemon(const std::vector<std::string>& args, bool display_errors) {
+int run_via_daemon(const std::vector<std::string>& args, bool display_errors, std::string* output) {
     if (args.empty()) {
         return 1;
     }
@@ -566,7 +566,10 @@ int run_via_daemon(const std::vector<std::string>& args, bool display_errors) {
         std::cerr << "invalid daemon response fields\n";
         return 1;
     }
-    std::cout << out->s;
+    if (output)
+        *output = out->s;
+    else
+        std::cout << out->s;
     if (display_errors && code->n != 0 && !err->s.empty())
         ksud::terminal::diagnostics(err->s);
     else

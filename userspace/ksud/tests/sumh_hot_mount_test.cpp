@@ -1,6 +1,6 @@
 // Execute the real hot-mount marker transaction with filesystem fault injection.
 #include "core/json.hpp"
-#include "sumhp/config.hpp"
+#include "mount/backend.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -17,6 +17,7 @@ namespace realfs = std::filesystem;
 namespace {
 realfs::path fixture_dir;
 realfs::path marker;
+std::string boot_id = "boot-1";
 bool write_ok = true;
 bool remove_ok = true;
 bool inspect_ok = true;
@@ -32,6 +33,7 @@ bool config_ok = true;
 }  // namespace
 
 namespace fixture {
+using realfs::directory_iterator;
 using realfs::exists;
 using realfs::is_directory;
 using realfs::is_regular_file;
@@ -82,7 +84,7 @@ bool read_config_file(Config&, std::string& error) {
     error = "injected config read/parse failure";
     return false;
 }
-fs::path data_dir() {
+fs::path runtime_data_dir() {
     return fixture_dir;
 }
 fs::path modules_dir() {
@@ -92,7 +94,20 @@ std::string arg_or_default(const std::vector<std::string>& args, std::size_t ind
                            const std::string& fallback) {
     return index < args.size() ? args[index] : fallback;
 }
+bool write_boot_marker(const fs::path& path) {
+    return ksud::write_file_atomic(path, boot_id + '\n');
+}
+bool marker_matches_current_boot(const fs::path& path) {
+    std::ifstream input(path);
+    std::string recorded;
+    return std::getline(input, recorded) && recorded == boot_id;
+}
+fs::path runtime_modules_dir() {
+    return modules_dir();
+}
 namespace mount {
+#include "sumh_hot_mount_enumeration_under_test.inc"
+
 bool valid_module_id(const std::string& id) {
     return id == "example";
 }
@@ -104,7 +119,7 @@ std::vector<std::string> replayable_module_ids() {
 bool refresh_sumh_modules(const Config&, bool* applied) {
     ++refresh_calls;
     *applied = mappings_applied || refresh_ok;
-    assert(realfs::exists(marker) == expected_unmounted);
+    assert(module_hot_unmounted("example") == expected_unmounted);
     if (fail_rollback_write)
         write_ok = false;
     return refresh_ok;
@@ -169,7 +184,7 @@ int main() {
     expected_unmounted = true;
     assert(!change_module_mount_state("example", true, config, error));
     assert(!realfs::exists(marker));
-    assert(ksud::write_file_atomic(marker, "previous\n"));
+    assert(write_boot_marker(marker));
     expected_unmounted = false;
     assert(!change_module_mount_state("example", false, config, error));
     assert(realfs::is_regular_file(marker));
@@ -207,6 +222,17 @@ int main() {
     refresh_ok = true;
     realfs::create_directories(modules_dir() / "example");
     std::ofstream(modules_dir() / "example" / "module.prop") << "id=example\n";
+    for (const auto& previous : {std::string{}, boot_id}) {
+        assert(ksud::write_file_atomic(marker, previous + '\n'));
+        assert(mount::enumerate_mountable_modules().size() == (previous.empty() ? 1 : 0));
+    }
+    boot_id = "boot-2";
+    assert(realfs::exists(marker) && mount::enumerate_mountable_modules().size() == 1);
+    expected_unmounted = true;
+    assert(change_module_mount_state("example", true, config, error));
+    assert(mount::enumerate_mountable_modules().empty());
+    expected_unmounted = false;
+    assert(change_module_mount_state("example", false, config, error));
     for (const bool unmounted : {false, true}) {
         if (unmounted)
             assert(ksud::write_file_atomic(marker, "previous\n"));

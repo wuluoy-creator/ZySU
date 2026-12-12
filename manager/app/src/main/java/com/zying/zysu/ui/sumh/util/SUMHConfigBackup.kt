@@ -12,7 +12,12 @@ internal val retiredSUMHConfigKeys = setOf(
 )
 
 private fun withoutRetiredSettings(config: JSONObject): JSONObject =
-    JSONObject(config.toString()).apply { retiredSUMHConfigKeys.forEach(::remove) }
+    JSONObject(config.toString()).apply {
+        if (!has("module_mount_enabled") && opt("mount_backend") == "none") {
+            put("module_mount_enabled", false)
+        }
+        retiredSUMHConfigKeys.forEach(::remove)
+    }
 
 internal data class SUMHConfigBackup(val config: JSONObject, val hidePaths: List<String>) {
     fun toJson(): String = JSONObject()
@@ -53,7 +58,7 @@ internal data class SUMHConfigBackup(val config: JSONObject, val hidePaths: List
 
 private val booleanKeys = setOf(
     "debug", "verbose", "enable_kernel_debug", "enable_maps_spoof",
-    "enable_kernel_build_spoof",
+    "enable_kernel_build_spoof", "module_mount_enabled",
 )
 private val stringKeys = setOf(
     "kernel_build_release", "kernel_build_version", "kernel_build_apply_stage",

@@ -28,6 +28,7 @@ object SUMHUiAdapter {
         val detectedPartitions: List<PartitionInfo> = emptyList(),
         val hooks: String = "", val viewsEnabled: Boolean? = null,
         val managedKstat: ManagedKstatStatus? = null,
+        val bootMount: SUMHManager.BootMountResult? = null,
     )
     data class MapsPathRule(val targetPath: String, val replacementPath: String)
     data class KstatPathRule(
@@ -44,9 +45,13 @@ object SUMHUiAdapter {
         val kernelBuildRelease: String = "", val kernelBuildVersion: String = "",
         val kernelBuildApplyStage: String = KERNEL_BUILD_EARLY_STAGE,
         val partitions: List<String> = emptyList(),
+        val moduleMountEnabled: Boolean = true,
         val kernelAvailable: Boolean = false, val externalOwner: String = "",
         val original: JSONObject = JSONObject(), val supported: Set<String> = emptySet(),
-    )
+    ) {
+        val canSetModuleMount: Boolean get() = original.opt("module_mount_enabled") is Boolean
+    }
+    data class Summary(val version: String, val status: SUMHStatus, val system: SystemInfo)
     data class UiState(
         val version: String, val status: SUMHStatus, val config: SUMHPConfig,
         val modules: List<ModuleInfo>, val system: SystemInfo,
@@ -74,6 +79,7 @@ object SUMHUiAdapter {
             kernelBuildVersion = raw.optString("kernel_build_version"),
             kernelBuildApplyStage = raw.optString("kernel_build_apply_stage", KERNEL_BUILD_EARLY_STAGE),
             partitions = if (partitions == null) emptyList() else (0 until partitions.length()).map(partitions::getString),
+            moduleMountEnabled = raw.optBoolean("module_mount_enabled", raw.optString("mount_backend") != "none"),
             kernelAvailable = available, externalOwner = externalOwner,
             original = raw, supported = names,
         )
@@ -197,6 +203,17 @@ object SUMHUiAdapter {
         else -> SUMHStatus.MODULE_TOO_OLD
     }
 
+    suspend fun loadSummary(): Summary {
+        val (system, boot) = SUMHManager.summarySnapshot()
+        val protocol = system.optInt("kernel_version")
+        val expected = system.getInt("expected_protocol")
+        val available = system.getBoolean("sumh_available")
+        return Summary(protocol.toString(), kernelStatus(protocol, expected, available),
+            SystemInfo(system.optString("kernel"), emptyList(),
+                protocol != 0 && protocol != expected, null, hooks = system.optString("hooks"),
+                viewsEnabled = system.optBoolean("enabled").takeIf { system.has("enabled") }, bootMount = boot))
+    }
+
     suspend fun load(): UiState = withContext(Dispatchers.IO) {
         val snapshot = SUMHManager.snapshot()
         val sys = snapshot.system
@@ -220,7 +237,8 @@ object SUMHUiAdapter {
                 protocol != 0 && protocol != expectedProtocol, null,
                 partitions,
                 sys.optString("hooks"), sys.optBoolean("enabled"),
-                parseManagedKstatStatus(sys.optJSONObject("managed_kstat_status"))),
+                parseManagedKstatStatus(sys.optJSONObject("managed_kstat_status")),
+                snapshot.mounts.bootMount),
             runtimeRules.rules,
             features, runtimeRules.incomplete,
         )
@@ -238,6 +256,7 @@ object SUMHUiAdapter {
         val old = config(value.original, value.supported, value.kernelAvailable, value.externalOwner)
         val updates = JSONObject()
         fun change(key: String, before: Any, after: Any) { if (before != after) updates.put(key, after) }
+        change("module_mount_enabled", old.moduleMountEnabled, value.moduleMountEnabled)
         change("debug", old.debug, value.debug)
         change("verbose", old.verbose, value.verbose)
         change("enable_kernel_debug", old.enableKernelDebug, value.enableKernelDebug)

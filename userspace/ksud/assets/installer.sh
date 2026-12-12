@@ -412,11 +412,9 @@ install_module() {
     [ -f $MODPATH/customize.sh ] && . $MODPATH/customize.sh
   fi
 
-  # Handle replace folders
-  for TARGET in $REPLACE; do
-    ui_print "- Replace target: $TARGET"
-    mark_replace $MODPATH$TARGET
-  done
+  if [ -n "$REPLACE" ]; then
+    abort "! The built-in installer does not support REPLACE ($REPLACE). Use an installer that supports directory replacement."
+  fi
 
   # Handle remove files
   for TARGET in $REMOVE; do

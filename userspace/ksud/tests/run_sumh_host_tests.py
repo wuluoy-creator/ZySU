@@ -76,6 +76,9 @@ def main():
         begin = source.index("namespace {\n// True if the module has any managed-partition tree")
         end = source.index("\nMountReport mount_all_enabled(", begin)
         (build / "sumh_backend_selection_under_test.inc").write_text(source[begin:end])
+        begin = source.index("fs::path hot_unmount_marker(")
+        end = source.index("\n// Share the config/migration lock", begin)
+        (build / "sumh_hot_mount_enumeration_under_test.inc").write_text(source[begin:end])
         begin = source.index("namespace {\nstruct ModuleConfigRecord")
         # End before module_has_content/sumh_usable: only the production
         # callers (mounted above this span) use those, and the test stubs

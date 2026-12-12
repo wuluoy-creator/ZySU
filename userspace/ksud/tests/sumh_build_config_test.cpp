@@ -408,6 +408,26 @@ void test_builtin_protections_have_no_configuration() {
     saved_config = default_config_json();
 }
 
+void test_module_mount_config() {
+    using namespace sumhp;
+    Config config;
+    std::string error;
+    assert(parse_config_json(R"({"mount_backend":"none"})", config, error));
+    assert(!config.module_mount_enabled);
+    assert(parse_config_json(R"({"mount_backend":"magic"})", config, error));
+    assert(config.module_mount_enabled);
+    assert(!parse_config_json(R"({"module_mount_enabled":"false"})", config, error));
+    saved_config = R"({"mount_backend":"none"})";
+    assert(merge_config_json(R"({"debug":true})", error));
+    const auto migrated = json::parse(*saved_config);
+    assert(!migrated.find("mount_backend") && !migrated.find("module_mount_enabled")->b);
+    assert(merge_config_json(R"({"module_mount_enabled":true})", error));
+    assert(parse_config_json(*saved_config, config, error) && config.module_mount_enabled);
+    assert(parse_config_json(R"({"mount_backend":"none","module_mount_enabled":true})",
+                             config, error) && config.module_mount_enabled);
+    saved_config = default_config_json();
+}
+
 void test_config() {
     using namespace sumhp;
     Config config;
@@ -1213,6 +1233,7 @@ void test_date_suggestion() {
 
 int main() {
     test_builtin_protections_have_no_configuration();
+    test_module_mount_config();
     test_config();
     test_maps_config();
     test_kstat_config();

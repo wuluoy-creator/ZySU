@@ -48,6 +48,7 @@ struct KstatCustomValues {
 
 struct Config {
     std::vector<std::string> partitions;
+    bool module_mount_enabled = true;
     bool debug = false;
     bool verbose = false;
     bool enable_kernel_debug = false;

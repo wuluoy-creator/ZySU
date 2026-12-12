@@ -56,12 +56,19 @@ int metamodule_exec_mount_script() {
     }
 
     LOGI("External metamodule found, executing metamount.sh: %s", script.c_str());
-    sumhp::embedded_mount_skipped("external metamodule " + module_id);
+    struct stat info{};
+    if (stat(script.c_str(), &info) != 0 || !S_ISREG(info.st_mode)) {
+        sumhp::embedded_record_mount_result(module_id, "failed", "metamount.sh is not a regular file");
+        return 1;
+    }
     const int ret = run_script(script, ScriptWait::forever(), module_id, "MODULE_DIR", MODULE_DIR);
 
     if (ret == 0) {
+        sumhp::embedded_record_mount_result(module_id, "completed", "");
         LOGI("External metamodule mount script executed successfully");
     } else {
+        sumhp::embedded_record_mount_result(module_id, "failed",
+                                            "metamount.sh exited with status " + std::to_string(ret));
         LOGE("External metamodule mount script failed with status: %d", ret);
     }
 

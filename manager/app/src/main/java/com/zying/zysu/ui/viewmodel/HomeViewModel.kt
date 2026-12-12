@@ -118,7 +118,7 @@ class HomeViewModel : ViewModel() {
         }
     }
 
-    var sumhStatus by mutableStateOf<SUMHUiAdapter.UiState?>(null)
+    var sumhStatus by mutableStateOf<SUMHUiAdapter.Summary?>(null)
         private set
     var isSumhLoading by mutableStateOf(true)
         private set
@@ -136,7 +136,7 @@ class HomeViewModel : ViewModel() {
         sumhLoadError = null
         sumhRefreshJob = viewModelScope.launch {
             try {
-                sumhStatus = SUMHUiAdapter.load()
+                sumhStatus = SUMHUiAdapter.loadSummary()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

@@ -111,6 +111,15 @@ internal fun SUMHStatusSummaryCard(
         else -> stringResource(R.string.home_sumh_refresh)
     }
     val titleDescription = stringResource(R.string.sumh_kernel_title)
+    val bootMount = systemInfo?.bootMount?.takeUnless { loading || loadError != null || unavailableReason != null }
+    val bootMountText = bootMount?.let {
+        stringResource(when (it.state) {
+            "completed" -> R.string.sumh_boot_mount_completed
+            "partial" -> R.string.sumh_boot_mount_partial
+            "skipped" -> R.string.sumh_boot_mount_skipped
+            else -> R.string.sumh_boot_mount_failed
+        })
+    }
     val failureDetails = if (status == Controller.SUMHStatus.KERNEL_TOO_OLD ||
         status == Controller.SUMHStatus.MODULE_TOO_OLD
     ) loadError else loadError ?: warning
@@ -149,6 +158,11 @@ internal fun SUMHStatusSummaryCard(
         },
         modifier = modifier,
     ) {
+        if (bootMount != null && bootMountText != null) {
+            AppText(bootMountText, style = ZysuType.caption,
+                color = if (bootMount.state == "failed" || bootMount.state == "partial")
+                    ZysuColors.danger else colors.onSurfaceVariant)
+        }
         if (includeRuntimeDetails) {
             if (!loading && unavailableReason == null && failureDetails != null) {
                 Column {
@@ -189,7 +203,12 @@ internal fun SUMHStatusSummaryCard(
             primary = CouiDialogAction(stringResource(android.R.string.ok), { showProtocolDetails = false }),
         ) {
             SelectionContainer {
-                AppText(listOfNotNull(protocolDescription, failureDetails, unavailableReason).distinct().joinToString("\n\n"))
+                val mountDetail = bootMount?.let {
+                    listOfNotNull(bootMountText, it.owner.takeIf(String::isNotBlank),
+                        it.detail.takeIf(String::isNotBlank)).joinToString("\n")
+                }
+                AppText(listOfNotNull(protocolDescription, mountDetail, failureDetails, unavailableReason)
+                    .distinct().joinToString("\n\n"))
             }
         }
     }

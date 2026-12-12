@@ -4,6 +4,12 @@
     <string name="sumh_check_conflicts">Check mount conflicts</string>
     <string name="sumh_debug">Debug logging</string>
     <string name="sumh_debug_desc">Output extra SUMHP diagnostics</string>
+    <string name="sumh_module_mount_enabled">Mount modules with SUMH</string>
+    <string name="sumh_module_mount_enabled_desc">Takes effect after reboot.</string>
+    <string name="sumh_boot_mount_completed">Boot mounting completed</string>
+    <string name="sumh_boot_mount_partial">Some modules were skipped at boot</string>
+    <string name="sumh_boot_mount_skipped">Boot mounting skipped</string>
+    <string name="sumh_boot_mount_failed">Boot mounting failed</string>
     <string name="sumh_external_mount">Mounts are managed by %1$s; built-in mount options are inactive.</string>
     <string name="sumh_filter_active">SUMH active</string>
     <string name="sumh_filter_all">All</string>

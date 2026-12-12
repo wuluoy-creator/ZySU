@@ -217,10 +217,12 @@ int on_post_fs_data() {
     exec_stage_script("post-fs-data", wait);
     load_system_prop();
 
-    // Metamodule metamount runs AFTER all post-fs-data.
-    metamodule_exec_mount_script();
-
-    run_stage("post-mount", wait);
+    const int mount_result = metamodule_exec_mount_script();
+    if (mount_result == 0) {
+        run_stage("post-mount", wait);
+    } else {
+        LOGE("Skip post-mount scripts because module mounting failed: %d", mount_result);
+    }
     if (refresh_sucompat_vfs() != 0) {
         LOGW("refresh vnode-backed su after final mounts failed");
     }
@@ -231,8 +233,8 @@ int on_post_fs_data() {
 
     chdir("/");
 
-    LOGI("post-fs-data completed");
-    return 0;
+    LOGI("post-fs-data completed, mount status: %d", mount_result);
+    return mount_result == 0 ? 0 : 1;
 }
 
 void on_services() {

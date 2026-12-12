@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -27,12 +28,16 @@ using ModuleRuleMap = std::map<std::string, std::vector<ModuleRule>>;
 
 struct MountReport {
     bool ok = false;
+    bool skipped = false;
     int modules = 0;  // enabled modules processed
     int mounts = 0;   // committed partition mount points
+    std::size_t skipped_replacements = 0;
     std::string backend;
     std::string detail;
 };
 
+std::filesystem::path hot_unmount_marker(const std::string& id);
+bool module_hot_unmounted(const std::string& id);
 // Enabled, mountable modules under runtime_modules_dir(): skips entries with
 // no module.prop or with a disable/remove/skip_mount marker.
 std::vector<ModuleEntry> enumerate_mountable_modules();
@@ -50,11 +55,9 @@ bool set_module_mode(const std::string& id, const std::string& mode, std::string
 bool upsert_module_rule(const std::string& id, const ModuleRule& rule, std::string& error);
 bool remove_module_rule(const std::string& id, const std::string& path, std::string& error);
 
-// Resolve a module's effective handling (\"sumh\"|\"none\") from its configured
-// mode (modes[id]; the default is auto, which mounts via SUMH). Used by the
-// orchestrator and to report a module's actual mount strategy.
+// Resolve a module's next-boot backend ("sumh" or "none").
 std::string resolve_module_backend(const ModuleEntry& module, const Config& config,
-                                   const ModuleModeMap& modes, bool allow_sumh = true);
+                                   const ModuleModeMap& modes);
 
 // Rebuild only SUMH mappings in the init namespace. This is safe to expose
 // post-boot for the SUMH hot-mount controls.

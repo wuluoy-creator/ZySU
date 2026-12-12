@@ -15,13 +15,12 @@
 
 ## 挂载与规则
 
-先核对模块是否启用、全局模式是否覆盖逐模块配置、挂载是否由 MetaModule 接管。查看「设置 → 挂载与隔离」中的状态和运行规则。当前源码使用 UAPI 7 和 SUMH 协议 3。遇到协议不匹配时同步更新 Manager、ksud 和内核模块，再重启。挂载统计和 SUMH 规则分别读取。 [内核 UAPI](../../../uapi/supercall.h) · [SUMH 协议](../../../uapi/sumh.h)
+先核对模块和内置 SUMH 挂载是否启用，以及挂载是否由 MetaModule 接管。首页 SUMH 卡片显示本次开机挂载的结果，详情提供原因。当前源码使用 UAPI 7 和 SUMH 协议 3。遇到协议不匹配时同步更新 Manager、ksud 和内核模块，再重启。 [内核 UAPI](../../../uapi/supercall.h) · [SUMH 协议](../../../uapi/sumh.h)
 
 已授权的 root shell 可读取控制器实际状态。
 
 ```sh
-/data/adb/ksud sumhp api backends
-/data/adb/ksud sumhp api mounts
+/data/adb/ksud sumhp api meta
 /data/adb/ksud sumhp api sumh
 /data/adb/ksud sumhp module list --all
 /data/adb/ksud sumhp recovery status

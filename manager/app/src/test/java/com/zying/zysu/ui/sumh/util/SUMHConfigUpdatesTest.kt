@@ -45,6 +45,32 @@ class SUMHConfigUpdatesTest {
     }
 
     @Test
+    fun moduleMountSettingUsesTheControllerSchema() {
+        val config = SUMHUiAdapter.config(JSONObject().put("module_mount_enabled", false),
+            emptySet(), true, "")
+        assertTrue(config.canSetModuleMount)
+        assertFalse(config.moduleMountEnabled)
+        val updates = SUMHUiAdapter.configUpdates(config.copy(moduleMountEnabled = true))
+        assertEquals(setOf("module_mount_enabled"), updates.keys().asSequence().toSet())
+        assertTrue(updates.getBoolean("module_mount_enabled"))
+
+        val legacy = SUMHUiAdapter.config(JSONObject().put("mount_backend", "none"),
+            emptySet(), true, "")
+        assertFalse(legacy.canSetModuleMount)
+        assertFalse(legacy.moduleMountEnabled)
+        assertEquals(0, SUMHUiAdapter.configUpdates(legacy).length())
+    }
+
+    @Test
+    fun bootMountMayBeAbsentOrPartial() {
+        assertNull(SUMHManager.parseBootMount(null))
+        assertNull(SUMHManager.parseBootMount(JSONObject().put("state", "unknown")))
+        assertEquals(SUMHManager.BootMountResult("partial", "sumh", "module skipped"),
+            SUMHManager.parseBootMount(JSONObject().put("state", "partial").put("owner", "sumh")
+                .put("detail", "module skipped")))
+    }
+
+    @Test
     fun partitionsRoundTripAndOnlySerializeChangedKeys() {
         val raw = JSONObject("""{"partitions":["odm"]}""")
         val config = SUMHUiAdapter.config(raw, emptySet(), true, "")

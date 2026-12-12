@@ -22,7 +22,7 @@ class SUMHConfigEffectsTest {
 
     @Test
     fun mountChangesRequireRebootWithoutApplyingKernelFeatures() {
-        for (key in listOf("partitions")) {
+        for (key in listOf("partitions", "module_mount_enabled")) {
             val plan = planSUMHConfigSave(setOf(key), kernelAvailable = true)
             assertTrue(plan.effects.rebootRequired, key)
             assertFalse(plan.effects.runtimeRequired, key)

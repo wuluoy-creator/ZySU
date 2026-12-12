@@ -40,6 +40,7 @@ std::vector<std::string> replayable;
 std::vector<sumhp::mount::ModuleEntry> modules{{"owned", "/modules/owned"},
                                                {"skipped", "/modules/skipped"}};
 std::vector<std::string> installed_modules;
+std::string unsupported_module;
 sumhp::mount::ModuleModeMap configured_modes;
 sumhp::mount::ModuleRuleMap configured_rules;
 
@@ -52,6 +53,7 @@ void reset() {
     compile_calls = namespace_call = current_namespace_call = 0;
     replayable = {"owned"};
     installed_modules.clear();
+    unsupported_module.clear();
     configured_modes.clear();
     configured_rules.clear();
 }
@@ -105,9 +107,12 @@ bool load_module_configuration(ModuleModeMap& modes, ModuleRuleMap& rules, std::
         error = "injected malformed module configuration";
     return configuration_ok;
 }
-std::string resolve_module_backend(const ModuleEntry& module, const Config&, const ModuleModeMap&,
-                                   bool) {
-    return module.id == "owned" && available ? "sumh" : "none";
+std::string resolve_module_backend(const ModuleEntry& module, const Config& config,
+                                   const ModuleModeMap&) {
+    return config.module_mount_enabled && available &&
+                   (module.id == "owned" || module.id == unsupported_module)
+               ? "sumh"
+               : "none";
 }
 
 namespace sumh {
@@ -137,15 +142,25 @@ bool reset_runtime_state(std::string& error) {
     return prepare_ok;
 }
 bool prepare_modules(const std::vector<ModuleEntry>& selected, const Config&, const ModuleRuleMap&,
-                     ModuleMountPlan& plan, std::string& error) {
+                     ModuleMountPlan& plan, std::string& error, bool skip_replacements) {
     ++compile_calls;
     assert(current_namespace_call != 0);
     if (!compile_ok) {
         error = "injected invalid module tree";
         return false;
     }
-    for (const auto& module : selected)
+    for (const auto& module : selected) {
+        if (module.id == unsupported_module) {
+            error = module.id + ": unsupported replacement";
+            if (!skip_replacements)
+                return false;
+            plan.rejected_replacements.push_back(error);
+            continue;
+        }
+        plan.modules.push_back(module);
         plan.mappings.push_back({module.id, std::to_string(current_namespace_call), false});
+    }
+    error.clear();
     return true;
 }
 bool apply_modules(const ModuleMountPlan& plan) {
@@ -329,8 +344,30 @@ int main() {
 
     reset();
     const auto successful = mount_all_enabled(config);
-    assert(successful.ok && successful.mounts == 0);
+    assert(successful.ok && !successful.skipped && successful.mounts == 0);
     assert(reset_calls == 1 && mappings_active && feature_calls == 1);
+    reset();
+    unsupported_module = "skipped";
+    const auto partial = mount_all_enabled(config);
+    assert(partial.ok && !partial.skipped && partial.skipped_replacements == 1 &&
+           partial.backend == "sumh(1)");
+    assert(replayable == std::vector<std::string>{"owned"});
+    assert(installed_modules == replayable);
+    reset();
+    unsupported_module = "owned";
+    const auto incompatible = mount_all_enabled(config);
+    assert(incompatible.ok && incompatible.skipped && incompatible.skipped_replacements == 1);
+    assert(installed_modules.empty() && replayable.empty());
+    reset();
+    auto disabled = config;
+    disabled.module_mount_enabled = false;
+    const auto skipped = mount_all_enabled(disabled);
+    assert(skipped.ok && skipped.skipped && skipped.backend == "none");
+    assert(installed_modules.empty() && replayable.empty() && feature_calls == 1);
+    reset();
+    available = false;
+    assert(mount_all_enabled(disabled).skipped);
+    assert(!refresh_sumh_modules(disabled) && mount_calls == 0);
     reset();
     replayable.clear();
     assert(!refresh_sumh_modules(config));

@@ -69,16 +69,12 @@ std::vector<std::string> managed_partitions(const std::vector<std::string>&) {
 }
 }  // namespace fsutil
 namespace sumh {
-std::vector<std::string> replayable_module_ids() {
+std::vector<std::string> active_module_ids() {
     return {"sumh_owned"};
 }
 }  // namespace sumh
-std::string resolve_module_backend(const ModuleEntry& module, const Config&, const ModuleModeMap&,
-                                   bool allow_sumh) {
-    assert(!allow_sumh);
-    if (fs::is_directory(module.path / "system"))
-        return "sumh";
-    return "none";
+bool module_hot_unmounted(const std::string& id) {
+    return fs::is_regular_file(fixture_dir / "runtime" / id);
 }
 class ModuleConfigLock {
 public:
@@ -90,10 +86,6 @@ public:
 };
 #include "sumh_module_config_under_test.inc"
 }  // namespace mount
-
-fs::path data_dir() {
-    return fixture_dir / "runtime";
-}
 
 fs::path modules_dir() {
     return fixture_dir / "modules";
@@ -168,8 +160,12 @@ void test_pending_module_list() {
     assert(pending.find("mode")->s == "sumh" && pending.find("strategy")->s == "none");
     assert(fs::path(pending.find("path")->s) == staged / "new");
     const auto& updated = all_modules.at("updated");
-    assert(updated.find("name")->s == "New version" && updated.find("strategy")->s == "sumh");
+    assert(updated.find("name")->s == "New version" && updated.find("strategy")->s == "none");
     assert(all_modules.at("sumh_owned").find("strategy")->s == "sumh");
+    fs::create_directories(fixture_dir / "runtime");
+    std::ofstream(fixture_dir / "runtime" / "sumh_owned").put('1');
+    assert(listed_modules(true).at("sumh_owned").find("strategy")->s == "none");
+    assert(listed_modules(false).count("sumh_owned") == 0);
 }
 }  // namespace
 

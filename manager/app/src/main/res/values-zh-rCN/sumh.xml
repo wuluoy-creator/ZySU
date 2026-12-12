@@ -4,6 +4,12 @@
     <string name="sumh_check_conflicts">检查挂载冲突</string>
     <string name="sumh_debug">调试日志</string>
     <string name="sumh_debug_desc">输出额外的 SUMHP 调试信息</string>
+    <string name="sumh_module_mount_enabled">使用 SUMH 挂载模块</string>
+    <string name="sumh_module_mount_enabled_desc">重启后生效。</string>
+    <string name="sumh_boot_mount_completed">开机挂载已完成</string>
+    <string name="sumh_boot_mount_partial">部分模块在开机时被跳过</string>
+    <string name="sumh_boot_mount_skipped">开机挂载已跳过</string>
+    <string name="sumh_boot_mount_failed">开机挂载失败</string>
     <string name="sumh_external_mount">挂载由 %1$s 接管，内置挂载选项不生效。</string>
     <string name="sumh_filter_active">SUMH 已生效</string>
     <string name="sumh_filter_all">全部</string>
