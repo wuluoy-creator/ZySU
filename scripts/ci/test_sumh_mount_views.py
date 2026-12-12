@@ -836,6 +836,7 @@ typedef unsigned int __poll_t;
 typedef unsigned long long u64;
 #define __user
 #define EIO 5
+#define EAGAIN 11
 #define EFAULT 14
 #define ESPIPE 29
 #define SEEK_SET 0

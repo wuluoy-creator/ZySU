@@ -71,7 +71,7 @@ static int strcmp(const char *a, const char *b) {
 def projection_helpers():
     """Extract the shared identity-projection walk and its release helper."""
     proj = function("kernel/sumh/features/sumh_vfs_view.c",
-                    "static void sumh_view_project(")
+                    "static bool sumh_view_project(")
     put = function("kernel/sumh/features/sumh_vfs_view.c",
                    "static void sumh_view_proj_put(")
     return proj + put
@@ -128,7 +128,7 @@ struct mount {
 struct path { struct vfsmount *mnt; void *dentry; };
 struct sumh_view_hidden_set { unsigned long long generation; };
 static struct super_block sb_visible, sb_hidden, sb_nested;
-static char allocation[65536];
+static char allocation[65536] __attribute__((aligned(16)));
 static struct sumh_view_hidden_set fake_set;
 static unsigned int hidden_ids[8];
 static int hidden_count, set_generation, set_available, flip_on_hit;
@@ -2263,16 +2263,24 @@ static int *sumh_namespace_sem, lock_depth;
 static int allocs, frees, bad_lifetime, alloc_fail;
 static int set_generation = 2, flip_on_call, classify_calls;
 static int overflow_calls;
-static char allocation[4096];
+/* kvmalloc and kvmalloc_array must not alias: the build keeps rows alive
+ * while allocating the result set, and the overflow retry allocates a
+ * transient heap buffer. Slot per allocation; reset() rewinds the pool. */
+static char pool[8][4096] __attribute__((aligned(16)));
+static int pool_index;
 static unsigned long long ksu_mount_policy_generation(void) {
     return (unsigned long long)set_generation;
 }
 static void *current_cred(void) { return NULL; }
 static void *kvmalloc(size_t n, int flags) {
-    (void)n; (void)flags; allocs++; return alloc_fail ? NULL : allocation;
+    (void)n; (void)flags; allocs++;
+    if (alloc_fail || pool_index == 8) return NULL;
+    return pool[pool_index++];
 }
 static void *kvmalloc_array(size_t n, size_t size, int flags) {
-    (void)n; (void)size; (void)flags; allocs++; return alloc_fail ? NULL : allocation;
+    (void)n; (void)size; (void)flags; allocs++;
+    if (alloc_fail || pool_index == 8) return NULL;
+    return pool[pool_index++];
 }
 static void kvfree(void *p) { (void)p; frees++; }
 static void sort(void *base, size_t num, size_t size,
@@ -2306,7 +2314,7 @@ static int sumh_view_mount_hidden(struct seq_file *s, const struct path *p,
     (void)s; (void)r;
     if (lock_depth != 1) bad_lifetime++;
     classify_calls++;
-    if (flip_on_call && classify_calls == flip_on_call) set_generation++;
+    if (flip_on_call && classify_calls == flip_on_call) set_generation += 2;
     if (overflow_calls && classify_calls <= overflow_calls) return -EOVERFLOW;
     *is_hidden = real_mount(p->mnt)->hidden;
     return 0;
@@ -2330,7 +2338,7 @@ static void reset(void) {
     task = (struct task_struct){ &fs, &ns, &task };
     reader_root = fs.root;
     lock_depth = allocs = frees = bad_lifetime = 0;
-    alloc_fail = 0;
+    alloc_fail = pool_index = 0;
     set_generation = 2;
     flip_on_call = classify_calls = overflow_calls = 0;
 }
@@ -2385,10 +2393,12 @@ int main(void) {
     set = sumh_view_hidden_set_build(&mns, &reader_root);
     CHECK(!set && !classify_calls);
 
-    /* A policy flip mid-build retries until the generation settles. */
+    /* A policy flip mid-build retries until the generation settles at
+     * the next even value (odd generations mean an update is still in
+     * progress and the build must keep refusing). */
     reset(); flip_on_call = 2;
     set = sumh_view_hidden_set_build(&mns, &reader_root);
-    CHECK(set && set->generation == 3 && set->count == 2);
+    CHECK(set && set->generation == 4 && set->count == 2);
     kvfree(set);
 
     /* A duplicate mount ID fails propagation. */

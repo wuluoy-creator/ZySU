@@ -704,8 +704,11 @@ struct sumh_view_proj {
 };
 
 /* Requires a validated current->fs and current->nsproxy. Leaves
- * proj->root and proj->projected referenced on return. */
-static void sumh_view_project(struct sumh_view_proj *proj,
+ * proj->root and proj->projected referenced on return. Returns true when
+ * the classification completed (either a projection or the finding that
+ * nothing is hidden); false keeps the native identity because the set or
+ * the namespace lock was transiently unavailable. */
+static bool sumh_view_project(struct sumh_view_proj *proj,
 			      const struct path *path)
 {
 	struct sumh_view_hidden_set *set;
@@ -720,7 +723,7 @@ static void sumh_view_project(struct sumh_view_proj *proj,
 	path_get(&proj->projected);
 	set = sumh_view_hidden_set_get(ns, &proj->root);
 	if (!set)
-		return;
+		return false;
 	/* The set lists every mount absent from the filtered table. The
 	 * first hit walking up from the resolved mount is the lowest
 	 * dropped mount. */
@@ -733,38 +736,46 @@ static void sumh_view_project(struct sumh_view_proj *proj,
 			break;
 		}
 	}
-	if (ancestor && down_read_trylock(sumh_namespace_sem)) {
-		path_put(&proj->projected);
-		proj->projected.mnt = &ancestor->mnt;
-		proj->projected.dentry = ancestor->mnt.mnt_root;
-		path_get(&proj->projected);
-		for (depth = 0; depth < SUMH_VIEW_MAX_DEPTH; depth++) {
-			struct mount *covering;
+	if (!ancestor) {
+		sumh_view_hidden_set_put(set);
+		return true;
+	}
+	if (!down_read_trylock(sumh_namespace_sem)) {
+		sumh_view_hidden_set_put(set);
+		return false;
+	}
+	path_put(&proj->projected);
+	proj->projected.mnt = &ancestor->mnt;
+	proj->projected.dentry = ancestor->mnt.mnt_root;
+	path_get(&proj->projected);
+	for (depth = 0; depth < SUMH_VIEW_MAX_DEPTH; depth++) {
+		struct mount *covering;
 
-			mnt = real_mount(proj->projected.mnt);
-			if (mnt->mnt_ns != ns || mnt->mnt_parent == mnt)
-				break;
-			covering = mnt->mnt_parent;
-			path_put(&proj->projected);
-			proj->projected.dentry = mnt->mnt_mountpoint;
-			proj->projected.mnt = &covering->mnt;
-			path_get(&proj->projected);
-			proj->changed = true;
-			if (!sumh_view_hidden_set_has(set, covering->mnt_id)) {
-				proj->hidden = false;
-				break;
-			}
-			proj->hidden = true;
-		}
-		up_read(sumh_namespace_sem);
-		/* A policy update invalidates the set mid-walk. */
-		if (proj->changed &&
-		    ksu_mount_policy_generation() != set->generation) {
-			proj->changed = false;
+		mnt = real_mount(proj->projected.mnt);
+		if (mnt->mnt_ns != ns || mnt->mnt_parent == mnt)
+			break;
+		covering = mnt->mnt_parent;
+		path_put(&proj->projected);
+		proj->projected.dentry = mnt->mnt_mountpoint;
+		proj->projected.mnt = &covering->mnt;
+		path_get(&proj->projected);
+		proj->changed = true;
+		if (!sumh_view_hidden_set_has(set, covering->mnt_id)) {
 			proj->hidden = false;
+			break;
 		}
+		proj->hidden = true;
+	}
+	up_read(sumh_namespace_sem);
+	/* A policy update invalidates the set mid-walk. */
+	if (proj->changed && ksu_mount_policy_generation() != set->generation) {
+		proj->changed = false;
+		proj->hidden = false;
+		sumh_view_hidden_set_put(set);
+		return false;
 	}
 	sumh_view_hidden_set_put(set);
+	return true;
 }
 
 static void sumh_view_proj_put(struct sumh_view_proj *proj)
@@ -1332,8 +1343,7 @@ int sumh_view_projected_mount_ids(struct path *path, u64 *mnt_id_out,
 	if (in_atomic() || irqs_disabled() || !current->fs ||
 	    !current->nsproxy || !READ_ONCE(sumh_view_ids_ready))
 		return -EOPNOTSUPP;
-	sumh_view_project(&proj, path);
-	if (!proj.changed || proj.hidden) {
+	if (!sumh_view_project(&proj, path) || proj.hidden) {
 		sumh_view_proj_put(&proj);
 		return -EOPNOTSUPP;
 	}
@@ -1467,11 +1477,13 @@ int sumh_view_projected_mnt_id(const struct path *path, u64 *mnt_id_out)
 	if (in_atomic() || irqs_disabled() || !current->fs ||
 	    !current->nsproxy || !READ_ONCE(sumh_view_ids_ready))
 		return -EOPNOTSUPP;
-	sumh_view_project(&proj, path);
-	if (!proj.changed || proj.hidden) {
+	if (!sumh_view_project(&proj, path) || proj.hidden) {
 		sumh_view_proj_put(&proj);
 		return -EOPNOTSUPP;
 	}
+	/* When nothing was hidden the walk leaves the resolved path in
+	 * place, so this publishes the native ID just like the old
+	 * contract. */
 	*mnt_id_out = real_mount(proj.projected.mnt)->mnt_id;
 	sumh_view_proj_put(&proj);
 	return 0;
